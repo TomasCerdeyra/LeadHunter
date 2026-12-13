@@ -21,7 +21,7 @@ Para algo nuevo o un cambio grande, **abrí primero un [issue](https://github.co
 
 Un arreglo chico, como un error de tipeo, un texto confuso o un bug con su prueba, puede ir directo a un pull request.
 
-Si encontraste un bug, contá en el issue:
+Al abrir un issue vas a elegir entre **reportar un error** y **proponer una mejora**: cada uno es un formulario corto. Para dudas de uso, usá [Discussions](https://github.com/TomasCerdeyra/leadHunter/discussions). Si encontraste un bug, el formulario te pide:
 
 - qué hiciste,
 - qué esperabas que pasara,
@@ -139,7 +139,7 @@ Cada commit tiene que tener sentido solo: el código, su prueba y su documentaci
 
 **Que sea chico.** Apuntá a menos de **400 líneas cambiadas** (sumando las que agregás y las que borrás): así se puede revisar con calma en una sentada. Si tu cambio es más grande, partilo en varios pull requests que se puedan revisar de a uno.
 
-Antes de abrirlo, revisá:
+Al abrirlo, la descripción ya trae una plantilla con estos puntos. Antes de pedir revisión, revisá:
 
 - [ ] Hay un issue para esto, o es un arreglo chico.
 - [ ] `uv run pytest -q` pasa.
@@ -172,7 +172,7 @@ Los números siguen [versionado semántico](https://semver.org/lang/es/): el úl
 
 ## Convivencia
 
-Tratá bien a la gente. Estamos construyendo algo juntos.
+Tratá bien a la gente. Estamos construyendo algo juntos. Las reglas completas están en el [código de conducta](CODE_OF_CONDUCT.md); las fallas de seguridad se reportan en privado, como dice [SECURITY.md](SECURITY.md).
 
 - Criticá el código, no a las personas.
 - En las revisiones, decí qué cambiarías y por qué.

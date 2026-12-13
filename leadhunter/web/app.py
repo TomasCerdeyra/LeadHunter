@@ -190,6 +190,17 @@ def _fila_lead(l: Lead) -> dict:
         # Facebook columns of the grid (S1).
         "red_instagram": _red(l.detalle_diagnostico, "instagram"),
         "red_facebook": _red(l.detalle_diagnostico, "facebook"),
+    }
+
+
+def _ficha_lead(l: Lead) -> dict:
+    """A row of the Prospectos list: the map row plus what only its card shows.
+
+    Kept out of `_fila_lead` on purpose: the map sends hundreds of dots at
+    once, and the weekly hours of each one made its payload 2.6x bigger.
+    """
+    return {
+        **_fila_lead(l),
         # What the owner did with it (see `CambioMarca`).
         "marca": l.marca,
         "nota": l.nota,
@@ -656,7 +667,7 @@ def crear_app() -> FastAPI:
                 "pagina": pagina,
                 "por_pagina": por_pagina,
                 "paginas": max(1, -(-total // por_pagina)),  # división para arriba
-                "items": [_fila_lead(l) for l, _ in filas],
+                "items": [_ficha_lead(l) for l, _ in filas],
             }
 
     @app.patch("/api/leads/{lead_id}")

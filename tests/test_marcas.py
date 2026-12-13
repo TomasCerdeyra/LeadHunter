@@ -234,3 +234,15 @@ def test_creado_en_viaja_con_zona_horaria(cliente):
     (fila,) = cliente.get("/api/leads").json()["items"]
 
     assert datetime.fromisoformat(fila["creado_en"]) == datetime(2026, 12, 1, 15, 0, tzinfo=UTC)
+
+
+def test_el_mapa_no_carga_los_datos_de_la_ficha(cliente):
+    """The map draws hundreds of dots and its cards do not show this data:
+    sending the weekly hours of each one made the payload 2.6x bigger."""
+    _sembrar(_lead("a", lat=-33.8, lon=-59.5, calificacion=4.3, horarios=HORARIOS, resumen_resenas="x"))
+
+    (punto,) = cliente.get("/api/mapa").json()["leads"]
+
+    for clave in ("horario", "resumen", "calificacion", "nota", "marca"):
+        assert clave not in punto
+    assert punto["nombre"] == "Negocio a"

@@ -1,7 +1,26 @@
-# LeadHunter
+<div align="center">
 
-[![tests](https://github.com/TomasCerdeyra/leadhunter/actions/workflows/tests.yml/badge.svg)](https://github.com/TomasCerdeyra/leadhunter/actions/workflows/tests.yml)
-[![versión](https://img.shields.io/github/v/release/TomasCerdeyra/leadHunter?label=versi%C3%B3n)](https://github.com/TomasCerdeyra/leadHunter/releases/latest)
+<img src="docs/img/logo.svg" width="110" alt="Logo de LeadHunter: una fila de puntos grises y uno verde que se destaca" />
+
+<h1>LeadHunter</h1>
+
+<p><strong>Encontrá los negocios de tu ciudad que todavía no tienen página web.</strong></p>
+
+<p>
+<a href="https://github.com/TomasCerdeyra/leadHunter/releases/latest"><img src="https://img.shields.io/github/v/release/TomasCerdeyra/leadHunter?style=for-the-badge&labelColor=0d1014&color=34d399&label=versi%C3%B3n" alt="Versión"></a>
+<a href="https://github.com/TomasCerdeyra/leadHunter/stargazers"><img src="https://img.shields.io/github/stars/TomasCerdeyra/leadHunter?style=for-the-badge&labelColor=0d1014&color=34d399&label=estrellas" alt="Estrellas"></a>
+<img src="https://img.shields.io/badge/Mac%20%C2%B7%20Linux%20%C2%B7%20Windows-10b981?style=for-the-badge&labelColor=0d1014" alt="Mac, Linux y Windows">
+<a href="LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-10b981?style=for-the-badge&labelColor=0d1014" alt="Licencia MIT"></a>
+</p>
+
+<p>
+<a href="#instalación-en-5-pasos"><strong>Instalación</strong></a> &bull;
+<a href="#cómo-se-usa"><strong>Cómo se usa</strong></a> &bull;
+<a href="#documentación"><strong>Documentación</strong></a> &bull;
+<a href="CONTRIBUTING.md"><strong>Contribuir</strong></a>
+</p>
+
+</div>
 
 > [!NOTE]
 > **Nueva versión v1.1.0:** mapa de prospectos y barrido en vivo. [Mirá las novedades](https://github.com/TomasCerdeyra/leadHunter/releases/tag/v1.1.0).
@@ -23,6 +42,8 @@ flowchart LR
 
 <sub>Las capturas usan negocios inventados.</sub>
 
+<sub>⭐ **Si te sirve, dejale una estrella:** ayuda a que lo encuentre más gente.</sub>
+
 ## Qué necesitás
 
 | | Para qué | Costo |
@@ -36,8 +57,8 @@ Los comandos son los mismos en Mac, Linux y Windows, salvo dos que se indican ab
 
 ```bash
 # 1. Bajar el proyecto
-git clone https://github.com/TomasCerdeyra/leadhunter.git
-cd leadhunter
+git clone https://github.com/TomasCerdeyra/leadHunter.git
+cd leadHunter
 
 # 2. Instalar las dependencias
 uv sync
@@ -115,26 +136,7 @@ En **Mapa** elegís una ciudad y ves sus prospectos sobre el mapa, con el límit
 
 ## Para desarrollar
 
-```bash
-uv sync                                        # dependencias, también las de desarrollo
-uv run pytest -q                               # tests: ninguno usa internet
-uvx ruff check . && uvx ruff format --check .  # estilo
-```
-
-| Carpeta | Qué tiene |
-|---|---|
-| `leadhunter/prospeccion/` | La búsqueda en Google Maps: el barrido por cuadrícula y los rubros |
-| `leadhunter/auditoria/` | La revisión de cada web y la lectura de teléfonos |
-| `leadhunter/web/` | El panel: FastAPI y una sola página HTML |
-| `leadhunter/cli.py` | Los comandos de la terminal |
-| `migrations/` | Los cambios de la base, con Alembic |
-| `tests/` | Las pruebas, con pytest. Las llamadas a internet están simuladas |
-
-Las pruebas corren en Linux, Windows y Mac en cada subida. Cómo funciona por dentro: [docs/como-funciona.md](docs/como-funciona.md).
-
-Los pull requests van a la rama **`develop`**, no a `main`: ahí se juntan los cambios y se prueban. `main` es la versión estable, la que baja quien instala el programa, y recibe lo de `develop` cuando está probado.
-
-Si querés sumar algo, leé **[cómo contribuir](CONTRIBUTING.md)**: cómo probar los cambios, cómo escribir los commits y cómo mandar un pull request.
+Los pull requests van a la rama **`develop`**, no a `main`. Cómo preparar el proyecto, correr las pruebas y escribir los commits está en **[cómo contribuir](CONTRIBUTING.md)**. Cómo funciona por dentro: [docs/como-funciona.md](docs/como-funciona.md).
 
 ## Documentación
 

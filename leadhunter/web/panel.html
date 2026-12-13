@@ -778,7 +778,7 @@ function botonesContacto(l) {
 
 function ficha(l) {
   const mapa = l.google_maps || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.nombre} ${l.direccion || ''} ${l.ciudad || ''}`)}`;
-  const google = `<a href="${mapa}" target="_blank" rel="noopener">${l.direccion ? 'abrir en Google Maps' : 'buscar en Google Maps'}</a>`;
+  const google = `<a href="${esc(mapa)}" target="_blank" rel="noopener">${l.direccion ? 'abrir en Google Maps' : 'buscar en Google Maps'}</a>`;
   const propio = l.lat != null && l.estado === 'AUDITADO' ? `<a href="#" onclick="verEnMapa(${l.id}); return false">ver en el mapa</a> · ` : '';
   const items = [
     ['Dirección', `${l.direccion ? `${esc(l.direccion)} · ` : ''}${propio}${google}`],
@@ -872,7 +872,8 @@ async function marcar(id, clave) {
   const marca = l && l.marca === clave ? null : clave;
   const r = await api(`/api/leads/${id}`, { ...JSON_POST({ marca }), method: 'PATCH' }).catch(alFallar);
   if (!r || !l) return;
-  Object.assign(l, r);
+  // Only the mark: a note typed right before the click is saved by its own request.
+  Object.assign(l, { marca: r.marca, marcado_en: r.marcado_en });
   // The lead stays on screen until the next load, even with "Ocultar contactados":
   // disappearing under the cursor would feel like a mistake.
   pintarLeads({ ...ultimaPagina });
@@ -892,6 +893,8 @@ async function guardarNota(id, nota) {
 // The previous visit, fixed for the whole tab: reloading keeps the "nuevo"
 // chips, and the first visit ever shows none (everything would be new).
 const VISITA_ANTERIOR = (() => {
+  // A browser that blocks storage must not take the whole panel down.
+  try {
   let anterior = sessionStorage.getItem('visitaAnterior');
   if (anterior === null) {
     anterior = localStorage.getItem('ultimaVisita') || '';
@@ -899,6 +902,7 @@ const VISITA_ANTERIOR = (() => {
     localStorage.setItem('ultimaVisita', new Date().toISOString());
   }
   return anterior ? Date.parse(anterior) : null;
+  } catch { return null; }
 })();
 
 function esNuevo(l) { return VISITA_ANTERIOR && l.creado_en && Date.parse(l.creado_en) > VISITA_ANTERIOR; }
@@ -913,6 +917,8 @@ function pintarLeads(d) {
     const filtrado = [...filtrosActuales().keys()].some(k => !['estado', 'orden', 'ocultar_marcados'].includes(k));
     $('#listaLeads').innerHTML = filtrado
       ? '<div class="vacio"><b>Ningún negocio con esos filtros</b>Probá sacando alguno.</div>'
+      : $('#fOcultar').checked && hayMarcados
+      ? '<div class="vacio"><b>Ya marcaste todos</b>Destildá <b>Ocultar contactados</b> para volver a verlos.</div>'
       : '<div class="vacio"><b>Todavía no hay prospectos</b><a href="#barrido">Barré una ciudad</a> para empezar.</div>';
     return;
   }
@@ -943,10 +949,17 @@ function alternarFicha(id) {
 }
 
 let ultimaPagina = null;
+let hayMarcados = false;
 async function cargarLeads() {
   const p = filtrosActuales();
   p.set('pagina', pagina);
   ultimaPagina = await api(`/api/leads?${p}`);
+  // An empty list because everything is marked needs a different hint than an empty base.
+  hayMarcados = false;
+  if (!ultimaPagina.total && p.has('ocultar_marcados')) {
+    p.delete('ocultar_marcados'); p.delete('pagina');
+    hayMarcados = (await contar(Object.fromEntries(p))) > 0;
+  }
   pintarLeads(ultimaPagina);
 }
 

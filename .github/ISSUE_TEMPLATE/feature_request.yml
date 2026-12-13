@@ -1,0 +1,22 @@
+name: Proponer una mejora
+description: Una idea para que LeadHunter sea más útil.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: Qué problema resuelve
+      description: Contá qué querés hacer y qué te lo impide hoy.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Cómo te lo imaginás
+      description: Cómo se vería o se usaría. Si no lo tenés claro, está bien.
+  - type: checkboxes
+    id: ayuda
+    attributes:
+      label: ¿Te gustaría hacerlo vos?
+      options:
+        - label: Sí, quiero mandar el pull request (leí [cómo contribuir](https://github.com/TomasCerdeyra/leadHunter/blob/main/CONTRIBUTING.md)).

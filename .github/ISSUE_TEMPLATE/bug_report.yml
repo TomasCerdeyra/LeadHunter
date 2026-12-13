@@ -1,0 +1,50 @@
+name: Reportar un error
+description: Algo no funciona como debería.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por avisar. **No pegues tu clave de Google ni datos de negocios reales.**
+        Si es una falla de seguridad, no abras un issue: seguí [SECURITY.md](https://github.com/TomasCerdeyra/leadHunter/blob/main/SECURITY.md).
+  - type: textarea
+    id: que-hiciste
+    attributes:
+      label: Qué hiciste
+      description: Los pasos para que pase el error.
+      placeholder: |
+        1. Abrí Barrer
+        2. Busqué "San Pedro"
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: que-esperabas
+    attributes:
+      label: Qué esperabas que pasara
+    validations:
+      required: true
+  - type: textarea
+    id: que-paso
+    attributes:
+      label: Qué pasó en cambio
+      description: Si hubo un mensaje de error, pegalo acá.
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: sistema
+    attributes:
+      label: Sistema
+      options:
+        - Windows
+        - Mac
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versión de LeadHunter
+      description: Está en el archivo `pyproject.toml`, en la línea `version`.
+      placeholder: "1.1.0"

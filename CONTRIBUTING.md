@@ -172,7 +172,7 @@ Los números siguen [versionado semántico](https://semver.org/lang/es/): el úl
 
 ## Convivencia
 
-Tratá bien a la gente. Estamos construyendo algo juntos. Las reglas completas están en el [código de conducta](CODE_OF_CONDUCT.md); las fallas de seguridad se reportan en privado, como dice [SECURITY.md](SECURITY.md).
+Tratá bien a la gente. Estamos construyendo algo juntos. Las fallas de seguridad se reportan en privado, como dice [SECURITY.md](SECURITY.md).
 
 - Criticá el código, no a las personas.
 - En las revisiones, decí qué cambiarías y por qué.

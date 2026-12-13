@@ -478,6 +478,13 @@ class Lead(Base):
         ForeignKey("contactos_email.id"), default=None
     )
     contacto_email: Mapped[ContactoEmail | None] = relationship(back_populates="leads")
+    # --- What the owner did with the lead (set from the panel, never by the agent) ---
+    # CONTACTADO or DESCARTADO (see `web.app.CambioMarca`), None while untouched. The panel hides marked leads by
+    # default so the list stops repeating the ones already handled.
+    marca: Mapped[str | None] = mapped_column(String(20), default=None, index=True)
+    nota: Mapped[str | None] = mapped_column(Text, default=None)
+    marcado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+
     # --- Auditoría del propio pipeline ---
     intentos_auditoria: Mapped[int] = mapped_column(Integer, default=0)
     ultimo_error: Mapped[str | None] = mapped_column(Text, default=None)

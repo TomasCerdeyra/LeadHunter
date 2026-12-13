@@ -47,6 +47,9 @@ USER_AGENT = (
 
 SEGUNDOS_LENTO = 8.0
 TAMANIO_MINIMO_HTML = 1500  # menos que esto es una placeholder, no un sitio
+# Words, not characters: below this an under-construction phrase anywhere on
+# the page counts. Above it, only in the title or an h1/h2/h3.
+PALABRAS_PAGINA_FLACA = 300
 
 FRASES_EN_CONSTRUCCION = (
     "en construcción",
@@ -472,7 +475,7 @@ class Auditor:
             encabezados = " ".join(
                 h.get_text(" ", strip=True).lower() for h in sopa.find_all(["h1", "h2", "h3"])
             )
-            detalle["en_construccion"] = detalle["palabras"] < 300 or any(
+            detalle["en_construccion"] = detalle["palabras"] < PALABRAS_PAGINA_FLACA or any(
                 f in titulo.lower() or f in encabezados for f in frases_construccion
             )
         else:

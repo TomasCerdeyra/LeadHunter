@@ -114,6 +114,37 @@ async def test_un_proximamente_en_el_footer_no_marca_la_web_como_en_construccion
     assert r.diagnostico is Diagnostico.WEB_OK
 
 
+@pytest.mark.parametrize(
+    ("titulo", "encabezado"),
+    [
+        ("Sitio en construcción", "<h1>Software Factory</h1>"),
+        ("Software Factory", "<h1>Página en construcción</h1>"),
+        ("Software Factory", "<h3>Coming soon</h3>"),
+    ],
+)
+@respx.mock
+async def test_una_web_larga_que_anuncia_construccion_arriba_sigue_siendo_sin_web(
+    auditor: Auditor, titulo: str, encabezado: str
+):
+    """A long page still counts as under construction when it says so up top.
+
+    The word count only excuses the phrase when it sits in the body; in the
+    title or a main heading it is what the page is about.
+    """
+    relleno = " ".join(["contenido"] * 400)
+    html = (
+        f'<html><head><title>{titulo}</title><meta name="viewport" content="width=device-width">'
+        f"</head><body>{encabezado}<p>{relleno}</p></body></html>"
+    )
+    respx.get("https://software-factory-ejemplo.com/").mock(
+        return_value=httpx.Response(200, html=html)
+    )
+    r = await auditor.auditar("https://software-factory-ejemplo.com/", "011 15-3456-7890")
+    assert r.detalle["palabras"] >= 300
+    assert r.detalle["en_construccion"] is True
+    assert r.diagnostico is Diagnostico.SIN_WEB
+
+
 # --- Bot checks -----------------------------------------------------------
 
 

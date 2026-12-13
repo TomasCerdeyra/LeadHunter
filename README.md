@@ -120,6 +120,10 @@ En **Prospectos** están los negocios ordenados por puntaje: los de arriba son l
 
 Con **Solo con celular** quedan los que tienen un número al que se puede escribir por WhatsApp.
 
+En la ficha también ves lo que dice Google del negocio, si lo tiene: las estrellas y las reseñas, si está abierto ahora y qué comenta la gente. Abajo de todo lo podés marcar como **Contactado** o **Descartar**, y anotarle algo (por ejemplo, "llamar el lunes"). Los marcados no aparecen en la lista mientras esté tildado **Ocultar contactados**; destildalo para volver a verlos. Para sacar una marca, tocá el botón otra vez.
+
+Los negocios que entraron desde tu última visita llevan la etiqueta **nuevo**.
+
 Los términos de Google limitan cuánto tiempo se pueden guardar sus datos, y cumplirlos es responsabilidad de quien usa el programa. Para borrar los que tienen más de 30 días está el comando `uv run leadhunter purgar-google`. Detalle en [docs/aviso-legal.md](docs/aviso-legal.md).
 
 ![Lista de prospectos en el panel](docs/img/prospectos.png)

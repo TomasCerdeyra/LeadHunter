@@ -106,7 +106,7 @@
   label.campo { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--tenue); }
 
   /* ------------------------------------------------------------ prospectos */
-  .filtros { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 10px; margin-bottom: 10px; }
+  .filtros { display: grid; grid-template-columns: 1.2fr 1fr 1fr 1fr auto auto; gap: 10px; margin-bottom: 10px; }
   .mas-filtros { margin-bottom: 18px; }
   .mas-filtros .fila { margin-top: 10px; }
   .lista { display: flex; flex-direction: column; gap: 8px; }
@@ -137,6 +137,14 @@
            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 24px; font-size: 14px; }
   .ficha dt { color: var(--tenue); font-size: 12px; }
   .ficha dd { margin: 0; overflow-wrap: anywhere; }
+  .ficha .ancho { grid-column: 1 / -1; }
+  .ficha .estrellas { color: var(--alerta); font-weight: 700; }
+  .lead.descartado .lead-fila { opacity: .55; }
+  .marcar { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+            padding-top: 12px; border-top: 1px dashed var(--borde); }
+  .marcar input { flex: 1; min-width: 200px; min-height: 32px; padding: 5px 12px; font-size: 13px; }
+  .marcar button.activa.contactado { background: var(--acento-suave); border-color: var(--acento); color: var(--acento); }
+  .marcar button.activa.descartado { background: var(--peligro-suave); border-color: var(--peligro); color: var(--peligro); }
 
   /* ------------------------------------------------------------------ mapa */
   .mapa { height: 420px; border-radius: var(--radio); border: 1px solid var(--borde); margin-bottom: 14px;
@@ -329,6 +337,7 @@
         <option value="90">90 o más</option>
       </select>
       <label class="interruptor"><input type="checkbox" id="fCelular"> Solo con celular</label>
+      <label class="interruptor" title="Oculta los que marcaste como contactados o descartados"><input type="checkbox" id="fOcultar" checked> Ocultar contactados</label>
     </div>
     <details class="mas-filtros" id="masFiltros">
       <summary>Más filtros</summary>
@@ -715,6 +724,7 @@ function filtrosActuales() {
   poner('vitalidad', $('#fVitalidad').value);
   poner('orden', $('#fOrden').value);
   if ($('#fCelular').checked) p.set('contacto', 'celular');
+  if ($('#fOcultar').checked) p.set('ocultar_marcados', 'true');
   return p;
 }
 
@@ -767,7 +777,7 @@ function botonesContacto(l) {
 }
 
 function ficha(l) {
-  const mapa = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.nombre} ${l.direccion || ''} ${l.ciudad || ''}`)}`;
+  const mapa = l.google_maps || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.nombre} ${l.direccion || ''} ${l.ciudad || ''}`)}`;
   const google = `<a href="${mapa}" target="_blank" rel="noopener">${l.direccion ? 'abrir en Google Maps' : 'buscar en Google Maps'}</a>`;
   const propio = l.lat != null && l.estado === 'AUDITADO' ? `<a href="#" onclick="verEnMapa(${l.id}); return false">ver en el mapa</a> · ` : '';
   const items = [
@@ -780,10 +790,118 @@ function ficha(l) {
     ['Actividad', esc(VITALIDAD[l.vitalidad] || l.vitalidad || '—')],
     ['Puntaje', `${l.puntaje ?? '—'} de 100`],
   ];
+  if (l.calificacion != null) {
+    const nota = l.calificacion.toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const resenas = l.cantidad_resenas ? ` · <a href="${esc(mapa)}" target="_blank" rel="noopener">${num(l.cantidad_resenas)} ${l.cantidad_resenas === 1 ? 'reseña' : 'reseñas'}</a>` : '';
+    items.push(['En Google', `<span class="estrellas">★ ${nota}</span>${resenas}`]);
+  }
+  const horario = textoHorario(l);
+  if (horario) items.push(['Horario', horario]);
   if (l.cadena) items.push(['Ojo', 'Parece una cadena o franquicia']);
   if (l.advertencia) items.push(['Aviso', esc(l.advertencia)]);
-  return `<dl class="ficha">${items.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+  if (l.resumen) items.push(['Qué dicen', esc(l.resumen), 'ancho']);
+  const filas = items.map(([k, v, c]) => `<div${c ? ` class="${c}"` : ''}><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+  return `<dl class="ficha">${filas}${botonesMarca(l)}</dl>`;
 }
+
+// ------------------------------------------------- horario de Google
+
+// Day of week (0 = Sunday, as Google counts) and minute of the day, now, in the
+// business's time zone: a lead in another country must not read "open" by our clock.
+function ahoraEn(zona) {
+  const formato = opciones => new Intl.DateTimeFormat('en-US', { ...opciones, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  let partes;
+  try { partes = formato({ timeZone: zona || undefined }).formatToParts(new Date()); }
+  catch { partes = formato({}).formatToParts(new Date()); }
+  const v = t => partes.find(x => x.type === t).value;
+  const dia = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(v('weekday'));
+  return { dia, minuto: dia * 1440 + (+v('hour') % 24) * 60 + +v('minute') };
+}
+
+function estaAbierto(periodos, minuto) {
+  const SEMANA = 7 * 1440;
+  const en = p => p.day * 1440 + (p.hour || 0) * 60 + (p.minute || 0);
+  return periodos.some(p => {
+    if (!p.open) return false;
+    if (!p.close) return true;  // Google's way of saying "open 24 hours"
+    const desde = en(p.open);
+    let hasta = en(p.close);
+    if (hasta <= desde) hasta += SEMANA;  // crosses Saturday night
+    return [minuto, minuto + SEMANA].some(m => m >= desde && m < hasta);
+  });
+}
+
+function textoHorario(l) {
+  const h = l.horario;
+  if (!h || (!h.periodos.length && !h.semana.length)) return '';
+  const { dia, minuto } = ahoraEn(l.zona_horaria);
+  const estado = h.periodos.length
+    ? (estaAbierto(h.periodos, minuto) ? '<span class="chip verde">abierto ahora</span>' : '<span class="chip rojo">cerrado ahora</span>')
+    : '';
+  // weekdayDescriptions start on Monday: "lunes: 9:00–18:00".
+  const hoy = (h.semana[(dia + 6) % 7] || '').replace(/^[^:]+:\s*/, '');
+  // "cerrado ahora · hoy Cerrado" says it twice.
+  const repetido = estado && /cerrad/i.test(hoy);
+  const semana = h.semana.join('\n');
+  return `${estado}${hoy && !repetido ? ` <span title="${esc(semana)}">hoy ${esc(hoy)}</span>` : ''}`;
+}
+
+// ------------------------------------------------------- marcas
+
+const MARCAS = {
+  CONTACTADO: { boton: '✓ Contactado', chip: 'contactado', clase: 'verde', aviso: 'Marcado como contactado' },
+  DESCARTADO: { boton: '✕ Descartar', chip: 'descartado', clase: 'rojo', aviso: 'Descartado' },
+};
+
+function botonesMarca(l) {
+  const botones = Object.entries(MARCAS).map(([clave, m]) => {
+    const activa = l.marca === clave;
+    return `<button class="mini ${m.chip}${activa ? ' activa' : ''}" onclick="marcar(${l.id}, '${clave}')"
+      title="${activa ? 'Tocalo de nuevo para sacar la marca' : ''}">${m.boton}</button>`;
+  }).join('');
+  return `<div class="marcar">${botones}
+    <input type="text" maxlength="500" placeholder="Nota (opcional): llamar el lunes, pidió precio…"
+      value="${esc(l.nota || '')}" onchange="guardarNota(${l.id}, this.value)"
+      onkeydown="if (event.key === 'Enter') this.blur()"></div>`;
+}
+
+function leadDeLaPagina(id) { return ultimaPagina && ultimaPagina.items.find(x => x.id === id); }
+
+async function marcar(id, clave) {
+  const l = leadDeLaPagina(id);
+  const marca = l && l.marca === clave ? null : clave;
+  const r = await api(`/api/leads/${id}`, { ...JSON_POST({ marca }), method: 'PATCH' }).catch(alFallar);
+  if (!r || !l) return;
+  Object.assign(l, r);
+  // The lead stays on screen until the next load, even with "Ocultar contactados":
+  // disappearing under the cursor would feel like a mistake.
+  pintarLeads({ ...ultimaPagina });
+  avisar(marca ? MARCAS[marca].aviso : 'Marca sacada');
+}
+
+async function guardarNota(id, nota) {
+  const r = await api(`/api/leads/${id}`, { ...JSON_POST({ nota }), method: 'PATCH' }).catch(alFallar);
+  const l = leadDeLaPagina(id);
+  if (!r || !l) return;
+  Object.assign(l, r);
+  avisar(r.nota ? 'Nota guardada' : 'Nota borrada');
+}
+
+// ----------------------------------------------- nuevos desde la última visita
+
+// The previous visit, fixed for the whole tab: reloading keeps the "nuevo"
+// chips, and the first visit ever shows none (everything would be new).
+const VISITA_ANTERIOR = (() => {
+  let anterior = sessionStorage.getItem('visitaAnterior');
+  if (anterior === null) {
+    anterior = localStorage.getItem('ultimaVisita') || '';
+    sessionStorage.setItem('visitaAnterior', anterior);
+    localStorage.setItem('ultimaVisita', new Date().toISOString());
+  }
+  return anterior ? Date.parse(anterior) : null;
+})();
+
+function esNuevo(l) { return VISITA_ANTERIOR && l.creado_en && Date.parse(l.creado_en) > VISITA_ANTERIOR; }
 
 function pintarLeads(d) {
   leadsActuales = d.items;
@@ -792,7 +910,7 @@ function pintarLeads(d) {
   $('#btnPrev').disabled = d.pagina <= 1;
   $('#btnNext').disabled = d.pagina >= d.paginas;
   if (!d.items.length) {
-    const filtrado = [...filtrosActuales().keys()].some(k => !['estado', 'orden'].includes(k));
+    const filtrado = [...filtrosActuales().keys()].some(k => !['estado', 'orden', 'ocultar_marcados'].includes(k));
     $('#listaLeads').innerHTML = filtrado
       ? '<div class="vacio"><b>Ningún negocio con esos filtros</b>Probá sacando alguno.</div>'
       : '<div class="vacio"><b>Todavía no hay prospectos</b><a href="#barrido">Barré una ciudad</a> para empezar.</div>';
@@ -800,14 +918,17 @@ function pintarLeads(d) {
   }
   $('#listaLeads').innerHTML = d.items.map(l => {
     const [diag, color] = DIAGNOSTICOS[l.diagnostico] || ['Sin revisar', ''];
-    return `<div class="lead" data-id="${l.id}">
+    const marca = MARCAS[l.marca];
+    return `<div class="lead${l.marca === 'DESCARTADO' ? ' descartado' : ''}" data-id="${l.id}">
       <div class="lead-fila" onclick="alternarFicha(${l.id})">
         <div class="puntaje ${claseP(l.puntaje ?? 0)}" title="Puntaje">${l.puntaje ?? '—'}</div>
         <div>
           <div class="lead-nombre">${esc(l.nombre)}</div>
           <div class="lead-meta"><span>${esc(l.rubro_etiqueta || l.rubro)}</span><span>·</span>
             <span>${esc((l.ciudad || '').split(',')[0])}</span><span class="chip ${color}">${diag}</span>
-            ${l.vitalidad === 'GOOGLE_ACTIVO' ? '<span class="chip verde">activo</span>' : ''}</div>
+            ${l.vitalidad === 'GOOGLE_ACTIVO' ? '<span class="chip verde">activo</span>' : ''}
+            ${esNuevo(l) ? '<span class="chip amarillo">nuevo</span>' : ''}
+            ${marca ? `<span class="chip ${marca.clase}" title="${esc(l.nota || '')}">${marca.chip}</span>` : ''}</div>
         </div>
         <div class="contactos" onclick="event.stopPropagation()">${botonesContacto(l)}</div>
       </div>
@@ -1060,7 +1181,7 @@ $('#mPuntaje').onchange = () => cargarPuntos().catch(alFallar);
 $('#mCelular').onchange = () => cargarPuntos().catch(alFallar);
 let busquedaTimer = null;
 $('#fBusca').oninput = () => { clearTimeout(busquedaTimer); busquedaTimer = setTimeout(alFiltrar, 300); };
-for (const id of ['#fRubro', '#fPuntaje', '#fCelular', '#fEstado', '#fDiagnostico', '#fVitalidad', '#fOrden']) {
+for (const id of ['#fRubro', '#fPuntaje', '#fCelular', '#fOcultar', '#fEstado', '#fDiagnostico', '#fVitalidad', '#fOrden']) {
   document.querySelector(id).onchange = alFiltrar;
 }
 $('#fCiudad').onchange = () => { cargarFacetas().catch(alFallar); alFiltrar(); };
@@ -1069,6 +1190,7 @@ $('#btnNext').onclick = () => { pagina++; abierto = null; cargarLeads().catch(al
 $('#btnLimpiar').onclick = () => {
   for (const id of ['#fBusca', '#fCiudad', '#fRubro', '#fPuntaje', '#fDiagnostico', '#fVitalidad']) document.querySelector(id).value = '';
   $('#fEstado').value = 'AUDITADO'; $('#fOrden').value = 'mejores'; $('#fCelular').checked = false;
+  $('#fOcultar').checked = true;
   cargarFacetas().catch(alFallar); alFiltrar();
 };
 

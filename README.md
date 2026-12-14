@@ -120,6 +120,8 @@ En **Prospectos** están los negocios ordenados por puntaje: los de arriba son l
 
 Con **Solo con celular** quedan los que tienen un número al que se puede escribir por WhatsApp.
 
+Los datos que vienen de Google se borran solos a los 30 días, porque sus términos no permiten guardarlos más. El negocio desaparece de la lista hasta que vuelvas a barrer la ciudad; el diagnóstico de su web no se pierde. Detalle en [docs/aviso-legal.md](docs/aviso-legal.md).
+
 ![Lista de prospectos en el panel](docs/img/prospectos.png)
 
 ### 4. Recorrer el mapa

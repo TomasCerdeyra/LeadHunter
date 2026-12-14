@@ -208,6 +208,30 @@ def reauditar_webs(
 
 
 @app.command()
+def purgar_google(
+    simular: Annotated[
+        bool, typer.Option("--simular", help="Sólo contar lo que se borraría, sin tocar nada")
+    ] = False,
+) -> None:
+    """Borra los datos de Google con más de 30 días (nombre, ficha, reseñas, ubicación).
+
+    Los términos de Google no permiten guardarlos más tiempo. El servicio lo hace
+    solo al arrancar y una vez por día; esto sirve para correrlo a mano. Queda lo
+    propio: el place_id, el diagnóstico y lo que la auditoría encontró en la web.
+    Volver a barrer la ciudad trae los datos de nuevo.
+    """
+    from .retencion import purgar_google_vencidos
+
+    resumen = purgar_google_vencidos(simular=simular)
+    consola.print(f"\n[bold green]{resumen}[/]")
+    if simular:
+        consola.print(
+            "\n[yellow]Esto fue una simulación: no se tocó nada.[/]\n"
+            "Para aplicarlo: [bold]uv run leadhunter purgar-google[/]"
+        )
+
+
+@app.command()
 def rediagnosticar_web_vieja(
     aplicar: Annotated[
         bool, typer.Option("--aplicar", help="Escribir los cambios (sin esto sólo informa)")
@@ -292,10 +316,13 @@ def leads(
 
     from .db import sesion
     from .models import Lead
+    from .retencion import condicion_purgado
 
     with sesion() as s:
         q = (
             select(Lead)
+            # A purged Google lead is an empty row until the city is swept again.
+            .where(~condicion_purgado())
             .order_by(Lead.prioridad, Lead.puntaje_ficha.desc(), Lead.creado_en.desc())
             .limit(limite)
         )

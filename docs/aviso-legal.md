@@ -26,8 +26,14 @@ Los datos que trae (teléfonos, horarios, estado de los negocios) pueden estar d
 
 Los datos de negocios vienen de la Places API de Google y están sujetos a sus [términos de servicio](https://cloud.google.com/maps-platform/terms). Entre otras cosas, esos términos:
 
-- **limitan cuánto tiempo se pueden guardar los datos.** El identificador del lugar (`place_id`) se puede guardar sin límite; el resto, solo por un tiempo acotado. LeadHunter no borra nada por su cuenta: **borrar a tiempo los datos de tu base es tu responsabilidad**.
+- **limitan qué datos se pueden guardar y por cuánto tiempo.** La regla general es que no se puede guardar el contenido de Google salvo lo que se permite de forma expresa (sección 3.2.3(b) de los [términos](https://cloud.google.com/maps-platform/terms)). Para la Places API, los [términos específicos](https://cloud.google.com/maps-platform/terms/maps-service-terms) (sección 15.3) permiten guardar la latitud y la longitud hasta 30 días corridos, y el identificador del lugar (`place_id`) no tiene límite.
 - **prohíben armar un directorio o un listado** con su contenido para redistribuirlo o venderlo. Por eso el comando `exportar` no exporta datos de Google.
+
+### Qué hace LeadHunter con los datos de Google
+
+Borra por su cuenta, a los 30 días, todo lo que trajo de Google: nombre, dirección, teléfono, web, la ficha completa, las reseñas y la ubicación. Lo hace al arrancar el servicio y una vez por día; también se puede correr a mano con `uv run leadhunter purgar-google`. Se conserva lo propio: el `place_id`, la ciudad y el rubro que buscaste, el diagnóstico y lo que la auditoría encontró en la web del negocio. Si volvés a barrer la ciudad, los datos se actualizan y el plazo empieza de nuevo.
+
+**Esto es lo mínimo, no el cumplimiento completo.** Una lectura estricta de los términos no permite guardar el nombre, la dirección ni las reseñas ni siquiera por 30 días. Usar el programa, y decidir cuánto tiempo conservás los datos en tu base, sigue siendo **tu responsabilidad**.
 
 Leé los términos vigentes: cambian, y lo que vale es lo que dicen ellos, no este resumen.
 

@@ -34,6 +34,7 @@ from ..db import (
 from ..logging_setup import get_logger
 from ..models import ESCALA_VITALIDAD, Ajuste, Contacto, Diagnostico, EstadoLead, Lead, Visto
 from ..prospeccion.etiquetas import etiqueta_rubro
+from ..retencion import condicion_purgado
 from .estado_base import BaseCaida, base, como_dict
 
 log = get_logger(__name__)
@@ -525,7 +526,9 @@ def crear_app() -> FastAPI:
         En un solo lugar para que los números de los desplegables no puedan
         contradecir a la tabla: si dice "Baradero (665)" tiene que haber 665.
         """
-        w = []
+        # A Google lead whose data was purged after 30 days is an empty row
+        # until the city is swept again (see `retencion.py`).
+        w = [~condicion_purgado()]
         if ciudad:
             w.append(Lead.ciudad == ciudad)
         if rubro:
@@ -671,12 +674,19 @@ def crear_app() -> FastAPI:
         los de otra provincia en el desplegable de Baradero no ayuda a nadie.
         """
         with base() as s:
+            # Same rule as `_filtros`: a purged lead is not listed, so it is
+            # not counted either.
             ciudades = s.execute(
                 select(Lead.ciudad, func.count().label("n"))
+                .where(~condicion_purgado())
                 .group_by(Lead.ciudad)
                 .order_by(func.count().desc())
             ).all()
-            q_rubros = select(Lead.rubro, func.count().label("n")).group_by(Lead.rubro)
+            q_rubros = (
+                select(Lead.rubro, func.count().label("n"))
+                .where(~condicion_purgado())
+                .group_by(Lead.rubro)
+            )
             if ciudad:
                 q_rubros = q_rubros.where(Lead.ciudad == ciudad)
             rubros = s.execute(q_rubros.order_by(func.count().desc())).all()

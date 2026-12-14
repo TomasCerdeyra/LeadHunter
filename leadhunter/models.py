@@ -292,10 +292,11 @@ class Lead(Base):
     """Un negocio prospectado.
 
     Ojo con la retención: los campos marcados como "dato del proveedor" vienen de
-    Google y sus ToS no permiten cachearlos más de 30 días (el place_id es la
-    excepción explícita, ese se puede guardar para siempre). `datos_refrescados_en`
-    dice cuándo llegaron; borrarlos a tiempo queda a cargo de cada usuario en su
-    propia base. Nuestro diagnóstico y el estado del lead son datos propios.
+    Google y sus términos sólo permiten cachear lat/lng hasta 30 días (el place_id
+    es la excepción explícita, ese se puede guardar para siempre).
+    `datos_refrescados_en` dice cuándo llegaron y `retencion.py` los borra a los
+    30 días; un lead de Google con esa fecha en NULL es uno ya purgado. Nuestro
+    diagnóstico y el estado del lead son datos propios.
     """
 
     __tablename__ = "leads"
@@ -407,6 +408,8 @@ class Lead(Base):
     # --- Nuestra clasificación (permanente) ---
     rubro: Mapped[str] = mapped_column(String(100), index=True)
     ciudad: Mapped[str] = mapped_column(String(120), index=True)
+    # La ubicación la da el proveedor: en un lead de Google caduca a los 30 días
+    # con el resto de la ficha (ver `retencion.py`).
     lat: Mapped[float | None] = mapped_column(Float)
     lon: Mapped[float | None] = mapped_column(Float)
 

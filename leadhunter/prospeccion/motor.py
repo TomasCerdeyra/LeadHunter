@@ -9,7 +9,16 @@ from ..config import get_config
 from ..db import sesion
 from ..emails import es_email_util, normalizar_email
 from ..logging_setup import get_logger
-from ..models import ESCALA_VITALIDAD, Fuente, Lead, Resena, Visto, Vitalidad, ahora
+from ..models import (
+    ESCALA_VITALIDAD,
+    EstadoLead,
+    Fuente,
+    Lead,
+    Resena,
+    Visto,
+    Vitalidad,
+    ahora,
+)
 from ..pais import pais_de_busqueda
 from ..puntaje import calcular_puntaje, puntaje_de_lead
 from .base import NegocioCrudo, Proveedor, Zona
@@ -277,13 +286,24 @@ def _refrescar(lead: Lead, n: NegocioCrudo) -> None:
     Name and address are Google's and are refreshed. Phone and website are only
     restored when they were emptied: the audit worked on the values
     the lead has, and they are not changed under its feet.
+
+    A lead whose Google data was purged after 30 days (`retencion.py`) lost its
+    provider phone too: it goes back to the audit queue so the audit links it
+    again with the fresh data.
     """
+    purgado = lead.fuente == Fuente.GOOGLE and lead.datos_refrescados_en is None
     lead.nombre = n.nombre
     lead.direccion = n.direccion
     if lead.telefono_original is None:
         lead.telefono_original = n.telefono
     if lead.sitio_web is None:
         lead.sitio_web = n.sitio_web
+    if lead.lat is None or lead.lon is None:
+        lead.lat, lead.lon = n.lat, n.lon
+    if purgado:
+        lead.estado = EstadoLead.NUEVO
+        lead.intentos_auditoria = 0
+        lead.ultimo_error = None
     _aplicar_ficha(lead, n)
     if n.vitalidad is not None:
         # Google's answer is renewed (a review may now be over a year old, the

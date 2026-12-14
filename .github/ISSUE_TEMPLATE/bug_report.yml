@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Gracias por avisar. **No pegues tu clave de Google ni datos de negocios reales.**
-        Si es una falla de seguridad, no abras un issue: seguí [SECURITY.md](https://github.com/TomasCerdeyra/leadHunter/blob/main/SECURITY.md).
+        Si es una falla de seguridad, no abras un issue: seguí [SECURITY.md](https://github.com/TomasCerdeyra/LeadHunter/blob/main/SECURITY.md).
   - type: textarea
     id: que-hiciste
     attributes:

@@ -6,7 +6,7 @@
 
 Reportala en privado desde GitHub:
 
-1. Andá a la pestaña **[Security](https://github.com/TomasCerdeyra/leadHunter/security)** del repositorio.
+1. Andá a la pestaña **[Security](https://github.com/TomasCerdeyra/LeadHunter/security)** del repositorio.
 2. Tocá **Report a vulnerability**.
 3. Contá qué encontraste, cómo se reproduce y qué podría hacer alguien con eso.
 
@@ -20,7 +20,7 @@ Por ejemplo:
 - Que la clave de Google o la contraseña de la base aparezcan en los registros, en el panel o en un archivo exportado.
 - Que una página web revisada por LeadHunter logre ejecutar código o leer archivos en tu compu.
 
-Un error común, como un botón que no anda o un dato mal leído, va como [issue](https://github.com/TomasCerdeyra/leadHunter/issues/new/choose).
+Un error común, como un botón que no anda o un dato mal leído, va como [issue](https://github.com/TomasCerdeyra/LeadHunter/issues/new/choose).
 
 ## Versiones con arreglos
 

@@ -7,8 +7,8 @@
 <p><strong>Encontrá los negocios de tu ciudad que todavía no tienen página web.</strong></p>
 
 <p>
-<a href="https://github.com/TomasCerdeyra/leadHunter/releases/latest"><img src="https://img.shields.io/github/v/release/TomasCerdeyra/leadHunter?style=for-the-badge&labelColor=0d1014&color=34d399&label=versi%C3%B3n" alt="Versión"></a>
-<a href="https://github.com/TomasCerdeyra/leadHunter/stargazers"><img src="https://img.shields.io/github/stars/TomasCerdeyra/leadHunter?style=for-the-badge&labelColor=0d1014&color=34d399&label=estrellas" alt="Estrellas"></a>
+<a href="https://github.com/TomasCerdeyra/LeadHunter/releases/latest"><img src="https://img.shields.io/github/v/release/TomasCerdeyra/LeadHunter?style=for-the-badge&labelColor=0d1014&color=34d399&label=versi%C3%B3n" alt="Versión"></a>
+<a href="https://github.com/TomasCerdeyra/LeadHunter/stargazers"><img src="https://img.shields.io/github/stars/TomasCerdeyra/LeadHunter?style=for-the-badge&labelColor=0d1014&color=34d399&label=estrellas" alt="Estrellas"></a>
 <img src="https://img.shields.io/badge/Mac%20%C2%B7%20Linux%20%C2%B7%20Windows-10b981?style=for-the-badge&labelColor=0d1014" alt="Mac, Linux y Windows">
 <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-10b981?style=for-the-badge&labelColor=0d1014" alt="Licencia MIT"></a>
 </p>
@@ -23,7 +23,7 @@
 </div>
 
 > [!NOTE]
-> **Nueva versión v1.1.0:** mapa de prospectos y barrido en vivo. [Mirá las novedades](https://github.com/TomasCerdeyra/leadHunter/releases/tag/v1.1.0).
+> **Nueva versión v1.2.0:** marcá los negocios como contactados o descartados, con una nota, y mirá en la ficha lo que dice Google de cada uno. [Mirá las novedades](https://github.com/TomasCerdeyra/LeadHunter/releases/tag/v1.2.0).
 
 <sub>**EN:** finds local businesses with no website through Google Places, checks their sites and ranks them as sales leads. Docs in Spanish.</sub>
 
@@ -57,8 +57,8 @@ Los comandos son los mismos en Mac, Linux y Windows, salvo dos que se indican ab
 
 ```bash
 # 1. Bajar el proyecto
-git clone https://github.com/TomasCerdeyra/leadHunter.git
-cd leadHunter
+git clone https://github.com/TomasCerdeyra/LeadHunter.git
+cd LeadHunter
 
 # 2. Instalar las dependencias
 uv sync

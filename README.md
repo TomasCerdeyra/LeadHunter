@@ -120,6 +120,8 @@ En **Prospectos** están los negocios ordenados por puntaje: los de arriba son l
 
 Con **Solo con celular** quedan los que tienen un número al que se puede escribir por WhatsApp.
 
+Los términos de Google limitan cuánto tiempo se pueden guardar sus datos, y cumplirlos es responsabilidad de quien usa el programa. Para borrar los que tienen más de 30 días está el comando `uv run leadhunter purgar-google`. Detalle en [docs/aviso-legal.md](docs/aviso-legal.md).
+
 ![Lista de prospectos en el panel](docs/img/prospectos.png)
 
 ### 4. Recorrer el mapa

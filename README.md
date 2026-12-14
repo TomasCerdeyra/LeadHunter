@@ -1,10 +1,29 @@
-# LeadHunter
+<div align="center">
 
-[![tests](https://github.com/TomasCerdeyra/leadhunter/actions/workflows/tests.yml/badge.svg)](https://github.com/TomasCerdeyra/leadhunter/actions/workflows/tests.yml)
-[![versión](https://img.shields.io/github/v/release/TomasCerdeyra/leadHunter?label=versi%C3%B3n)](https://github.com/TomasCerdeyra/leadHunter/releases/latest)
+<img src="docs/img/logo.svg" width="110" alt="Logo de LeadHunter: una fila de puntos grises y uno verde que se destaca" />
+
+<h1>LeadHunter</h1>
+
+<p><strong>Encontrá los negocios de tu ciudad que todavía no tienen página web.</strong></p>
+
+<p>
+<a href="https://github.com/TomasCerdeyra/LeadHunter/releases/latest"><img src="https://img.shields.io/github/v/release/TomasCerdeyra/LeadHunter?style=for-the-badge&labelColor=0d1014&color=34d399&label=versi%C3%B3n" alt="Versión"></a>
+<a href="https://github.com/TomasCerdeyra/LeadHunter/stargazers"><img src="https://img.shields.io/github/stars/TomasCerdeyra/LeadHunter?style=for-the-badge&labelColor=0d1014&color=34d399&label=estrellas" alt="Estrellas"></a>
+<img src="https://img.shields.io/badge/Mac%20%C2%B7%20Linux%20%C2%B7%20Windows-10b981?style=for-the-badge&labelColor=0d1014" alt="Mac, Linux y Windows">
+<a href="LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-10b981?style=for-the-badge&labelColor=0d1014" alt="Licencia MIT"></a>
+</p>
+
+<p>
+<a href="#instalación-en-5-pasos"><strong>Instalación</strong></a> &bull;
+<a href="#cómo-se-usa"><strong>Cómo se usa</strong></a> &bull;
+<a href="#documentación"><strong>Documentación</strong></a> &bull;
+<a href="CONTRIBUTING.md"><strong>Contribuir</strong></a>
+</p>
+
+</div>
 
 > [!NOTE]
-> **Nueva versión v1.1.0:** mapa de prospectos y barrido en vivo. [Mirá las novedades](https://github.com/TomasCerdeyra/leadHunter/releases/tag/v1.1.0).
+> **Nueva versión v1.2.0:** marcá los negocios como contactados o descartados, con una nota, y mirá en la ficha lo que dice Google de cada uno. [Mirá las novedades](https://github.com/TomasCerdeyra/LeadHunter/releases/tag/v1.2.0).
 
 <sub>**EN:** finds local businesses with no website through Google Places, checks their sites and ranks them as sales leads. Docs in Spanish.</sub>
 
@@ -23,6 +42,8 @@ flowchart LR
 
 <sub>Las capturas usan negocios inventados.</sub>
 
+<sub>⭐ **Si te sirve, dejale una estrella:** ayuda a que lo encuentre más gente.</sub>
+
 ## Qué necesitás
 
 | | Para qué | Costo |
@@ -36,8 +57,8 @@ Los comandos son los mismos en Mac, Linux y Windows, salvo dos que se indican ab
 
 ```bash
 # 1. Bajar el proyecto
-git clone https://github.com/TomasCerdeyra/leadhunter.git
-cd leadhunter
+git clone https://github.com/TomasCerdeyra/LeadHunter.git
+cd LeadHunter
 
 # 2. Instalar las dependencias
 uv sync
@@ -97,7 +118,15 @@ Si los pedidos se terminan antes, la ciudad queda **en curso**: **Seguir** conti
 
 En **Prospectos** están los negocios ordenados por puntaje: los de arriba son los que más necesitan una web y son más fáciles de contactar. Cada uno tiene botones para escribirle por WhatsApp o abrir su Instagram, y si lo tocás ves su ficha completa.
 
-Con **Solo con celular** quedan los que tienen un número al que se puede escribir por WhatsApp.
+- **Solo con celular** deja los que tienen un número al que se puede escribir por WhatsApp.
+- **Ocultar contactados** viene tildado y saca de la lista los que ya marcaste. Destildalo para volver a verlos.
+- La etiqueta **nuevo** señala los negocios que entraron desde tu última visita.
+
+En la ficha también ves lo que dice Google del negocio, si lo tiene: las estrellas y las reseñas, si está abierto ahora y qué comenta la gente.
+
+Abajo de todo lo podés marcar como **Contactado** o **Descartar**, y anotarle algo (por ejemplo, "llamar el lunes"). Para sacar la marca, tocá el mismo botón otra vez.
+
+Los términos de Google limitan cuánto tiempo se pueden guardar sus datos, y cumplirlos es responsabilidad de quien usa el programa. Para borrar los que tienen más de 30 días está el comando `uv run leadhunter purgar-google`. Detalle en [docs/aviso-legal.md](docs/aviso-legal.md).
 
 ![Lista de prospectos en el panel](docs/img/prospectos.png)
 
@@ -115,26 +144,7 @@ En **Mapa** elegís una ciudad y ves sus prospectos sobre el mapa, con el límit
 
 ## Para desarrollar
 
-```bash
-uv sync                                        # dependencias, también las de desarrollo
-uv run pytest -q                               # tests: ninguno usa internet
-uvx ruff check . && uvx ruff format --check .  # estilo
-```
-
-| Carpeta | Qué tiene |
-|---|---|
-| `leadhunter/prospeccion/` | La búsqueda en Google Maps: el barrido por cuadrícula y los rubros |
-| `leadhunter/auditoria/` | La revisión de cada web y la lectura de teléfonos |
-| `leadhunter/web/` | El panel: FastAPI y una sola página HTML |
-| `leadhunter/cli.py` | Los comandos de la terminal |
-| `migrations/` | Los cambios de la base, con Alembic |
-| `tests/` | Las pruebas, con pytest. Las llamadas a internet están simuladas |
-
-Las pruebas corren en Linux, Windows y Mac en cada subida. Cómo funciona por dentro: [docs/como-funciona.md](docs/como-funciona.md).
-
-Los pull requests van a la rama **`develop`**, no a `main`: ahí se juntan los cambios y se prueban. `main` es la versión estable, la que baja quien instala el programa, y recibe lo de `develop` cuando está probado.
-
-Si querés sumar algo, leé **[cómo contribuir](CONTRIBUTING.md)**: cómo probar los cambios, cómo escribir los commits y cómo mandar un pull request.
+Los pull requests van a la rama **`develop`**, no a `main`. Cómo preparar el proyecto, correr las pruebas y escribir los commits está en **[cómo contribuir](CONTRIBUTING.md)**. Cómo funciona por dentro: [docs/como-funciona.md](docs/como-funciona.md).
 
 ## Documentación
 

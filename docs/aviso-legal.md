@@ -26,8 +26,18 @@ Los datos que trae (teléfonos, horarios, estado de los negocios) pueden estar d
 
 Los datos de negocios vienen de la Places API de Google y están sujetos a sus [términos de servicio](https://cloud.google.com/maps-platform/terms). Entre otras cosas, esos términos:
 
-- **limitan cuánto tiempo se pueden guardar los datos.** El identificador del lugar (`place_id`) se puede guardar sin límite; el resto, solo por un tiempo acotado. LeadHunter no borra nada por su cuenta: **borrar a tiempo los datos de tu base es tu responsabilidad**.
+- **limitan qué datos se pueden guardar y por cuánto tiempo.** La regla general es que no se puede guardar el contenido de Google salvo lo que se permite de forma expresa (sección 3.2.3(b) de los [términos](https://cloud.google.com/maps-platform/terms)). Para la Places API, los [términos específicos](https://cloud.google.com/maps-platform/terms/maps-service-terms) (sección 15.3) permiten guardar la latitud y la longitud hasta 30 días corridos, y el identificador del lugar (`place_id`) no tiene límite.
 - **prohíben armar un directorio o un listado** con su contenido para redistribuirlo o venderlo. Por eso el comando `exportar` no exporta datos de Google.
+
+### Qué hace LeadHunter con los datos de Google
+
+LeadHunter **no borra nada por su cuenta**. Decidir cuánto tiempo conservás los datos en tu base es **tu responsabilidad**.
+
+Para ayudarte a cumplir los términos, el comando `uv run leadhunter purgar-google` borra todo lo que trajo de Google hace más de 30 días: nombre, dirección, teléfono, web, la ficha completa, las reseñas y la ubicación. Con `--simular` te dice cuántos negocios tocaría, sin borrar nada.
+
+- **Se conserva lo propio:** el `place_id`, la ciudad y el rubro que buscaste, el diagnóstico y lo que la auditoría encontró en la web del negocio.
+- **El negocio deja de verse** en el panel hasta que vuelvas a barrer la ciudad. Al barrerla, los datos se actualizan.
+- **Es lo mínimo, no el cumplimiento completo.** Una lectura estricta de los términos no permite guardar el nombre, la dirección ni las reseñas ni siquiera por 30 días.
 
 Leé los términos vigentes: cambian, y lo que vale es lo que dicen ellos, no este resumen.
 

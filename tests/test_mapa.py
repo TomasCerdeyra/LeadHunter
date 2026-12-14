@@ -149,7 +149,9 @@ def test_cada_punto_del_mapa_trae_lo_mismo_que_la_lista(cliente):
     [punto] = cliente.get("/api/mapa").json()["leads"]
     [fila] = cliente.get("/api/leads").json()["items"]
 
-    assert punto == fila
+    # The list adds what only its card shows (marks, Google data); every
+    # field the map does send must say the same as the list.
+    assert punto == {clave: fila[clave] for clave in punto}
     assert punto["telefono"] == "+5493329123456"
     assert punto["whatsapp"] == "https://wa.me/5493329123456"
     assert punto["red_instagram"]["usuario"] == "fullgym"

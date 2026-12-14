@@ -17,11 +17,11 @@ Gracias por querer sumar. Esta guía explica cómo preparar el proyecto en tu co
 
 ## Antes de empezar: abrí un issue
 
-Para algo nuevo o un cambio grande, **abrí primero un [issue](https://github.com/TomasCerdeyra/leadHunter/issues)** contando qué querés hacer y por qué. Así lo charlamos antes de que escribas código que después no entre.
+Para algo nuevo o un cambio grande, **abrí primero un [issue](https://github.com/TomasCerdeyra/LeadHunter/issues)** contando qué querés hacer y por qué. Así lo charlamos antes de que escribas código que después no entre.
 
 Un arreglo chico, como un error de tipeo, un texto confuso o un bug con su prueba, puede ir directo a un pull request.
 
-Si encontraste un bug, contá en el issue:
+Al abrir un issue vas a elegir entre **reportar un error** y **proponer una mejora**: cada uno es un formulario corto. Para dudas de uso, usá [Discussions](https://github.com/TomasCerdeyra/LeadHunter/discussions). Si encontraste un bug, el formulario te pide:
 
 - qué hiciste,
 - qué esperabas que pasara,
@@ -35,8 +35,8 @@ Si encontraste un bug, contá en el issue:
 Necesitás **Python 3.13** y **[uv](https://docs.astral.sh/uv/)**. Si no los tenés, la [guía de instalación](docs/instalacion.md) explica cómo instalarlos en cada sistema.
 
 ```bash
-git clone https://github.com/TomasCerdeyra/leadHunter.git
-cd leadHunter
+git clone https://github.com/TomasCerdeyra/LeadHunter.git
+cd LeadHunter
 uv sync                    # instala todo, también lo que se usa para desarrollar
 cp .env.example .env       # tu configuración; en Windows: copy .env.example .env
 uv run leadhunter servicio # arranca el panel
@@ -139,7 +139,7 @@ Cada commit tiene que tener sentido solo: el código, su prueba y su documentaci
 
 **Que sea chico.** Apuntá a menos de **400 líneas cambiadas** (sumando las que agregás y las que borrás): así se puede revisar con calma en una sentada. Si tu cambio es más grande, partilo en varios pull requests que se puedan revisar de a uno.
 
-Antes de abrirlo, revisá:
+Al abrirlo, la descripción ya trae una plantilla con estos puntos. Antes de pedir revisión, revisá:
 
 - [ ] Hay un issue para esto, o es un arreglo chico.
 - [ ] `uv run pytest -q` pasa.
@@ -166,13 +166,13 @@ Esta parte la hace quien mantiene el proyecto:
 
 1. Con lo de `develop` probado, se sube el número de versión en `pyproject.toml` y en `leadhunter/__init__.py` (por ejemplo, `chore: release 1.2.0`).
 2. Se abre un pull request de `develop` a `main` y se une con las pruebas en verde.
-3. Se publica un [Release](https://github.com/TomasCerdeyra/leadHunter/releases) con la etiqueta `vX.Y.Z`, un título que diga lo principal y las notas: qué hay de nuevo, qué se arregló y cómo actualizar.
+3. Se publica un [Release](https://github.com/TomasCerdeyra/LeadHunter/releases) con la etiqueta `vX.Y.Z`, un título que diga lo principal y las notas: qué hay de nuevo, qué se arregló y cómo actualizar.
 
 Los números siguen [versionado semántico](https://semver.org/lang/es/): el último sube con arreglos (1.1.**1**), el del medio con cosas nuevas (1.**2**.0) y el primero cuando algo deja de funcionar como antes (**2**.0.0).
 
 ## Convivencia
 
-Tratá bien a la gente. Estamos construyendo algo juntos.
+Tratá bien a la gente. Estamos construyendo algo juntos. Las fallas de seguridad se reportan en privado, como dice [SECURITY.md](SECURITY.md).
 
 - Criticá el código, no a las personas.
 - En las revisiones, decí qué cambiarías y por qué.

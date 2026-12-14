@@ -47,6 +47,9 @@ USER_AGENT = (
 
 SEGUNDOS_LENTO = 8.0
 TAMANIO_MINIMO_HTML = 1500  # menos que esto es una placeholder, no un sitio
+# Words, not characters: below this an under-construction phrase anywhere on
+# the page counts. Above it, only in the title or an h1/h2/h3.
+PALABRAS_PAGINA_FLACA = 300
 
 FRASES_EN_CONSTRUCCION = (
     "en construcción",
@@ -462,14 +465,27 @@ class Auditor:
         detalle["titulo"] = titulo[:120]
         detalle["sin_titulo"] = not titulo
         detalle["sin_descripcion"] = sopa.find("meta", attrs={"name": "description"}) is None
-        detalle["en_construccion"] = any(f in texto_bajo for f in FRASES_EN_CONSTRUCCION)
+        detalle["palabras"] = len(texto_plano.split())
+        frases_construccion = [f for f in FRASES_EN_CONSTRUCCION if f in texto_bajo]
+        if frases_construccion:
+            # "Próximamente" en el newsletter del pie no es una página en
+            # construcción. La señal vale cuando la página es flaca o cuando la
+            # frase está en el título/encabezados; si no, una web larga y real
+            # terminaba en SIN_WEB por una palabra suelta en el footer.
+            encabezados = " ".join(
+                h.get_text(" ", strip=True).lower() for h in sopa.find_all(["h1", "h2", "h3"])
+            )
+            detalle["en_construccion"] = detalle["palabras"] < PALABRAS_PAGINA_FLACA or any(
+                f in titulo.lower() or f in encabezados for f in frases_construccion
+            )
+        else:
+            detalle["en_construccion"] = False
         detalle["dominio_parkeado"] = any(m in html_bajo for m in MARCAS_DOMINIO_PARKEADO)
         detalle["hosting_gratuito"] = es_hosting_gratuito(str(r.url))
         detalle["tienda_cerrada"] = any(f in texto_bajo for f in FRASES_TIENDA_CERRADA) or (
             # Shopify sends every visitor of a store that is not open to /password.
             urlparse(url_final).path.rstrip("/").endswith("/password")
         )
-        detalle["palabras"] = len(texto_plano.split())
 
         # --- Señales de antigüedad ---
         #

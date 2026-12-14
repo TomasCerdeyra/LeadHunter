@@ -295,7 +295,8 @@ class Lead(Base):
     Google y sus términos sólo permiten cachear lat/lng hasta 30 días (el place_id
     es la excepción explícita, ese se puede guardar para siempre).
     `datos_refrescados_en` dice cuándo llegaron y `retencion.py` los borra a los
-    30 días; un lead de Google con esa fecha en NULL es uno ya purgado. Nuestro
+    30 días; un lead de Google con esa fecha y el nombre en NULL es uno ya
+    purgado (ver `retencion.condicion_purgado`). Nuestro
     diagnóstico y el estado del lead son datos propios.
     """
 

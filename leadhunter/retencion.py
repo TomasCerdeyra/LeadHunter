@@ -71,8 +71,21 @@ def condicion_vencido():
 
 
 def condicion_purgado():
-    """A Google lead whose Google data was deleted and not swept again."""
-    return (Lead.fuente == Fuente.GOOGLE) & Lead.datos_refrescados_en.is_(None)
+    """A Google lead whose Google data was deleted and not swept again.
+
+    Both marks are needed: a row saved before `datos_refrescados_en` existed has
+    no date either, but it still holds its data until the purge empties it.
+    """
+    return (
+        (Lead.fuente == Fuente.GOOGLE) & Lead.datos_refrescados_en.is_(None) & Lead.nombre.is_(None)
+    )
+
+
+def esta_purgado(lead: Lead) -> bool:
+    """`condicion_purgado` for a lead already loaded."""
+    return (
+        lead.fuente == Fuente.GOOGLE and lead.datos_refrescados_en is None and lead.nombre is None
+    )
 
 
 def _redes_de_la_web(detalle: dict | None) -> dict | None:
@@ -130,6 +143,9 @@ def purgar_google_vencidos(simular: bool = False) -> ResumenPurga:
     resumen = ResumenPurga(simulado=simular)
     if simular:
         # Counted in SQL with subqueries: no id lists, whatever the base's size.
+        # It is the same rule as `_vaciar` + `_contactos_huerfanos` below: a
+        # change to one must go to the other (`test_simular_cuenta_sin_tocar_nada`
+        # compares both counts).
         with sesion() as s:
             resumen.leads_purgados = s.scalar(
                 select(func.count()).select_from(Lead).where(condicion_vencido())
@@ -153,7 +169,12 @@ def purgar_google_vencidos(simular: bool = False) -> ResumenPurga:
 
     while True:
         with sesion() as s:
-            tanda = s.scalars(select(Lead).where(condicion_vencido()).limit(TANDA)).all()
+            # Locked while it is emptied: a sweep refreshing one of these rows in
+            # the meantime waits, instead of having its fresh data overwritten.
+            # (Postgres honours FOR UPDATE; SQLite serializes writers anyway.)
+            tanda = s.scalars(
+                select(Lead).where(condicion_vencido()).limit(TANDA).with_for_update()
+            ).all()
             if not tanda:
                 break
             candidatos = {lead.contacto_id for lead in tanda if lead.contacto_id is not None}

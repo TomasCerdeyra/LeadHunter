@@ -21,6 +21,7 @@ from ..models import (
 )
 from ..pais import pais_de_busqueda
 from ..puntaje import calcular_puntaje, puntaje_de_lead
+from ..retencion import esta_purgado
 from .base import NegocioCrudo, Proveedor, Zona
 from .clasificador import clasificar, es_lead
 from .geo import geocodificar
@@ -289,9 +290,10 @@ def _refrescar(lead: Lead, n: NegocioCrudo) -> None:
 
     A lead whose Google data was purged after 30 days (`retencion.py`) lost its
     provider phone too: it goes back to the audit queue so the audit links it
-    again with the fresh data.
+    again with the fresh data. Resetting `estado` loses nothing: every value of
+    `EstadoLead` is set by the audit itself, which computes it again.
     """
-    purgado = lead.fuente == Fuente.GOOGLE and lead.datos_refrescados_en is None
+    purgado = esta_purgado(lead)
     lead.nombre = n.nombre
     lead.direccion = n.direccion
     if lead.telefono_original is None:

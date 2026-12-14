@@ -331,6 +331,27 @@ def test_el_panel_no_muestra_leads_purgados(base):
 # -------------------------------------------------------------------- CLI
 
 
+def test_un_lead_viejo_sin_fecha_se_ve_hasta_que_se_purga(base):
+    """A row saved before the date existed still holds its data: it is not
+    "purged" until the purge empties it, and a re-sweep only refreshes it."""
+    with db.sesion() as s:
+        lead = _lead(s)
+        s.execute(
+            Lead.__table__.update().where(Lead.id == lead.id).values(datos_refrescados_en=None)
+        )
+        lead_id = lead.id
+
+    with TestClient(crear_app()) as c:
+        assert c.get("/api/leads").json()["total"] == 1
+        assert c.get("/api/facetas").json()["ciudades"] == [{"valor": "Pueblo", "n": 1}]
+
+    with db.sesion() as s:
+        lead = s.get(Lead, lead_id)
+        motor._refrescar(lead, NegocioCrudo(place_id="p1", nombre="Rosa", ficha={}, resenas=[]))
+    with db.sesion() as s:
+        assert s.get(Lead, lead_id).estado is EstadoLead.AUDITADO
+
+
 def test_el_comando_purgar_google(base):
     with db.sesion() as s:
         lead_id = _lead(s).id

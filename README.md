@@ -118,11 +118,13 @@ Si los pedidos se terminan antes, la ciudad queda **en curso**: **Seguir** conti
 
 En **Prospectos** están los negocios ordenados por puntaje: los de arriba son los que más necesitan una web y son más fáciles de contactar. Cada uno tiene botones para escribirle por WhatsApp o abrir su Instagram, y si lo tocás ves su ficha completa.
 
-Con **Solo con celular** quedan los que tienen un número al que se puede escribir por WhatsApp.
+- **Solo con celular** deja los que tienen un número al que se puede escribir por WhatsApp.
+- **Ocultar contactados** viene tildado y saca de la lista los que ya marcaste. Destildalo para volver a verlos.
+- La etiqueta **nuevo** señala los negocios que entraron desde tu última visita.
 
-En la ficha también ves lo que dice Google del negocio, si lo tiene: las estrellas y las reseñas, si está abierto ahora y qué comenta la gente. Abajo de todo lo podés marcar como **Contactado** o **Descartar**, y anotarle algo (por ejemplo, "llamar el lunes"). Los marcados no aparecen en la lista mientras esté tildado **Ocultar contactados**; destildalo para volver a verlos. Para sacar una marca, tocá el botón otra vez.
+En la ficha también ves lo que dice Google del negocio, si lo tiene: las estrellas y las reseñas, si está abierto ahora y qué comenta la gente.
 
-Los negocios que entraron desde tu última visita llevan la etiqueta **nuevo**.
+Abajo de todo lo podés marcar como **Contactado** o **Descartar**, y anotarle algo (por ejemplo, "llamar el lunes"). Para sacar la marca, tocá el mismo botón otra vez.
 
 Los términos de Google limitan cuánto tiempo se pueden guardar sus datos, y cumplirlos es responsabilidad de quien usa el programa. Para borrar los que tienen más de 30 días está el comando `uv run leadhunter purgar-google`. Detalle en [docs/aviso-legal.md](docs/aviso-legal.md).
 

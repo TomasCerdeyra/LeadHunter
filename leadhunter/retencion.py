@@ -1,11 +1,12 @@
-"""Deletes Google's data from leads once it is 30 days old.
+"""Deletes Google's data from leads older than 30 days, when the user asks.
 
 Google Maps Platform terms (https://cloud.google.com/maps-platform/terms,
 section 3.2.3(b)) forbid caching Google Maps Content except where the Service
 Specific Terms allow it. For the Places API they allow latitude/longitude for up
 to 30 consecutive calendar days (Service Specific Terms 15.3), and the place_id
-is exempt. LeadHunter keeps the place card for at most those 30 days: past
-them, everything that came from Google is emptied.
+is exempt. Keeping the data in time is each user's responsibility, so nothing
+runs on its own: `leadhunter purgar-google` empties everything that came from
+Google once it is past those 30 days.
 
 What stays is ours: the place_id, the city and category we searched, the
 diagnosis and every signal the audit found on the business's own website. A

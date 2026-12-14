@@ -386,26 +386,16 @@ def test_el_comando_leads_no_lista_purgados(base):
 
 
 @pytest.mark.asyncio
-async def test_el_bucle_purga_al_arrancar_y_una_vez_por_dia(base, monkeypatch):
-    llamadas = []
-    monkeypatch.setattr(retencion, "purgar_google_vencidos", lambda: llamadas.append(1))
+async def test_el_servicio_no_purga_por_su_cuenta(base, monkeypatch):
+    """Deleting is the user's call: only `purgar-google` does it, never the loop."""
+    with db.sesion() as s:
+        lid = _lead(s, dias=45).id
     monkeypatch.setattr(orquestador.get_config(), "pausa_esperando_seg", 0)
 
-    await orquestador.bucle_de_trabajo(vueltas=3)
+    await orquestador.bucle_de_trabajo(vueltas=2)
 
-    assert llamadas == [1], "once when the loop starts, not on every turn"
-
-
-@pytest.mark.asyncio
-async def test_si_la_purga_falla_el_bucle_sigue(base, monkeypatch):
-    def revienta():
-        raise RuntimeError("base caída")
-
-    monkeypatch.setattr(retencion, "purgar_google_vencidos", revienta)
-    monkeypatch.setattr(orquestador.get_config(), "pausa_esperando_seg", 0)
-    racha = orquestador.RachaDeFallos(tope=1)
-
-    pasos = await orquestador.bucle_de_trabajo(vueltas=2, racha=racha)
-
-    assert len(pasos) == 2
-    assert [e["etapa"] for e in racha.estancadas()] == ["retencion"]
+    with db.sesion() as s:
+        lead = s.get(Lead, lid)
+        assert lead.nombre == "Peluquería Rosa"
+        assert lead.lat is not None
+        assert len(lead.resenas) == 1

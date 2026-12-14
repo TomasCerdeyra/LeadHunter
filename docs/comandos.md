@@ -43,7 +43,7 @@ Todos se corren con `uv run leadhunter <comando>`. Para ver las opciones de cada
 | `rediagnosticar-web-vieja` | Busca webs viejas entre las que estaban OK (`--aplicar` para guardar) |
 | `reauditar-webs` | Vuelve a revisar las webs de los negocios guardados con el criterio actual (`--aplicar` para guardar; apagá el agente antes) |
 | `comparar` | Compara qué fuente de datos trae más negocios con contacto |
-| `purgar-google` | Borra los datos de Google con más de 30 días (`--simular` para solo contar). El servicio ya lo hace solo al arrancar y una vez por día |
+| `purgar-google` | Borra los datos de Google con más de 30 días (`--simular` para solo contar). LeadHunter no lo corre por su cuenta |
 
 `rediagnosticar-web-vieja` también tiene su botón en el panel, al final de **Análisis**, con un modo de prueba que no toca nada.
 

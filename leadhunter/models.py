@@ -294,8 +294,9 @@ class Lead(Base):
     Ojo con la retención: los campos marcados como "dato del proveedor" vienen de
     Google y sus términos sólo permiten cachear lat/lng hasta 30 días (el place_id
     es la excepción explícita, ese se puede guardar para siempre).
-    `datos_refrescados_en` dice cuándo llegaron y `retencion.py` los borra a los
-    30 días; un lead de Google con esa fecha y el nombre en NULL es uno ya
+    `datos_refrescados_en` dice cuándo llegaron. Borrarlos a tiempo queda a cargo
+    de cada usuario: `leadhunter purgar-google` (`retencion.py`) los borra
+    cuando lo corre. Un lead de Google con esa fecha y el nombre en NULL es uno ya
     purgado (ver `retencion.condicion_purgado`). Nuestro
     diagnóstico y el estado del lead son datos propios.
     """
@@ -315,7 +316,7 @@ class Lead(Base):
     fuente: Mapped[Fuente] = mapped_column(_enum_col(Fuente))
     place_id: Mapped[str] = mapped_column(String(255), index=True)
 
-    # --- Datos del proveedor (caducan a los 30 días si fuente=google) ---
+    # --- Datos del proveedor (si fuente=google, sus términos limitan guardarlos) ---
     nombre: Mapped[str | None] = mapped_column(String(300))
     direccion: Mapped[str | None] = mapped_column(String(500))
     telefono_original: Mapped[str | None] = mapped_column(String(50))
@@ -409,8 +410,8 @@ class Lead(Base):
     # --- Nuestra clasificación (permanente) ---
     rubro: Mapped[str] = mapped_column(String(100), index=True)
     ciudad: Mapped[str] = mapped_column(String(120), index=True)
-    # La ubicación la da el proveedor: en un lead de Google caduca a los 30 días
-    # con el resto de la ficha (ver `retencion.py`).
+    # La ubicación la da el proveedor: en un lead de Google, `purgar-google` la
+    # borra con el resto de la ficha (ver `retencion.py`).
     lat: Mapped[float | None] = mapped_column(Float)
     lon: Mapped[float | None] = mapped_column(Float)
 

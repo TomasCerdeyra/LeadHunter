@@ -31,9 +31,13 @@ Los datos de negocios vienen de la Places API de Google y están sujetos a sus [
 
 ### Qué hace LeadHunter con los datos de Google
 
-Borra por su cuenta, a los 30 días, todo lo que trajo de Google: nombre, dirección, teléfono, web, la ficha completa, las reseñas y la ubicación. Lo hace al arrancar el servicio y una vez por día; también se puede correr a mano con `uv run leadhunter purgar-google`. Se conserva lo propio: el `place_id`, la ciudad y el rubro que buscaste, el diagnóstico y lo que la auditoría encontró en la web del negocio. Si volvés a barrer la ciudad, los datos se actualizan y el plazo empieza de nuevo.
+LeadHunter **no borra nada por su cuenta**. Decidir cuánto tiempo conservás los datos en tu base es **tu responsabilidad**.
 
-**Esto es lo mínimo, no el cumplimiento completo.** Una lectura estricta de los términos no permite guardar el nombre, la dirección ni las reseñas ni siquiera por 30 días. Usar el programa, y decidir cuánto tiempo conservás los datos en tu base, sigue siendo **tu responsabilidad**.
+Para ayudarte a cumplir los términos, el comando `uv run leadhunter purgar-google` borra todo lo que trajo de Google hace más de 30 días: nombre, dirección, teléfono, web, la ficha completa, las reseñas y la ubicación. Con `--simular` te dice cuántos negocios tocaría, sin borrar nada.
+
+- **Se conserva lo propio:** el `place_id`, la ciudad y el rubro que buscaste, el diagnóstico y lo que la auditoría encontró en la web del negocio.
+- **El negocio deja de verse** en el panel hasta que vuelvas a barrer la ciudad. Al barrerla, los datos se actualizan.
+- **Es lo mínimo, no el cumplimiento completo.** Una lectura estricta de los términos no permite guardar el nombre, la dirección ni las reseñas ni siquiera por 30 días.
 
 Leé los términos vigentes: cambian, y lo que vale es lo que dicen ellos, no este resumen.
 

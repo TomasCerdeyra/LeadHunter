@@ -215,10 +215,10 @@ def purgar_google(
 ) -> None:
     """Borra los datos de Google con más de 30 días (nombre, ficha, reseñas, ubicación).
 
-    Los términos de Google no permiten guardarlos más tiempo. El servicio lo hace
-    solo al arrancar y una vez por día; esto sirve para correrlo a mano. Queda lo
-    propio: el place_id, el diagnóstico y lo que la auditoría encontró en la web.
-    Volver a barrer la ciudad trae los datos de nuevo.
+    Sirve para cumplir los términos de Google si decidís hacerlo: LeadHunter no
+    borra nada por su cuenta. Queda lo propio: el place_id, el diagnóstico y lo
+    que la auditoría encontró en la web. Volver a barrer la ciudad trae los datos
+    de nuevo.
     """
     from .retencion import purgar_google_vencidos
 

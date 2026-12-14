@@ -10,23 +10,20 @@ nuevos cuesta pedidos de Google (unos 900 por mes) y el dueño decide dónde
 gastarlos: eso se larga a mano desde la sección «Barrido» del panel (ver
 `prospeccion/barrido.py`). El bucle no elige ciudades ni se expande solo.
 
-La única tarea periódica es la retención: al arrancar y una vez por día se
-borran los datos de Google con más de 30 días (ver `retencion.py`).
+No hay tareas agendadas.
 """
 
 import asyncio
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
 
 from sqlalchemy import func, or_, select
 
-from . import retencion
 from .actividad import ACTIVIDAD
 from .auditoria.proceso import auditar_pendientes
 from .config import get_config
 from .logging_setup import get_logger
-from .models import EstadoLead, Lead, ahora
+from .models import EstadoLead, Lead
 
 log = get_logger(__name__)
 
@@ -270,28 +267,6 @@ class RachaDeFallos:
         ]
 
 
-# Cada cuánto corre la purga de datos de Google dentro del bucle.
-CADA_CUANTO_PURGAR = timedelta(days=1)
-
-
-async def _purgar_si_toca(ultima: datetime | None, racha: RachaDeFallos) -> datetime | None:
-    """Runs the 30-day purge of Google data when it is due. Returns when it last ran.
-
-    A failure is reported through `racha` like any stage, and the purge is tried
-    again on the next turn: it never stops the loop.
-    """
-    if ultima is not None and ahora() - ultima < CADA_CUANTO_PURGAR:
-        return ultima
-    try:
-        await asyncio.to_thread(retencion.purgar_google_vencidos)
-    except Exception as e:  # noqa: BLE001 - the loop does not die for the purge
-        log.exception("Falló la purga de datos de Google")
-        _avisar_si_toca(racha.fallo("retencion", str(e)[:200]))
-        return ultima
-    _avisar_si_toca(racha.anduvo("retencion"))
-    return ahora()
-
-
 def _avisar_si_toca(texto: str | None) -> None:
     """Deja el aviso de estancamiento en el log, si hay uno. El panel lo ve por
     `RachaDeFallos.estancadas`."""
@@ -320,11 +295,9 @@ async def bucle_de_trabajo(
     hechos: list[Paso] = []
     racha = racha or RachaDeFallos()
     vuelta = 0
-    ultima_purga: datetime | None = None
 
     while vueltas is None or vuelta < vueltas:
         vuelta += 1
-        ultima_purga = await _purgar_si_toca(ultima_purga, racha)
         try:
             paso = await un_paso()
         except Exception as e:  # noqa: BLE001 - el bucle no se cae por un paso

@@ -30,6 +30,7 @@ logs/
 
 # Datos de cada instalación (el programa los crea solo)
 objetivos.json
+objetivos.json.bak
 
 # Configuración local de herramientas
 .claude/

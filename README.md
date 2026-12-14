@@ -7,8 +7,8 @@
 <p><strong>Encontrá los negocios de tu ciudad que todavía no tienen página web.</strong></p>
 
 <p>
-<a href="https://github.com/TomasCerdeyra/leadHunter/releases/latest"><img src="https://img.shields.io/github/v/release/TomasCerdeyra/leadHunter?style=for-the-badge&labelColor=0d1014&color=34d399&label=versi%C3%B3n" alt="Versión"></a>
-<a href="https://github.com/TomasCerdeyra/leadHunter/stargazers"><img src="https://img.shields.io/github/stars/TomasCerdeyra/leadHunter?style=for-the-badge&labelColor=0d1014&color=34d399&label=estrellas" alt="Estrellas"></a>
+<a href="https://github.com/TomasCerdeyra/LeadHunter/releases/latest"><img src="https://img.shields.io/github/v/release/TomasCerdeyra/LeadHunter?style=for-the-badge&labelColor=0d1014&color=34d399&label=versi%C3%B3n" alt="Versión"></a>
+<a href="https://github.com/TomasCerdeyra/LeadHunter/stargazers"><img src="https://img.shields.io/github/stars/TomasCerdeyra/LeadHunter?style=for-the-badge&labelColor=0d1014&color=34d399&label=estrellas" alt="Estrellas"></a>
 <img src="https://img.shields.io/badge/Mac%20%C2%B7%20Linux%20%C2%B7%20Windows-10b981?style=for-the-badge&labelColor=0d1014" alt="Mac, Linux y Windows">
 <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-10b981?style=for-the-badge&labelColor=0d1014" alt="Licencia MIT"></a>
 </p>
@@ -23,7 +23,7 @@
 </div>
 
 > [!NOTE]
-> **Nueva versión v1.1.0:** mapa de prospectos y barrido en vivo. [Mirá las novedades](https://github.com/TomasCerdeyra/leadHunter/releases/tag/v1.1.0).
+> **Nueva versión v1.2.0:** marcá los negocios como contactados o descartados, con una nota, y mirá en la ficha lo que dice Google de cada uno. [Mirá las novedades](https://github.com/TomasCerdeyra/LeadHunter/releases/tag/v1.2.0).
 
 <sub>**EN:** finds local businesses with no website through Google Places, checks their sites and ranks them as sales leads. Docs in Spanish.</sub>
 
@@ -57,8 +57,8 @@ Los comandos son los mismos en Mac, Linux y Windows, salvo dos que se indican ab
 
 ```bash
 # 1. Bajar el proyecto
-git clone https://github.com/TomasCerdeyra/leadHunter.git
-cd leadHunter
+git clone https://github.com/TomasCerdeyra/LeadHunter.git
+cd LeadHunter
 
 # 2. Instalar las dependencias
 uv sync
@@ -118,7 +118,13 @@ Si los pedidos se terminan antes, la ciudad queda **en curso**: **Seguir** conti
 
 En **Prospectos** están los negocios ordenados por puntaje: los de arriba son los que más necesitan una web y son más fáciles de contactar. Cada uno tiene botones para escribirle por WhatsApp o abrir su Instagram, y si lo tocás ves su ficha completa.
 
-Con **Solo con celular** quedan los que tienen un número al que se puede escribir por WhatsApp.
+- **Solo con celular** deja los que tienen un número al que se puede escribir por WhatsApp.
+- **Ocultar contactados** viene tildado y saca de la lista los que ya marcaste. Destildalo para volver a verlos.
+- La etiqueta **nuevo** señala los negocios que entraron desde tu última visita.
+
+En la ficha también ves lo que dice Google del negocio, si lo tiene: las estrellas y las reseñas, si está abierto ahora y qué comenta la gente.
+
+Abajo de todo lo podés marcar como **Contactado** o **Descartar**, y anotarle algo (por ejemplo, "llamar el lunes"). Para sacar la marca, tocá el mismo botón otra vez.
 
 Los términos de Google limitan cuánto tiempo se pueden guardar sus datos, y cumplirlos es responsabilidad de quien usa el programa. Para borrar los que tienen más de 30 días está el comando `uv run leadhunter purgar-google`. Detalle en [docs/aviso-legal.md](docs/aviso-legal.md).
 

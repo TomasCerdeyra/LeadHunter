@@ -88,6 +88,8 @@ Para cortarlo, `Ctrl+C` en la terminal. Lo que ya se guardó queda en la base.
 
 Por defecto todo queda en `leadhunter.db`, en tu computadora. Para hacer una copia de seguridad, copiá ese archivo con el servicio apagado.
 
+Las ciudades y lo que falta barrer de cada una se guardan aparte, en `objetivos.json`, también en la carpeta del proyecto. Copialo junto con la base. LeadHunter guarda además una copia propia, `objetivos.json.bak`: si el archivo se borra, al arrancar lo recupera de ahí.
+
 Si preferís la base en la nube, por ejemplo para no depender de una sola computadora, podés usar **Supabase** (gratis hasta 500 MB):
 
 1. Seguí [docs/supabase.md](supabase.md). Al final vas a tener una dirección que empieza con `postgresql://`.

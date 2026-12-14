@@ -19,4 +19,4 @@ body:
     attributes:
       label: ¿Te gustaría hacerlo vos?
       options:
-        - label: Sí, quiero mandar el pull request (leí [cómo contribuir](https://github.com/TomasCerdeyra/leadHunter/blob/main/CONTRIBUTING.md)).
+        - label: Sí, quiero mandar el pull request (leí [cómo contribuir](https://github.com/TomasCerdeyra/LeadHunter/blob/main/CONTRIBUTING.md)).

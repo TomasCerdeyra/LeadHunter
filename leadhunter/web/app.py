@@ -11,8 +11,9 @@ llegar por Tailscale y no abrir el puerto.
 import io
 import tempfile
 import zipfile
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
+from typing import Literal
 from urllib.parse import parse_qs, urlsplit
 
 from fastapi import FastAPI, HTTPException
@@ -63,6 +64,13 @@ class NuevoObjetivo(BaseModel):
 class CambioObjetivo(BaseModel):
     ciudad: str
     activo: bool
+
+
+class CambioMarca(BaseModel):
+    """A partial change: only the fields sent are touched. `marca: null` unmarks."""
+
+    marca: Literal["CONTACTADO", "DESCARTADO"] | None = None
+    nota: str | None = Field(default=None, max_length=500)
 
 
 class CambioEtapa(BaseModel):
@@ -118,6 +126,24 @@ def _red(detalle: dict | None, tipo: str) -> dict | None:
     return None
 
 
+def _con_zona(momento: datetime | None) -> str | None:
+    """ISO with offset. SQLite gives back naive datetimes, stored in UTC."""
+    if momento is None:
+        return None
+    return (momento if momento.tzinfo else momento.replace(tzinfo=UTC)).isoformat()
+
+
+def _horario(horarios: dict | None) -> dict | None:
+    """The regular weekly hours, the part the card needs to say "open now"."""
+    regulares = (horarios or {}).get("regulares")
+    if not isinstance(regulares, dict):
+        return None
+    return {
+        "periodos": regulares.get("periods") or [],
+        "semana": regulares.get("weekdayDescriptions") or [],
+    }
+
+
 def _fila_lead(l: Lead) -> dict:
     """One lead as the panel shows it: a row of the list or a dot of the map."""
     return {
@@ -164,6 +190,31 @@ def _fila_lead(l: Lead) -> dict:
         # Facebook columns of the grid (S1).
         "red_instagram": _red(l.detalle_diagnostico, "instagram"),
         "red_facebook": _red(l.detalle_diagnostico, "facebook"),
+    }
+
+
+def _ficha_lead(l: Lead) -> dict:
+    """A row of the Prospectos list: the map row plus what only its card shows.
+
+    Kept out of `_fila_lead` on purpose: the map sends hundreds of dots at
+    once, and the weekly hours of each one made its payload 2.6x bigger.
+    """
+    return {
+        **_fila_lead(l),
+        # What the owner did with it (see `CambioMarca`).
+        "marca": l.marca,
+        "nota": l.nota,
+        "marcado_en": _con_zona(l.marcado_en),
+        # For the "nuevo" chip: the browser compares it with the last visit.
+        "creado_en": _con_zona(l.creado_en),
+        # The Google card data the sweep already paid for. None on leads
+        # from other sources, and the panel then skips the row.
+        "calificacion": l.calificacion,
+        "cantidad_resenas": l.cantidad_resenas,
+        "horario": _horario(l.horarios),
+        "zona_horaria": l.zona_horaria,
+        "resumen": l.resumen_resenas or l.resumen_generativo or l.resumen_editorial,
+        "google_maps": l.google_maps_uri,
     }
 
 
@@ -520,6 +571,7 @@ def crear_app() -> FastAPI:
         contacto: str | None,
         puntaje_minimo: int = 0,
         vitalidad: str | None = None,
+        ocultar_marcados: bool = False,
     ) -> list:
         """Las condiciones del explorador, compartidas entre la lista y las facetas.
 
@@ -558,6 +610,8 @@ def crear_app() -> FastAPI:
             # del enum a la vez.
             desde = ESCALA_VITALIDAD.index(vitalidad.upper())
             w.append(Lead.vitalidad.in_(ESCALA_VITALIDAD[desde:]))
+        if ocultar_marcados:
+            w.append(Lead.marca.is_(None))
         return w
 
     @app.get("/api/leads")
@@ -573,6 +627,7 @@ def crear_app() -> FastAPI:
         orden: str = "mejores",
         pagina: int = 1,
         por_pagina: int = 20,
+        ocultar_marcados: bool = False,
     ):
         """El explorador de leads, paginado.
 
@@ -582,7 +637,17 @@ def crear_app() -> FastAPI:
         """
         por_pagina = max(1, min(por_pagina, 100))
         pagina = max(1, pagina)
-        w = _filtros(ciudad, rubro, estado, diagnostico, busca, contacto, puntaje_minimo, vitalidad)
+        w = _filtros(
+            ciudad,
+            rubro,
+            estado,
+            diagnostico,
+            busca,
+            contacto,
+            puntaje_minimo,
+            vitalidad,
+            ocultar_marcados,
+        )
 
         with base() as s:
             # `count() OVER ()` da el total SIN una segunda consulta. Con el
@@ -609,7 +674,25 @@ def crear_app() -> FastAPI:
                 "pagina": pagina,
                 "por_pagina": por_pagina,
                 "paginas": max(1, -(-total // por_pagina)),  # división para arriba
-                "items": [_fila_lead(l) for l, _ in filas],
+                "items": [_ficha_lead(l) for l, _ in filas],
+            }
+
+    @app.patch("/api/leads/{lead_id}")
+    def marcar_lead(lead_id: int, cambio: CambioMarca):
+        """Marks a lead as contacted or discarded, or saves its note."""
+        with base() as s:
+            lead = s.get(Lead, lead_id)
+            if lead is None:
+                raise HTTPException(404, "No existe ese lead")
+            if "marca" in cambio.model_fields_set:
+                lead.marca = cambio.marca
+                lead.marcado_en = datetime.now(UTC) if cambio.marca else None
+            if "nota" in cambio.model_fields_set:
+                lead.nota = (cambio.nota or "").strip() or None
+            return {
+                "marca": lead.marca,
+                "nota": lead.nota,
+                "marcado_en": _con_zona(lead.marcado_en),
             }
 
     @app.get("/api/mapa")

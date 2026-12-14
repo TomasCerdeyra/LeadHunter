@@ -19,6 +19,7 @@ porque es chico. Los archivos viejos (con cooldown, turno forzado, el par
 import json
 from dataclasses import asdict, dataclass, field, fields
 from datetime import datetime
+from pathlib import Path
 
 from .config import RAIZ
 from .logging_setup import get_logger
@@ -76,10 +77,23 @@ class Objetivo:
 _CAMPOS = {f.name for f in fields(Objetivo)}
 
 
+def _copia() -> Path:
+    """The backup `guardar` keeps next to the file. git never tracks it."""
+    return ARCHIVO.with_name(ARCHIVO.name + ".bak")
+
+
 def cargar() -> list[Objetivo]:
     if not ARCHIVO.exists():
-        log.info("No había objetivos.json, creando uno vacío")
-        guardar([Objetivo(**o) for o in OBJETIVOS_INICIALES])
+        # objetivos.json is ignored by git, and git treats ignored files as
+        # disposable: checking out an old branch that still tracked it, and
+        # coming back, deleted it (2026-12-13). The copy brings back every
+        # city with its zone instead of starting over empty.
+        if _copia().exists():
+            log.warning("No estaba objetivos.json: se recupera de %s", _copia().name)
+            ARCHIVO.write_text(_copia().read_text(encoding="utf-8"), encoding="utf-8")
+        else:
+            log.info("No había objetivos.json, creando uno vacío")
+            guardar([Objetivo(**o) for o in OBJETIVOS_INICIALES])
     datos = json.loads(ARCHIVO.read_text(encoding="utf-8"))
     return _migrar(datos)
 
@@ -190,10 +204,9 @@ async def motivo_por_el_que_no_sirve(ciudad: str) -> str | None:
 
 
 def guardar(objetivos: list[Objetivo]) -> None:
-    ARCHIVO.write_text(
-        json.dumps([asdict(o) for o in objetivos], indent=2, ensure_ascii=False),
-        encoding="utf-8",
-    )
+    texto = json.dumps([asdict(o) for o in objetivos], indent=2, ensure_ascii=False)
+    ARCHIVO.write_text(texto, encoding="utf-8")
+    _copia().write_text(texto, encoding="utf-8")
 
 
 def buscar(objetivos: list[Objetivo], ciudad: str) -> Objetivo | None:

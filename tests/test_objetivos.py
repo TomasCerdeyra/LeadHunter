@@ -77,3 +77,22 @@ def test_asegurar_agrega_una_ciudad_nueva_una_sola_vez():
 def test_reiniciar_una_ciudad_que_no_existe_avisa():
     with pytest.raises(ValueError):
         mod.reiniciar_progreso("Marte")
+
+
+def test_si_el_archivo_desaparece_se_recupera_de_la_copia():
+    """2026-12-13: a git checkout of an old branch that still tracked
+    objetivos.json replaced it and the next merge deleted it; the app then
+    started with an empty list and the zones of every city were lost."""
+    mod.guardar([Objetivo(ciudad="Baradero", zona_pendiente=[[1.0, 2.0, 3.0, 4.0]])])
+    mod.ARCHIVO.unlink()
+
+    (objetivo,) = mod.cargar()
+
+    assert objetivo.ciudad == "Baradero"
+    assert objetivo.zona_pendiente == [[1.0, 2.0, 3.0, 4.0]]
+    assert mod.ARCHIVO.exists()
+
+
+def test_sin_archivo_ni_copia_sigue_arrancando_vacio():
+    assert mod.cargar() == []
+    assert mod.ARCHIVO.exists()

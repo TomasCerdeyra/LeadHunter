@@ -638,7 +638,14 @@ def crear_app() -> FastAPI:
         por_pagina = max(1, min(por_pagina, 100))
         pagina = max(1, pagina)
         w = _filtros(
-            ciudad, rubro, estado, diagnostico, busca, contacto, puntaje_minimo, vitalidad,
+            ciudad,
+            rubro,
+            estado,
+            diagnostico,
+            busca,
+            contacto,
+            puntaje_minimo,
+            vitalidad,
             ocultar_marcados,
         )
 

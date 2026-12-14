@@ -172,7 +172,12 @@ def test_la_migracion_agrega_las_columnas(tmp_path, monkeypatch):
 HORARIOS = {
     "regulares": {
         "openNow": True,
-        "periods": [{"open": {"day": 1, "hour": 9, "minute": 0}, "close": {"day": 1, "hour": 18, "minute": 0}}],
+        "periods": [
+            {
+                "open": {"day": 1, "hour": 9, "minute": 0},
+                "close": {"day": 1, "hour": 18, "minute": 0},
+            }
+        ],
         "weekdayDescriptions": ["lunes: 9:00–18:00"],
     }
 }
@@ -239,7 +244,9 @@ def test_creado_en_viaja_con_zona_horaria(cliente):
 def test_el_mapa_no_carga_los_datos_de_la_ficha(cliente):
     """The map draws hundreds of dots and its cards do not show this data:
     sending the weekly hours of each one made the payload 2.6x bigger."""
-    _sembrar(_lead("a", lat=-33.8, lon=-59.5, calificacion=4.3, horarios=HORARIOS, resumen_resenas="x"))
+    _sembrar(
+        _lead("a", lat=-33.8, lon=-59.5, calificacion=4.3, horarios=HORARIOS, resumen_resenas="x")
+    )
 
     (punto,) = cliente.get("/api/mapa").json()["leads"]
 

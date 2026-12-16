@@ -1,6 +1,6 @@
-# La clave de Google (Places API)
+# La clave de Google (Places API y mapa)
 
-LeadHunter busca los negocios en Google Maps a través de la **Places API (New)**. Para usarla necesitás una clave propia.
+LeadHunter busca los negocios en Google Maps a través de la **Places API (New)** y los muestra en un mapa de Google (**Maps JavaScript API**). Para usarlas necesitás una clave propia.
 
 ## Cuánto cuesta
 
@@ -24,6 +24,17 @@ Los valores por defecto se pueden cambiar también en el `.env` (`GOOGLE_CUOTA_D
 
 > **Como referencia:** barrer casi entera San Pedro (Buenos Aires, unos 50.000 habitantes) llevó 420 pedidos y trajo cerca de 1.500 negocios.
 
+### El mapa
+
+Los términos de Google piden que sus negocios se muestren sobre un mapa de Google, así que la página **Mapa** usa la Maps JavaScript API. Google la cobra **por carga del mapa**, no por negocio ni por zoom:
+
+- Las primeras **10.000 cargas de cada mes son gratis**.
+- Abrir la página Mapa gasta una carga. Cambiar de pestaña y volver no gasta; recargar la página sí.
+
+LeadHunter cuenta cada carga y tiene sus propios topes: **300 por día y 9.000 por mes**. Se cambian en **Configuración**, en **Cargas del mapa de Google**, donde también ves cuántas llevás usadas. Para pasar de 10.000 por mes el panel te pide confirmar que sabés que Google lo va a cobrar. En el `.env` son `GOOGLE_MAPA_CUOTA_DIARIA` y `GOOGLE_MAPA_CUOTA_MENSUAL`.
+
+Cuando se llega al tope, o si la clave no sirve para el mapa, la página Mapa pasa a OpenStreetMap **sin los negocios de Google**, y te dice por qué. Esos negocios siguen en Prospectos.
+
 ## Paso a paso
 
 ### 1. Crear un proyecto
@@ -39,11 +50,12 @@ Google pide una tarjeta aunque no gastes nada. Sin facturación la API no respon
 1. Menú ☰ → **Facturación**.
 2. Vinculá una cuenta de facturación al proyecto (o creá una).
 
-### 3. Habilitar la Places API (New)
+### 3. Habilitar las APIs
 
 1. Menú ☰ → **APIs y servicios** → **Biblioteca**.
 2. Buscá **Places API (New)**. Ojo: tiene que decir **(New)**, la vieja no sirve.
 3. Tocá **Habilitar**.
+4. Volvé a la biblioteca, buscá **Maps JavaScript API** y habilitala también. Es la del mapa.
 
 ### 4. Crear la clave
 
@@ -61,6 +73,21 @@ GOOGLE_MAPS_API_KEY=AIza...
 ```
 
 Reiniciá el servicio. En el panel, la sección **Barrer** ya debería dejarte barrer.
+
+### 6. Una clave aparte para el mapa (recomendado)
+
+El mapa se dibuja en tu navegador, así que su clave viaja a la página. Si no ponés otra, LeadHunter usa la misma de Places y el panel te lo avisa. Lo más seguro es una segunda clave que solo sirva para el mapa:
+
+1. **Credenciales** → **Crear credenciales** → **Clave de API**.
+2. **Editar clave** → **Restricciones de aplicaciones** → **Sitios web**, y agregá la dirección del panel, por ejemplo `http://127.0.0.1:8777/*` y `http://localhost:8777/*`.
+3. **Restricciones de API** → **Restringir clave** → solo **Maps JavaScript API**.
+4. En el `.env`:
+
+```ini
+GOOGLE_MAPS_JS_KEY=AIza...
+```
+
+Si no creás la segunda clave y restringiste la primera solo a Places API (paso 4 de arriba), agregale también **Maps JavaScript API**; si no, Google la rechaza en el mapa y vas a ver OpenStreetMap.
 
 ## Un tope extra, del lado de Google (opcional)
 

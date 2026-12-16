@@ -49,7 +49,7 @@ flowchart LR
 | | Para qué | Costo |
 |---|---|---|
 | **[uv](https://docs.astral.sh/uv/)** | Instalar y correr el programa (baja Python 3.13 solo) | Gratis |
-| Una cuenta de **Google Cloud** | Buscar los negocios (Places API) | 1.000 pedidos por mes gratis |
+| Una cuenta de **Google Cloud** | Buscar los negocios (Places API) y verlos en el mapa (Maps JavaScript API) | 1.000 pedidos y 10.000 cargas del mapa por mes gratis |
 
 ## Instalación en 5 pasos
 
@@ -98,6 +98,8 @@ LeadHunter viene con un tope de **200 pedidos por día y 900 por mes**, para que
 - **Pasar de lo gratis:** subí el tope del mes. El panel te pide confirmar que sabés que Google lo va a cobrar.
 - **Volver a lo recomendado** deja otra vez 200 y 900.
 
+Abajo, en **Cargas del mapa de Google**, está lo mismo para el mapa: Google da **10.000 cargas gratis por mes** y LeadHunter frena en 300 por día y 9.000 por mes. Ahí ves cuántas llevás usadas. → [Cómo se cuentan](docs/google.md#el-mapa)
+
 Como referencia, con 900 pedidos se encuentran unos **2.500 negocios**. Depende de la ciudad: donde hay más comercios juntos, cada pedido trae más.
 
 En el mismo cartel podés elegir el **país donde buscás**. Es opcional: con «Todos los países», al escribir una ciudad te muestra las opciones de cada país. Con un país elegido, la búsqueda es más rápida y solo te muestra ciudades de ahí.
@@ -132,7 +134,7 @@ Los términos de Google limitan cuánto tiempo se pueden guardar sus datos, y cu
 
 ### 4. Recorrer el mapa
 
-En **Mapa** elegís una ciudad y ves sus prospectos sobre el mapa, con el límite de la ciudad y, en gris, las zonas que todavía faltan barrer. El color de cada punto es su puntaje: verde 80 o más, amarillo de 60 a 79, gris menos de 60. La lista de la izquierda muestra solo los negocios que se ven en el mapa, de mejor a peor puntaje: si acercás el mapa a un barrio, la lista queda en ese barrio. Si tocás un negocio de la lista, el mapa va hasta él. Si tocás un punto, se abre su tarjeta con el teléfono, el WhatsApp y sus redes. En la ficha de Prospectos, **ver en el mapa** te lleva directo a ese negocio. El mapa es de OpenStreetMap y necesita internet.
+En **Mapa** elegís una ciudad y ves sus prospectos sobre el mapa, con el límite de la ciudad y, en gris, las zonas que todavía faltan barrer. El color de cada punto es su puntaje: verde 80 o más, amarillo de 60 a 79, gris menos de 60. La lista de la izquierda muestra solo los negocios que se ven en el mapa, de mejor a peor puntaje: si acercás el mapa a un barrio, la lista queda en ese barrio. Si tocás un negocio de la lista, el mapa va hasta él. Si tocás un punto, se abre su tarjeta con el teléfono, el WhatsApp y sus redes. En la ficha de Prospectos, **ver en el mapa** te lleva directo a ese negocio. El mapa es de Google y necesita internet: cada vez que abrís la página se gasta una carga del mapa (ver arriba). Si se llega al tope, se ve OpenStreetMap sin los negocios de Google.
 
 ![Mapa de una ciudad con las zonas que faltan barrer](docs/img/mapa.png)
 

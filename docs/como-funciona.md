@@ -133,7 +133,7 @@ flowchart LR
 | Datos de negocios | Google Places API (New). Alternativas gratis: Overture Maps y OpenStreetMap |
 | Revisión de webs | httpx y BeautifulSoup |
 | Teléfonos | phonenumbers (la librería de Google) |
-| Panel | FastAPI y una sola página HTML |
+| Panel | FastAPI y una sola página HTML. Mapa de Google (Maps JavaScript API); Leaflet y OpenStreetMap para el barrido en vivo |
 | Terminal | Typer y Rich |
 | Tests | pytest. Ninguno usa internet |
 

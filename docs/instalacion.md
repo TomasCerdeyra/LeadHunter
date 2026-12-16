@@ -60,6 +60,8 @@ Abrilo con cualquier editor de texto y completá tu clave de Google:
 GOOGLE_MAPS_API_KEY=AIza...
 ```
 
+En Google Cloud tienen que estar habilitadas la Places API (New) y la Maps JavaScript API, que es la del mapa. Para el mapa conviene una segunda clave: [cómo](google.md#6-una-clave-aparte-para-el-mapa-recomendado).
+
 Nada más. La base de datos es un archivo, `leadhunter.db`, que se crea solo en la carpeta del proyecto. Todo lo demás ya tiene un valor razonable. Cada línea del archivo explica para qué sirve.
 
 **El país no hace falta configurarlo.** Cuando escribís una ciudad en el panel, LeadHunter la busca en todo el mundo y te muestra las opciones: "Rosario, Santa Fe, Argentina", "Rosario, Colonia, Uruguay"... Elegís una y el país sale de ahí. Con ese país se busca en Google y se leen los teléfonos de esos negocios.

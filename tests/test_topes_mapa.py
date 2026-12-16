@@ -192,3 +192,17 @@ def test_reservas_simultaneas_no_pasan_el_tope(cliente):
 
     assert sum(r.json()["ok"] for r in respuestas) == 3
     assert _usados("google_mapa") == 3
+
+
+def test_la_configuracion_tiene_los_topes_del_mapa(cliente):
+    """S2, S4: same block as the Places caps, with the loads used so far."""
+    html = cliente.get("/").text
+
+    assert "Cargas del mapa de Google" in html
+    assert "10.000 cargas del mapa gratis por mes" in html
+    for campo in ("cfgMapaDiario", "cfgMapaMensual", "cfgMapaCobro", "cfgMapaUso"):
+        assert f'id="{campo}"' in html
+    assert "guardarTopes('mapa')" in html and "topesRecomendados('mapa')" in html
+    assert "las cargas del mapa que pasen de 10.000 en el mes" in html
+    # The Places block is unchanged.
+    assert "guardarTopes()" in html and "1.000 pedidos gratis por mes" in html

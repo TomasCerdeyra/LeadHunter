@@ -20,7 +20,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, Field, StrictBool, StrictInt
 from sqlalchemy import String, cast, func, literal, or_, select
-from sqlalchemy.orm import joinedload
+from sqlalchemy.orm import defer, joinedload
 
 from .. import objetivos as objetivos_mod
 from ..actividad import ACTIVIDAD
@@ -724,7 +724,14 @@ def crear_app() -> FastAPI:
         with base() as s:
             filas = s.execute(
                 select(Lead, func.count().over().label("total"))
-                .options(joinedload(Lead.contacto), joinedload(Lead.contacto_email))
+                .options(
+                    joinedload(Lead.contacto),
+                    joinedload(Lead.contacto_email),
+                    # Google's raw reply weighs megabytes per city and no
+                    # dot shows it: loading it made the map slow.
+                    defer(Lead.datos_google),
+                    defer(Lead.horarios),
+                )
                 .where(*w)
                 .order_by(*ORDENES["mejores"])
                 .limit(TOPE_MAPA)

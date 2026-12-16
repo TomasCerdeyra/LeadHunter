@@ -226,9 +226,9 @@ def _reservar_carga() -> dict:
     aviso = (
         ""
         if c.google_maps_js_key
-        else "El mapa usa en el navegador la misma clave que Places. Creá una clave "
-        "aparte, restringida a tu panel y a Maps JavaScript API, y ponela en "
-        "GOOGLE_MAPS_JS_KEY."
+        else "El mapa usa la misma clave que Places (GOOGLE_MAPS_API_KEY). En Google "
+        "Cloud, agregá Maps JavaScript API a las restricciones de API de esa clave, "
+        "o poné una clave aparte para el mapa en GOOGLE_MAPS_JS_KEY."
     )
     return {
         "ok": True,

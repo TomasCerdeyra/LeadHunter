@@ -165,7 +165,6 @@
   .sin-mapa[hidden] { display: none; }
   .sin-mapa h3 { margin: 0 0 6px; }
   .sin-mapa p { margin: 6px 0; max-width: 60ch; }
-  .aviso-mapa { border-left: 3px solid var(--alerta); padding: 4px 8px; color: var(--tenue); }
   body[data-pagina="mapa"] main { max-width: 1600px; }
   .mapa-pagina { display: grid; grid-template-columns: 360px 1fr; gap: 14px; height: calc(100vh - 130px); min-height: 520px; }
   .mapa-pagina .mapa { height: 100%; margin: 0; }
@@ -410,7 +409,6 @@
           <label class="interruptor"><input type="checkbox" id="mCelular"> Solo con celular</label>
         </div>
         <div class="tenue chico" id="mCuenta"></div>
-        <div class="aviso-mapa chico" id="mAviso" hidden></div>
         <div class="colores-puntaje tenue">
           <span><span class="muestra redonda" style="background:var(--acento)"></span>80 o más</span>
           <span><span class="muestra redonda" style="background:var(--alerta)"></span>60 a 79</span>
@@ -1081,6 +1079,7 @@ function marcador(l) {
 let vista = null;
 let creandoVista = null;
 let claveRechazada = false;   // Google refused the key (gm_authFailure)
+let avisoClave = '';          // which key the map uses, said only if Google refuses it
 let puntos = [];              // the city's businesses, best first (server order)
 let marcadores = new Map();   // id -> { abrir }
 let elegido = null;           // id of the business whose card is open
@@ -1112,6 +1111,7 @@ function cartelSinMapa(r) {
       <p class="tenue chico">Mientras tanto, los negocios están en la lista y en Prospectos.</p>${subir}`;
   }
   return `<h3>No se puede mostrar el mapa de Google</h3><p>${esc(r.motivo)}</p>
+    ${claveRechazada && avisoClave ? `<p>${esc(avisoClave)}</p>` : ''}
     <p class="tenue chico">Los negocios están en la lista y en Prospectos.</p>`;
 }
 
@@ -1157,6 +1157,33 @@ async function vistaGoogle(clave) {
   tarjeta.addListener('closeclick', () => marcarEnLista(null));
   m.addListener('idle', pintarListaMapa);
   let dibujos = [];
+  // One listener on the map finds the pin under the pointer: with a click
+  // listener on each pin, removing a city's pins took seconds.
+  let pines = [];
+  const mundo = (lat, lng) => {
+    const sen = Math.sin(lat * Math.PI / 180);
+    return [(lng + 180) / 360, 0.5 - Math.log((1 + sen) / (1 - sen)) / (4 * Math.PI)];
+  };
+  const bajo = ll => {
+    const escala = 256 * 2 ** m.getZoom();
+    const [x, y] = mundo(ll.lat(), ll.lng());
+    let cerca = null, distancia = 10 * 10;
+    for (const q of pines) {
+      const d = ((q.x - x) * escala) ** 2 + ((q.y - y) * escala) ** 2;
+      if (d <= distancia) { distancia = d; cerca = q; }
+    }
+    return cerca;
+  };
+  const alTocar = e => { const q = e.latLng && bajo(e.latLng); if (q) q.abrir(); };
+  m.addListener('click', alTocar);
+  let encima = null;
+  m.addListener('mousemove', e => {
+    const q = e.latLng && bajo(e.latLng);
+    if (q === encima) return;
+    encima = q;
+    m.setOptions({ draggableCursor: q ? 'pointer' : null });
+    $('#mapaGrande').title = q ? q.nombre : '';
+  });
   const limites = c => ({
     south: Math.min(c[0], c[2]), west: Math.min(c[1], c[3]),
     north: Math.max(c[0], c[2]), east: Math.max(c[1], c[3]),
@@ -1164,7 +1191,7 @@ async function vistaGoogle(clave) {
   return {
     google: true,
     medir() { /* Google measures itself */ },
-    limpiar() { tarjeta.close(); for (const d of dibujos) d.setMap(null); dibujos = []; },
+    limpiar() { tarjeta.close(); for (const d of dibujos) d.setMap(null); dibujos = []; pines = []; encima = null; },
     zona(z) {
       if (z.caja) {
         dibujos.push(new Rectangle({ map: m, bounds: limites(z.caja), clickable: false,
@@ -1176,7 +1203,7 @@ async function vistaGoogle(clave) {
       }
     },
     punto(l) {
-      const p = new Marker({ map: m, position: { lat: l.lat, lng: l.lon }, title: l.nombre, icon: {
+      const p = new Marker({ map: m, position: { lat: l.lat, lng: l.lon }, clickable: false, icon: {
         path: google.maps.SymbolPath.CIRCLE, scale: 7, fillColor: colorPuntaje(l.puntaje ?? 0),
         fillOpacity: .9, strokeColor: colorVar('--fondo'), strokeWeight: 1,
       } });
@@ -1185,7 +1212,8 @@ async function vistaGoogle(clave) {
         tarjeta.open({ map: m, anchor: p });
         marcarEnLista(l.id);
       };
-      p.addListener('click', abrir);
+      const [x, y] = mundo(l.lat, l.lon);
+      pines.push({ x, y, nombre: l.nombre, abrir });
       dibujos.push(p);
       return { abrir };
     },
@@ -1210,11 +1238,6 @@ async function vistaGoogle(clave) {
   };
 }
 
-function pintarAvisoMapa(texto) {
-  $('#mAviso').hidden = !texto;
-  $('#mAviso').textContent = texto || '';
-}
-
 async function crearVista() {
   let r;
   try {
@@ -1225,14 +1248,12 @@ async function crearVista() {
   }
   if (r.ok) {
     try {
-      const v = await vistaGoogle(r.clave);
-      pintarAvisoMapa(r.aviso);
-      return v;
+      avisoClave = r.aviso || '';
+      return await vistaGoogle(r.clave);
     } catch (e) {
       r.motivo = claveRechazada ? MOTIVO_CLAVE_RECHAZADA : 'No se pudo cargar el mapa de Google: revisá la conexión.';
     }
   }
-  pintarAvisoMapa('');
   return vistaSinMapa(r);
 }
 
@@ -1243,7 +1264,6 @@ async function crearVista() {
 window.gm_authFailure = () => {
   claveRechazada = true;
   if (!vista || !vista.google) return;
-  pintarAvisoMapa('');
   vista = vistaSinMapa({ causa: '', motivo: MOTIVO_CLAVE_RECHAZADA });
   creandoVista = Promise.resolve(vista);
   cargarPuntos().catch(alFallar);

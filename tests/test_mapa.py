@@ -275,3 +275,48 @@ def test_si_falla_la_primera_vez_el_mapa_se_puede_reintentar(cliente):
     html = cliente.get("/").text
 
     assert "crearVista().catch(e => { creandoVista = null; throw e; })" in html
+
+
+def test_el_mapa_no_trae_la_respuesta_cruda_de_google(cliente):
+    """L13: a city's raw Google replies weigh megabytes and the map never shows
+    them; loading them made each city take more than a second."""
+    from sqlalchemy import event
+
+    with db.sesion() as s:
+        _lead(s, datos_google={"crudo": "x" * 1000}, horarios={"lunes": "9-18"})
+    sentencias = []
+
+    def anotar(conn, cursor, sql, params, context, executemany):
+        sentencias.append(sql)
+
+    event.listen(db._engine, "before_cursor_execute", anotar)
+    try:
+        d = cliente.get("/api/mapa", params={"ciudad": "San Pedro"}).json()
+    finally:
+        event.remove(db._engine, "before_cursor_execute", anotar)
+
+    assert [p["nombre"] for p in d["leads"]] == ["Full Gym"]
+    leads = [q for q in sentencias if "FROM leads" in q]
+    assert leads and not any("datos_google" in q or "horarios" in q for q in leads)
+
+
+def test_los_puntos_del_mapa_no_escuchan_cada_uno_su_click(cliente):
+    """L13: removing 1,379 pins that each listen for clicks took seconds when
+    changing city; one listener on the map finds the pin under the pointer."""
+    html = cliente.get("/").text
+
+    assert "p.addListener('click'" not in html
+    assert "clickable: false" in html
+    assert "m.addListener('click', alTocar)" in html
+
+
+def test_el_aviso_de_la_clave_de_places_solo_sale_si_google_la_rechaza(cliente):
+    """L13: the "same key as Places" warning means nothing while the map works;
+    it belongs to the notice shown when Google refuses the key."""
+    import re
+
+    html = cliente.get("/").text
+    mapa = re.search(r'<section class="pagina" id="pg-mapa">(.*?)</section>', html, re.S)
+
+    assert 'id="mAviso"' not in mapa.group(1)
+    assert "avisoClave" in html and "claveRechazada && avisoClave" in html

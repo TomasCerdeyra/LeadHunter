@@ -76,7 +76,7 @@ Reiniciá el servicio. En el panel, la sección **Barrer** ya debería dejarte b
 
 ### 6. Una clave aparte para el mapa (recomendado)
 
-El mapa se dibuja en tu navegador, así que su clave viaja a la página. Si no ponés otra, LeadHunter usa la misma de Places y el panel te lo avisa. Lo más seguro es una segunda clave que solo sirva para el mapa:
+El mapa se dibuja en tu navegador, así que su clave viaja a la página. Si no ponés otra, LeadHunter usa la misma de Places; si Google la rechaza para el mapa, el aviso que reemplaza al mapa te dice qué agregarle. Lo más seguro es una segunda clave que solo sirva para el mapa:
 
 1. **Credenciales** → **Crear credenciales** → **Clave de API**.
 2. **Editar clave** → **Restricciones de aplicaciones** → **Sitios web**, y agregá la dirección del panel, por ejemplo `http://127.0.0.1:8777/*` y `http://localhost:8777/*`.

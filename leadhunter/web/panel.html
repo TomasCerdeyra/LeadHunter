@@ -1242,7 +1242,8 @@ async function cargarCiudadesMapa() {
 }
 
 async function cargarPaginaMapa() {
-  creandoVista ??= crearVista();
+  // A failure (database down) is not kept: the next visit or "Reintentar" asks again.
+  creandoVista ??= crearVista().catch(e => { creandoVista = null; throw e; });
   vista = await creandoVista;
   vista.medir();
   await cargarCiudadesMapa();

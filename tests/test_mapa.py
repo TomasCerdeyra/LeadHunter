@@ -251,3 +251,11 @@ def test_la_ficha_de_un_negocio_de_google_dice_google_maps(cliente):
     html = cliente.get("/").text
 
     assert "l.fuente === 'google'" in html and "['Datos de', 'Google Maps']" in html
+
+
+def test_si_falla_la_primera_vez_el_mapa_se_puede_reintentar(cliente):
+    """A failed first attempt (database down) is not kept: "Reintentar" or coming
+    back to the page asks again instead of repeating the old error."""
+    html = cliente.get("/").text
+
+    assert "crearVista().catch(e => { creandoVista = null; throw e; })" in html

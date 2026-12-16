@@ -31,7 +31,7 @@ Los términos de Google piden que sus negocios se muestren sobre un mapa de Goog
 - Las primeras **10.000 cargas de cada mes son gratis**.
 - Abrir la página Mapa gasta una carga. Cambiar de pestaña y volver no gasta; recargar la página sí.
 
-LeadHunter cuenta cada carga y tiene sus propios topes: **300 por día y 9.000 por mes**. Se cambian en **Configuración**, en **Cargas del mapa de Google**, donde también ves cuántas llevás usadas. Para pasar de 10.000 por mes el panel te pide confirmar que sabés que Google lo va a cobrar. En el `.env` son `GOOGLE_MAPA_CUOTA_DIARIA` y `GOOGLE_MAPA_CUOTA_MENSUAL`.
+LeadHunter cuenta cada carga y tiene sus propios topes: **300 por día y 9.000 por mes**. Se cambian en **Configuración**, en **Cargas del mapa de Google**, donde también ves cuántas llevás usadas. Arriba del mapa, una barrita muestra las usadas este mes sobre tu tope mensual. Para pasar de 10.000 por mes el panel te pide confirmar que sabés que Google lo va a cobrar. En el `.env` son `GOOGLE_MAPA_CUOTA_DIARIA` y `GOOGLE_MAPA_CUOTA_MENSUAL`.
 
 Cuando se llega al tope, la página Mapa no muestra ningún mapa: muestra un aviso. Si se terminaron las del mes, te dice que para seguir viendo el mapa podés subir el tope, y que pasadas las 10.000 **el que cobra es Google, no LeadHunter**. Lo mismo si la clave no sirve para el mapa: el aviso dice por qué. Mientras tanto, los negocios siguen en la lista de esa página y en Prospectos.
 

@@ -170,6 +170,11 @@
   body[data-pagina="mapa"] main { max-width: 1600px; }
   .mapa-pagina { display: grid; grid-template-columns: 360px 1fr; gap: 14px; height: calc(100vh - 130px); min-height: 520px; }
   .mapa-pagina .mapa { height: 100%; margin: 0; }
+  .mapa-col { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+  .mapa-col .mapa { flex: 1; min-height: 0; }
+  .uso-mapa { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--tenue); }
+  .uso-mapa[hidden] { display: none; }
+  .uso-mapa .barra { flex: 0 0 120px; height: 4px; margin: 0; }
   .mapa-lado { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
   .mapa-lado select { width: 100%; }
   .leyenda-zona { font-size: 12px; display: flex; flex-direction: column; gap: 3px; }
@@ -298,7 +303,8 @@
     .barra-rubro { grid-template-columns: 1fr; gap: 4px; }
     .barra-rubro .pct { text-align: left; }
     .mapa-pagina { grid-template-columns: 1fr; height: auto; }
-    .mapa-pagina .mapa { height: 55vh; order: -1; }
+    .mapa-col { order: -1; }
+    .mapa-pagina .mapa-col .mapa { flex: none; height: 55vh; }
     .mapa-lista { max-height: 60vh; overflow-y: auto; }
     #mapaGrande { scroll-margin-top: 76px; }
     .punto-fila .contactos, .tarjeta-mapa .contactos { grid-column: auto; }
@@ -419,8 +425,11 @@
         <div class="leyenda-zona tenue" id="mZona"></div>
         <div class="mapa-lista" id="mLista"></div>
       </aside>
-      <div class="mapa" id="mapaGrande"></div>
-      <div class="mapa sin-mapa" id="mSinMapa" hidden></div>
+      <div class="mapa-col">
+        <div class="uso-mapa" id="mUso" hidden></div>
+        <div class="mapa" id="mapaGrande"></div>
+        <div class="mapa sin-mapa" id="mSinMapa" hidden></div>
+      </div>
     </div>
   </section>
 
@@ -1278,6 +1287,17 @@ async function vistaGoogle(clave) {
   };
 }
 
+// The small bar above the map: loads used this month out of the monthly cap.
+function pintarUsoMapa(uso) {
+  if (!uso) return;
+  const x = uso.mes;
+  const p = x.tope ? Math.min(100, x.usados / x.tope * 100) : 0;
+  const color = p >= 90 ? 'var(--peligro)' : p >= 70 ? 'var(--alerta)' : 'var(--acento)';
+  $('#mUso').innerHTML = `<span>Cargas del mapa este mes: <b style="color:var(--texto)">${num(x.usados)}</b> de ${num(x.tope)}</span>
+    <div class="barra"><i style="width:${p}%;background:${color}"></i></div>`;
+  $('#mUso').hidden = false;
+}
+
 async function crearVista() {
   let r;
   try {
@@ -1286,6 +1306,7 @@ async function crearVista() {
     if (e instanceof BaseNoResponde) throw e;
     r = { ok: false, causa: '', motivo: 'No se pudo pedir el mapa de Google.' };
   }
+  pintarUsoMapa(r.uso);
   if (r.ok) {
     try {
       avisoClave = r.aviso || '';
@@ -1857,6 +1878,7 @@ function pintarTopes(t, cual = 'google') {
   if (t.uso) {
     campoTope(cual, 'Uso').textContent = `Usadas: ${num(t.uso.hoy.usados)} de ${num(t.uso.hoy.tope)} hoy`
       + ` · ${num(t.uso.mes.usados)} de ${num(t.uso.mes.tope)} este mes.`;
+    if (cual === 'mapa') pintarUsoMapa(t.uso);
   }
 }
 

@@ -337,3 +337,16 @@ def test_la_ficha_no_muestra_barras_de_scroll_vacias(cliente):
     html = cliente.get("/").text
 
     assert ".mapa .gm-style .gm-style-iw-d { overflow: auto !important; }" in html
+
+
+def test_arriba_del_mapa_una_barrita_dice_cuantas_cargas_se_usaron(cliente):
+    """L18: a small bar above the map with the loads used and the total."""
+    import re
+
+    html = cliente.get("/").text
+    mapa = re.search(r'<section class="pagina" id="pg-mapa">(.*?)</section>', html, re.S).group(1)
+
+    assert mapa.index('id="mUso"') < mapa.index('id="mapaGrande"')
+    assert "Cargas del mapa este mes" in html
+    assert "pintarUsoMapa(r.uso)" in html
+    assert "if (cual === 'mapa') pintarUsoMapa(t.uso)" in html

@@ -30,6 +30,7 @@ Los datos de negocios vienen de la Places API de Google y están sujetos a sus [
 
 - **limitan qué datos se pueden guardar y por cuánto tiempo.** La regla general es que no se puede guardar el contenido de Google salvo lo que se permite de forma expresa (sección 3.2.3(b) de los [términos](https://cloud.google.com/maps-platform/terms)). Para la Places API, los [términos específicos](https://cloud.google.com/maps-platform/terms/maps-service-terms) (sección 15.3) permiten guardar la latitud y la longitud hasta 30 días corridos, y el identificador del lugar (`place_id`) no tiene límite.
 - **prohíben armar un directorio o un listado** con su contenido para redistribuirlo o venderlo. Por eso el comando `exportar` no exporta datos de Google.
+- **piden que, si sus datos se muestran en un mapa, sea un mapa de Google** ([políticas de la Places API](https://developers.google.com/maps/documentation/places/web-service/policies)). Por eso la página **Mapa** usa la Maps JavaScript API de Google, que se cobra por carga del mapa: cada carga gasta de tu cuenta, con los topes que se explican en [la guía de la clave](google.md#el-mapa).
 
 ### Qué hace LeadHunter con los datos de Google
 

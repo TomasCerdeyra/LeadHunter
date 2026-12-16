@@ -24,7 +24,7 @@
 </div>
 
 > [!NOTE]
-> **Nueva versión v1.2.0:** marcá los negocios como contactados o descartados, con una nota, y mirá en la ficha lo que dice Google de cada uno. [Mirá las novedades](https://github.com/TomasCerdeyra/LeadHunter/releases/tag/v1.2.0).
+> **Nueva versión v1.3.0:** tus prospectos sobre el **mapa de Google**, con topes para no pasar de las 10.000 cargas gratis por mes y una barrita que muestra cuántas llevás. [Mirá las novedades](https://github.com/TomasCerdeyra/LeadHunter/releases/tag/v1.3.0).
 
 <sub>**EN:** finds local businesses with no website through Google Places, checks their sites and ranks them as sales leads. Docs in Spanish.</sub>
 

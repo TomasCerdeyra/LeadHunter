@@ -1,3 +1,4 @@
+<a id="arriba"></a>
 <div align="center">
 
 <img src="docs/img/logo.svg" width="110" alt="Logo de LeadHunter: una fila de puntos grises y uno verde que se destaca" />
@@ -14,7 +15,7 @@
 </p>
 
 <p>
-<a href="#instalación-en-5-pasos"><strong>Instalación</strong></a> &bull;
+<a href="#instalación"><strong>Instalación</strong></a> &bull;
 <a href="#cómo-se-usa"><strong>Cómo se usa</strong></a> &bull;
 <a href="#documentación"><strong>Documentación</strong></a> &bull;
 <a href="CONTRIBUTING.md"><strong>Contribuir</strong></a>
@@ -27,9 +28,15 @@
 
 <sub>**EN:** finds local businesses with no website through Google Places, checks their sites and ranks them as sales leads. Docs in Spanish.</sub>
 
-Encuentra **negocios de una ciudad que no tienen página web** (o la tienen rota o vieja) y arma una base de datos con su teléfono, email y redes.
+Le das una ciudad, LeadHunter la recorre con Google Maps, revisa la web de cada negocio y te deja una **lista ordenada de los mejores prospectos** para ofrecerles una página: con teléfono, WhatsApp, email y redes.
 
-Le das una ciudad, LeadHunter la recorre con Google Maps, revisa la web de cada negocio y te deja una lista ordenada de los mejores prospectos para ofrecerles una página.
+<div align="center">
+
+![Filtrar los prospectos, abrir una ficha y recorrerlos en el mapa de Google](docs/img/demo.gif)
+
+<sub>Las capturas usan negocios inventados.</sub>
+
+</div>
 
 ```mermaid
 flowchart LR
@@ -38,131 +45,149 @@ flowchart LR
     C --> D["📋 Base de prospectos<br/>con teléfono, email y puntaje"]
 ```
 
-![Ver los prospectos y recorrerlos en el mapa](docs/img/demo.gif)
-
-<sub>Las capturas usan negocios inventados.</sub>
-
 <sub>⭐ **Si te sirve, dejale una estrella:** ayuda a que lo encuentre más gente.</sub>
 
-## Qué necesitás
+---
+
+## Instalación
+
+### Qué necesitás
 
 | | Para qué | Costo |
 |---|---|---|
 | **[uv](https://docs.astral.sh/uv/)** | Instalar y correr el programa (baja Python 3.13 solo) | Gratis |
-| Una cuenta de **Google Cloud** | Buscar los negocios (Places API) y verlos en el mapa (Maps JavaScript API) | 1.000 pedidos y 10.000 cargas del mapa por mes gratis |
+| Una **clave de Google** | Buscar los negocios y verlos en el mapa | 1.000 búsquedas y 10.000 cargas del mapa por mes gratis |
 
-## Instalación en 5 pasos
+### En 5 pasos
 
 Los comandos son los mismos en Mac, Linux y Windows, salvo dos que se indican abajo.
 
 ```bash
-# 1. Bajar el proyecto
-git clone https://github.com/TomasCerdeyra/LeadHunter.git
+git clone https://github.com/TomasCerdeyra/LeadHunter.git   # 1. bajar el proyecto
 cd LeadHunter
-
-# 2. Instalar las dependencias
-uv sync
-
-# 3. Crear tu archivo de configuración
-cp .env.example .env
+uv sync                                                      # 2. instalar las dependencias
+cp .env.example .env                                         # 3. crear tu configuración
 ```
 
-4. Abrí `.env` y completá `GOOGLE_MAPS_API_KEY` con tu clave de Google → [cómo sacarla](docs/google.md)
+4. Abrí `.env` y completá `GOOGLE_MAPS_API_KEY` con tu clave de Google. → **[Cómo sacarla](docs/google.md)**
 
-   La base de datos es un archivo local que se crea solo. Si la preferís en la nube, podés usar [Supabase](docs/supabase.md) (opcional).
+   > [!IMPORTANT]
+   > La clave tiene que tener permitidas **dos** APIs: **Places API (New)** para buscar y **Maps JavaScript API** para el mapa.
+
+5. Arrancá:
+
+   ```bash
+   uv run leadhunter servicio
+   ```
+
+   Abrí **http://127.0.0.1:8777** en el navegador. La primera vez crea las tablas solo.
 
 > **En Windows** usá PowerShell. Instalá uv con
 > `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`,
 > y para el paso 3 escribí `copy .env.example .env`. También necesitás [Git](https://git-scm.com/download/win).
 
-```bash
-# 5. Arrancar
-uv run leadhunter servicio
-```
+La base de datos es un archivo local que se crea solo. Si la preferís en la nube, podés usar [Supabase](docs/supabase.md) (opcional).
 
-Abrí **http://127.0.0.1:8777** en el navegador. La primera vez crea las tablas solo.
+**¿Algo no anda?** La guía completa, con los errores típicos, está en **[Instalación →](docs/instalacion.md)**
 
-¿Algo no anda? La guía completa, con los errores típicos, está en [docs/instalacion.md](docs/instalacion.md).
+<div align="right"><a href="#arriba">↑ Volver arriba</a></div>
+
+---
 
 ## Cómo se usa
 
-### 1. Elegir cuántos pedidos a Google gastar
+### 1. Configurar cuánto gastar — sin facturas sorpresa
 
-La primera vez que abrís el panel aparece este cartel. Al cerrarlo con **Entendido** te lleva a Barrer, que es por donde se empieza. Después lo abrís cuando quieras con el engranaje ⚙.
+La primera vez que abrís el panel aparece este cartel. Después lo abrís cuando quieras con el engranaje ⚙.
 
-> **Importante:** Google da **1.000 pedidos gratis por mes**. Pasado eso, cada pedido se cobra en tu cuenta de Google.
+Google da **1.000 búsquedas** y **10.000 cargas del mapa** gratis por mes. LeadHunter frena **antes**:
 
-LeadHunter viene con un tope de **200 pedidos por día y 900 por mes**, para que nunca pases de lo gratis. Lo podés cambiar ahí mismo:
+| | Por día | Por mes |
+|---|---|---|
+| Pedidos para buscar negocios | 200 | 900 |
+| Cargas del mapa | 300 | 9.000 |
 
-- **Gastar todo el mes en un día:** poné 1.000 por día y 1.000 por mes.
-- **Pasar de lo gratis:** subí el tope del mes. El panel te pide confirmar que sabés que Google lo va a cobrar.
-- **Volver a lo recomendado** deja otra vez 200 y 900.
+Los podés subir ahí mismo; para pasar de lo gratis, el panel te pide confirmar que sabés que Google lo va a cobrar. Como referencia, con 900 pedidos se encuentran unos **2.500 negocios**.
 
-Abajo, en **Cargas del mapa de Google**, está lo mismo para el mapa: Google da **10.000 cargas gratis por mes** y LeadHunter frena en 300 por día y 9.000 por mes. Ahí ves cuántas llevás usadas. → [Cómo se cuentan](docs/google.md#el-mapa)
+En el mismo cartel podés elegir el **país donde buscás** (opcional): las ciudades aparecen más rápido y solo de ese país.
 
-Como referencia, con 900 pedidos se encuentran unos **2.500 negocios**. Depende de la ciudad: donde hay más comercios juntos, cada pedido trae más.
+![Cartel para configurar los pedidos a Google y las cargas del mapa](docs/img/configuracion.png)
 
-En el mismo cartel podés elegir el **país donde buscás**. Es opcional: con «Todos los países», al escribir una ciudad te muestra las opciones de cada país. Con un país elegido, la búsqueda es más rápida y solo te muestra ciudades de ahí.
+**[Cuánto cuesta y cómo se cuenta →](docs/google.md#cuánto-cuesta)**
 
-![Cartel para configurar los pedidos a Google](docs/img/configuracion.png)
+### 2. Barrer una ciudad — cualquier pueblo, de cualquier país
 
-### 2. Barrer una ciudad
+En **Barrer**, escribí la ciudad (por ejemplo `San Pedro`) y elegí la correcta de la lista, con su provincia y su país. Poné cuántos pedidos querés gastar y tocá **Barrer**.
 
-En **Barrer**, escribí el nombre completo de la ciudad (por ejemplo `San Pedro`) y apretá Enter. Te muestra los lugares con ese nombre, con su provincia y su país, para que elijas el correcto. Después poné cuántos pedidos a Google querés gastar y tocá **Barrer**. Funciona en cualquier país, sin configurar nada. Cuando termina, LeadHunter revisa solo la web de cada negocio nuevo.
-
-Mientras barre la zona entera, un mapa muestra la ciudad partida en zonas: en verde lo ya barrido, en gris lo que falta y en amarillo la que está buscando en ese momento. Cuando termina, el mapa se cierra y te dice dónde ver los negocios nuevos.
+Mientras barre, un mapa muestra la ciudad partida en zonas: **verde** lo ya barrido, **gris** lo que falta y **amarillo** la que está buscando. Cuando termina, LeadHunter revisa solo la web de cada negocio nuevo.
 
 Si los pedidos se terminan antes, la ciudad queda **en curso**: **Seguir** continúa desde donde quedó, sin volver a pagar lo ya buscado.
 
 ![Página para barrer una ciudad](docs/img/barrido.png)
 
-### 3. Ver los prospectos
+**[Cómo barre por dentro →](docs/como-funciona.md)**
 
-En **Prospectos** están los negocios ordenados por puntaje: los de arriba son los que más necesitan una web y son más fáciles de contactar. Cada uno tiene botones para escribirle por WhatsApp o abrir su Instagram, y si lo tocás ves su ficha completa.
+### 3. Ver los prospectos — los mejores primero
 
-- **Solo con celular** deja los que tienen un número al que se puede escribir por WhatsApp.
-- **Ocultar contactados** viene tildado y saca de la lista los que ya marcaste. Destildalo para volver a verlos.
-- La etiqueta **nuevo** señala los negocios que entraron desde tu última visita.
+En **Prospectos** están los negocios ordenados por puntaje: arriba, los que más necesitan una web y son más fáciles de contactar. Cada uno tiene botones para escribirle por WhatsApp o abrir su Instagram.
 
-En la ficha también ves lo que dice Google del negocio, si lo tiene: las estrellas y las reseñas, si está abierto ahora y qué comenta la gente.
+- **Solo con celular** deja los que tienen un número de WhatsApp.
+- **Ocultar contactados** saca de la lista los que ya marcaste.
+- La etiqueta **nuevo** señala los que entraron desde tu última visita.
 
-Abajo de todo lo podés marcar como **Contactado** o **Descartar**, y anotarle algo (por ejemplo, "llamar el lunes"). Para sacar la marca, tocá el mismo botón otra vez.
-
-Los términos de Google limitan cuánto tiempo se pueden guardar sus datos, y cumplirlos es responsabilidad de quien usa el programa. Para borrar los que tienen más de 30 días está el comando `uv run leadhunter purgar-google`. Detalle en [docs/aviso-legal.md](docs/aviso-legal.md).
+Si lo tocás, se abre su ficha: lo que dice Google (estrellas, reseñas, si está abierto) y los botones **Contactado** o **Descartar**, con una nota para acordarte (por ejemplo, "llamar el lunes").
 
 ![Lista de prospectos en el panel](docs/img/prospectos.png)
 
-### 4. Recorrer el mapa
+> Los términos de Google limitan cuánto tiempo se pueden guardar sus datos, y cumplirlos es responsabilidad de quien usa el programa. Para borrar los de más de 30 días: `uv run leadhunter purgar-google`. → [Aviso legal](docs/aviso-legal.md)
 
-En **Mapa** elegís una ciudad y ves sus prospectos sobre el mapa, con el límite de la ciudad y, en gris, las zonas que todavía faltan barrer. El color de cada punto es su puntaje: verde 80 o más, amarillo de 60 a 79, gris menos de 60. La lista de la izquierda muestra solo los negocios que se ven en el mapa, de mejor a peor puntaje: si acercás el mapa a un barrio, la lista queda en ese barrio. Si tocás un negocio de la lista, el mapa va hasta él. Si tocás un punto, se abre su tarjeta con el teléfono, el WhatsApp y sus redes. En la ficha de Prospectos, **ver en el mapa** te lleva directo a ese negocio. El mapa es de Google y necesita internet: cada vez que abrís la página se gasta una carga del mapa (ver arriba). Si se llega al tope, en lugar del mapa aparece un aviso: para seguir viéndolo podés subir el tope, y pasadas las 10.000 cargas del mes cobra Google, no LeadHunter.
+### 4. Recorrer el mapa — de Google, con tus prospectos encima
 
-![Mapa de una ciudad con las zonas que faltan barrer](docs/img/mapa.png)
+En **Mapa** elegís una ciudad y ves sus prospectos sobre el mapa de Google, con el límite de la ciudad y, en gris, las zonas que faltan barrer.
 
-### 5. Ver qué rubros conviene
+- El color de cada punto es su puntaje: **verde** 80 o más, **amarillo** de 60 a 79, **gris** menos de 60.
+- La lista de la izquierda muestra solo lo que se ve en el mapa: acercate a un barrio y la lista queda en ese barrio.
+- Tocá un negocio de la lista y el mapa va hasta él; tocá un punto y se abre su tarjeta con el teléfono, el WhatsApp y sus redes.
+- Desde la ficha de Prospectos, **ver en el mapa** te lleva directo a ese negocio.
+- Arriba del mapa, una barrita muestra las **cargas usadas este mes** sobre tu tope.
+
+Cada vez que abrís la página se gasta una carga del mapa. Si se llega al tope, en lugar del mapa aparece un aviso: pasadas las 10.000 del mes **cobra Google, no LeadHunter**.
+
+![Mapa de Google con los prospectos de una ciudad y las zonas que faltan barrer](docs/img/mapa.png)
+
+**[Cómo se cuentan las cargas del mapa →](docs/google.md#el-mapa)**
+
+### 5. Ver qué rubros conviene — dónde está la oportunidad
 
 **Análisis** muestra, por ciudad, qué rubros tienen más negocios sin página web. Al final está el estado del programa: la base, el agente y la revisión de webs.
 
 ![Análisis de rubros sin página web](docs/img/analisis.png)
 
-## Para desarrollar
+<div align="right"><a href="#arriba">↑ Volver arriba</a></div>
 
-Los pull requests van a la rama **`develop`**, no a `main`. Cómo preparar el proyecto, correr las pruebas y escribir los commits está en **[cómo contribuir](CONTRIBUTING.md)**. Cómo funciona por dentro: [docs/como-funciona.md](docs/como-funciona.md).
+---
 
 ## Documentación
 
-| Guía | Qué tiene |
+| Guía | Qué vas a encontrar |
 |---|---|
-| [Instalación](docs/instalacion.md) | Paso a paso y solución de problemas |
-| [Clave de Google](docs/google.md) | Cómo sacarla, cuánto cuesta y cómo no gastar de más |
-| [Base en la nube](docs/supabase.md) | Opcional: usar Supabase en vez del archivo local |
-| [Cómo funciona](docs/como-funciona.md) | Qué hace por dentro, con diagramas |
-| [Comandos](docs/comandos.md) | Lo que se puede hacer desde la terminal |
-| [Aviso legal](docs/aviso-legal.md) | **Leelo antes de usarlo** |
+| **[Clave de Google](docs/google.md)** | Cómo sacarla, cuánto cuesta y cómo no gastar de más |
+| **[Instalación](docs/instalacion.md)** | Paso a paso y solución de problemas |
+| **[Base en la nube](docs/supabase.md)** | Opcional: usar Supabase en vez del archivo local |
+| **[Cómo funciona](docs/como-funciona.md)** | Qué hace por dentro, con diagramas |
+| **[Comandos](docs/comandos.md)** | Lo que se puede hacer desde la terminal |
+| **[Aviso legal](docs/aviso-legal.md)** | **Leelo antes de usarlo** |
+
+## Para desarrollar
+
+Los pull requests van a la rama **`develop`**, no a `main`. Cómo preparar el proyecto, correr las pruebas y escribir los commits: **[Cómo contribuir →](CONTRIBUTING.md)**
 
 ## Aviso legal
 
-LeadHunter es una herramienta. **Cada persona que la usa es responsable** de cumplir los términos de Google Maps Platform, las leyes de protección de datos y las normas sobre comunicaciones comerciales de su país. El software se entrega "tal cual", sin garantías. Detalle en [docs/aviso-legal.md](docs/aviso-legal.md).
+LeadHunter es una herramienta. **Cada persona que la usa es responsable** de cumplir los términos de Google Maps Platform, las leyes de protección de datos y las normas sobre comunicaciones comerciales de su país. El software se entrega "tal cual", sin garantías. → [Aviso legal completo](docs/aviso-legal.md)
 
 ## Licencia
 
 [MIT](LICENSE).
+
+<div align="right"><a href="#arriba">↑ Volver arriba</a></div>

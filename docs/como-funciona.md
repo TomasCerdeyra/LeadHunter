@@ -1,3 +1,5 @@
+← [Volver al README](../README.md)
+
 # Cómo funciona
 
 LeadHunter hace tres cosas, siempre en el mismo orden: **busca** los negocios de una ciudad, **revisa** la web de cada uno y **guarda** el resultado con un puntaje.
@@ -121,6 +123,7 @@ flowchart LR
 **Los frenos:**
 
 - Tope de pedidos a Google por día (200) y por mes (900). Se cambian en **Configuración** (⚙).
+- Tope de cargas del mapa de Google por día (300) y por mes (9.000). Cada vez que se abre la página **Mapa** se cuenta una carga antes de pedir el mapa; llegado el tope, se muestra un aviso en lugar del mapa.
 - Con Supabase, al 90 % de los 500 MB del plan gratis no larga barridos nuevos.
 - Un barrido por vez.
 
@@ -138,3 +141,7 @@ flowchart LR
 | Tests | pytest. Ninguno usa internet |
 
 Si querés el detalle de cómo se eligió esta forma de barrer, con las mediciones, está en [barrido-google.md](barrido-google.md).
+
+---
+
+← [Volver al README](../README.md)

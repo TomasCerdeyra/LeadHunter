@@ -1,3 +1,5 @@
+← [Volver al README](../README.md)
+
 # La base en la nube (Supabase, opcional)
 
 **No hace falta para usar LeadHunter.** Por defecto todo se guarda en un archivo local, `leadhunter.db`, sin crear ninguna cuenta.
@@ -46,3 +48,7 @@ No hace falta crear tablas a mano: LeadHunter las crea solo la primera vez que a
 ## ¿Otra base PostgreSQL?
 
 Funciona con cualquier PostgreSQL. Poné su dirección en `DATABASE_URL` con el formato `postgresql://usuario:contraseña@servidor:puerto/base`.
+
+---
+
+← [Volver al README](../README.md)

@@ -1,3 +1,5 @@
+← [Volver al README](../README.md)
+
 # Cómo barrer una ciudad con Google: lo que se probó y lo que funcionó
 
 Mediciones hechas en San Pedro (Buenos Aires) el 2 de diciembre de 2026, con
@@ -106,3 +108,7 @@ agregando puntos a mitad de radio:
 La alternativa de "bajar todo" es un dataset abierto como Overture, pero en
 Argentina viene con baja confianza (un análisis de 2024 da 0,4% de lugares con
 confianza alta).
+
+---
+
+← [Volver al README](../README.md)

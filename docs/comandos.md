@@ -1,3 +1,5 @@
+← [Volver al README](../README.md)
+
 # Comandos
 
 Casi todo se hace desde el panel. La terminal sirve para lo mismo y para algunas cosas más.
@@ -52,3 +54,7 @@ Todos se corren con `uv run leadhunter <comando>`. Para ver las opciones de cada
 ```bash
 uv run pytest          # corre los tests (no usan internet)
 ```
+
+---
+
+← [Volver al README](../README.md)

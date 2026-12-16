@@ -210,3 +210,143 @@ def test_la_primera_ventana_dice_por_donde_empezar_y_lleva_a_barrer(cliente):
 
     assert "Para empezar" in html and "Entendido" in html
     assert "location.hash = 'barrido'" in html
+
+
+def test_cada_punto_dice_de_que_fuente_salio(cliente):
+    """S1: the panel must know which dots are Google's to keep them off OSM."""
+    with db.sesion() as s:
+        _lead(s)
+        _lead(s, fuente=Fuente.OVERTURE, place_id="ov-1", nombre="Otro")
+
+    puntos = cliente.get("/api/mapa?ciudad=San Pedro").json()["leads"]
+
+    assert sorted(p["fuente"] for p in puntos) == ["google", "overture"]
+
+
+def test_el_mapa_de_prospectos_es_de_google_y_pide_permiso_antes(cliente):
+    """S1, S3, S5: the Google map is reserved on the server before it is created,
+    the script is loaded only from the Mapa page, and it is created once."""
+    html = cliente.get("/").text
+
+    assert '<script src="https://maps.googleapis.com' not in html
+    assert "maps.googleapis.com/maps/api/js" in html
+    assert "api('/api/mapa/carga'" in html
+    assert "new Map($('#mapaGrande')" in html
+    assert "creandoVista ??= crearVista()" in html
+    # The sweep map stays on OpenStreetMap.
+    assert "nuevoMapa('mapaBarrido')" in html
+
+
+def test_sin_mapa_de_google_no_hay_otro_mapa_sino_un_cartel(cliente):
+    """S3 (L11): no OpenStreetMap fallback on the Mapa page; a notice instead."""
+    import re
+
+    html = cliente.get("/").text
+    mapa = re.search(r'<section class="pagina" id="pg-mapa">(.*?)</section>', html, re.S)
+
+    assert 'id="mSinMapa"' in mapa.group(1)
+    assert "vistaOsm" not in html and "l.fuente !== 'google'" not in html
+    assert "nuevoMapa('mapaGrande')" not in html
+    assert "gm_authFailure" in html
+
+
+def test_el_cartel_del_tope_del_mes_dice_que_cobra_google_y_no_leadhunter(cliente):
+    """S3 (L11), verbatim intent: free loads used up; to keep seeing the map,
+    Google's API charges; the charge is Google's, not ours."""
+    html = cliente.get("/").text
+
+    assert "Se terminaron las cargas gratuitas del mapa" in html
+    assert "la API de Google te cobra" in html
+    assert "No es LeadHunter el que cobra" in html
+    assert "Se terminaron las cargas del mapa de hoy" in html
+    assert "abrirConfig()" in html
+
+
+def test_la_ficha_de_un_negocio_de_google_dice_google_maps(cliente):
+    """S3: Places data shown without a Google map carries Google's attribution."""
+    html = cliente.get("/").text
+
+    assert "l.fuente === 'google'" in html and "['Datos de', 'Google Maps']" in html
+
+
+def test_si_falla_la_primera_vez_el_mapa_se_puede_reintentar(cliente):
+    """A failed first attempt (database down) is not kept: "Reintentar" or coming
+    back to the page asks again instead of repeating the old error."""
+    html = cliente.get("/").text
+
+    assert "crearVista().catch(e => { creandoVista = null; throw e; })" in html
+
+
+def test_el_mapa_no_trae_la_respuesta_cruda_de_google(cliente):
+    """L13: a city's raw Google replies weigh megabytes and the map never shows
+    them; loading them made each city take more than a second."""
+    from sqlalchemy import event
+
+    with db.sesion() as s:
+        _lead(s, datos_google={"crudo": "x" * 1000}, horarios={"lunes": "9-18"})
+    sentencias = []
+
+    def anotar(conn, cursor, sql, params, context, executemany):
+        sentencias.append(sql)
+
+    event.listen(db._engine, "before_cursor_execute", anotar)
+    try:
+        d = cliente.get("/api/mapa", params={"ciudad": "San Pedro"}).json()
+    finally:
+        event.remove(db._engine, "before_cursor_execute", anotar)
+
+    assert [p["nombre"] for p in d["leads"]] == ["Full Gym"]
+    leads = [q for q in sentencias if "FROM leads" in q]
+    assert leads and not any("datos_google" in q or "horarios" in q for q in leads)
+
+
+def test_los_puntos_del_mapa_no_escuchan_cada_uno_su_click(cliente):
+    """L13: removing 1,379 pins that each listen for clicks took seconds when
+    changing city; one listener on the map finds the pin under the pointer."""
+    html = cliente.get("/").text
+
+    assert "p.addListener('click'" not in html
+    assert "clickable: false" in html
+    assert "m.addListener('click', alTocar)" in html
+
+
+def test_el_aviso_de_la_clave_de_places_solo_sale_si_google_la_rechaza(cliente):
+    """L13: the "same key as Places" warning means nothing while the map works;
+    it belongs to the notice shown when Google refuses the key."""
+    import re
+
+    html = cliente.get("/").text
+    mapa = re.search(r'<section class="pagina" id="pg-mapa">(.*?)</section>', html, re.S)
+
+    assert 'id="mAviso"' not in mapa.group(1)
+    assert "avisoClave" in html and "claveRechazada && avisoClave" in html
+
+
+def test_los_puntos_se_dibujan_en_un_solo_lienzo(cliente):
+    """1,379 Google markers made each zoom stall for seconds; the dots are
+    drawn on one canvas over the map instead."""
+    html = cliente.get("/").text
+
+    assert "new Marker(" not in html
+    assert "getPanes().overlayLayer.append(lienzo)" in html
+
+
+def test_la_ficha_no_muestra_barras_de_scroll_vacias(cliente):
+    """Google gives the card body overflow: scroll; with always-visible
+    scrollbars (macOS with a mouse) empty bars showed around a card that fits."""
+    html = cliente.get("/").text
+
+    assert ".mapa .gm-style .gm-style-iw-d { overflow: auto !important; }" in html
+
+
+def test_arriba_del_mapa_una_barrita_dice_cuantas_cargas_se_usaron(cliente):
+    """L18: a small bar above the map with the loads used and the total."""
+    import re
+
+    html = cliente.get("/").text
+    mapa = re.search(r'<section class="pagina" id="pg-mapa">(.*?)</section>', html, re.S).group(1)
+
+    assert mapa.index('id="mUso"') < mapa.index('id="mapaGrande"')
+    assert "Cargas del mapa este mes" in html
+    assert "pintarUsoMapa(r.uso)" in html
+    assert "if (cual === 'mapa') pintarUsoMapa(t.uso)" in html

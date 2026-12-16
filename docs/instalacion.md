@@ -1,3 +1,5 @@
+← [Volver al README](../README.md)
+
 # Instalación
 
 Esta guía te lleva de cero a tener el panel abierto. Tarda unos 10 minutos, casi todos en sacar la clave de Google.
@@ -33,8 +35,8 @@ No hace falta instalar Python aparte: uv baja la versión correcta solo.
 ## 2. Bajar el proyecto
 
 ```bash
-git clone https://github.com/TomasCerdeyra/leadhunter.git
-cd leadhunter
+git clone https://github.com/TomasCerdeyra/LeadHunter.git
+cd LeadHunter
 uv sync
 ```
 
@@ -59,6 +61,9 @@ Abrilo con cualquier editor de texto y completá tu clave de Google:
 ```ini
 GOOGLE_MAPS_API_KEY=AIza...
 ```
+
+> [!IMPORTANT]
+> La misma clave sirve para buscar negocios y para el mapa, si en Google Cloud tiene permitidas **Places API (New)** y **Maps JavaScript API**. → [Paso 4 de la guía](google.md#4-crear-la-clave-y-permitirle-las-dos-apis)
 
 Nada más. La base de datos es un archivo, `leadhunter.db`, que se crea solo en la carpeta del proyecto. Todo lo demás ya tiene un valor razonable. Cada línea del archivo explica para qué sirve.
 
@@ -121,4 +126,9 @@ Sin contraseña, el programa no arranca abierto a la red: es a propósito.
 | `password authentication failed` | La contraseña de la base está mal | En Supabase: Project Settings → Database → Reset database password, y actualizá `.env` |
 | La página Barrer dice que no puede barrer | Falta `GOOGLE_MAPS_API_KEY` | Volvé al paso 3 |
 | Google contesta `REQUEST_DENIED` o 403 | La API no está habilitada o la clave está restringida a otra API | Revisá los pasos 3 y 4 de [docs/google.md](google.md) |
+| En **Mapa** sale «No se puede mostrar el mapa de Google» | La clave no tiene permitida la Maps JavaScript API | Tildala en las restricciones de la clave: [paso 4](google.md#4-crear-la-clave-y-permitirle-las-dos-apis) |
 | `address already in use` | Ya hay un LeadHunter corriendo en ese puerto | Cerrá el otro, o cambiá `PANEL_PUERTO` |
+
+---
+
+← [Volver al README](../README.md)

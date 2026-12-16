@@ -34,3 +34,12 @@ objetivos.json.bak
 
 # Configuración local de herramientas
 .claude/
+
+# Maintainer's working notes: kept locally, never published
+odd/
+launchd/
+ACCESO_REMOTO.md
+ANALISIS.md
+CONTEXTO.md
+PUNTAJE_Y_DATOS.md
+ROADMAP.md

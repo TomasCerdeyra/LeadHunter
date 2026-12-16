@@ -979,18 +979,19 @@ def crear_app() -> FastAPI:
 
     # ------------------------------------------------------- configuración
 
-    def _topes() -> dict:
-        from ..cuota import GRATIS_POR_MES, hay_topes_propios, topes_google
+    def _topes(cuales=None) -> dict:
+        from ..cuota import PEDIDOS
 
-        c = get_config()
-        diario, mensual = topes_google()
+        t = cuales or PEDIDOS
+        diario, mensual = t.vigentes()
+        rec_diario, rec_mensual = t.recomendados()
         return {
             "diario": diario,
             "mensual": mensual,
-            "gratis_por_mes": GRATIS_POR_MES,
-            "paga": mensual > GRATIS_POR_MES,
-            "propios": hay_topes_propios(),
-            "recomendado": {"diario": c.google_cuota_diaria, "mensual": c.google_cuota_mensual},
+            "gratis_por_mes": t.gratis_por_mes,
+            "paga": mensual > t.gratis_por_mes,
+            "propios": t.propios(),
+            "recomendado": {"diario": rec_diario, "mensual": rec_mensual},
         }
 
     @app.get("/api/config/google")
@@ -1016,6 +1017,44 @@ def crear_app() -> FastAPI:
         with base():
             borrar_topes_google()
             return _topes()
+
+    # Google map loads: same caps as the requests above, counted apart.
+    def _topes_mapa() -> dict:
+        from ..cuota import MAPA
+
+        return {**_topes(MAPA), "uso": MAPA.uso()}
+
+    @app.get("/api/config/mapa")
+    def ver_topes_mapa():
+        with base():
+            return _topes_mapa()
+
+    @app.post("/api/config/mapa")
+    def cambiar_topes_mapa(topes: TopesGoogle):
+        from ..cuota import MAPA
+
+        with base():
+            try:
+                MAPA.guardar(topes.diario, topes.mensual, topes.acepto_cobro)
+            except ValueError as e:
+                raise HTTPException(400, str(e)) from e
+            return _topes_mapa()
+
+    @app.delete("/api/config/mapa")
+    def recomendar_topes_mapa():
+        from ..cuota import MAPA
+
+        with base():
+            MAPA.borrar()
+            return _topes_mapa()
+
+    @app.post("/api/mapa/carga")
+    def reservar_carga_mapa():
+        """One Google map load: counted here, refused when a cap is reached."""
+        from ..cuota import reservar_carga_del_mapa
+
+        with base():
+            return reservar_carga_del_mapa()
 
     def _pais() -> dict:
         from ..pais import pais_de_busqueda, pais_desde_panel, paises_validos

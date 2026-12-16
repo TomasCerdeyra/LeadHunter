@@ -156,6 +156,11 @@
   .mapa .leaflet-popup-content { margin: 10px 14px; font: 13px/1.45 inherit; }
   .mapa .leaflet-control-attribution { background: color-mix(in srgb, var(--panel) 85%, transparent); color: var(--tenue); }
   .mapa .leaflet-popup-content { width: 270px; }
+  /* Google's info window, in the panel's colours. */
+  .mapa .gm-style .gm-style-iw-c, .mapa .gm-style .gm-style-iw-d { background: var(--panel); color: var(--texto); }
+  .mapa .gm-style .gm-style-iw-tc::after { background: var(--panel); }
+  .mapa .gm-style .gm-style-iw-c { font: 13px/1.45 inherit; }
+  .aviso-mapa { border-left: 3px solid var(--alerta); padding: 4px 8px; color: var(--tenue); }
   body[data-pagina="mapa"] main { max-width: 1600px; }
   .mapa-pagina { display: grid; grid-template-columns: 360px 1fr; gap: 14px; height: calc(100vh - 130px); min-height: 520px; }
   .mapa-pagina .mapa { height: 100%; margin: 0; }
@@ -399,6 +404,7 @@
           <label class="interruptor"><input type="checkbox" id="mCelular"> Solo con celular</label>
         </div>
         <div class="tenue chico" id="mCuenta"></div>
+        <div class="aviso-mapa chico" id="mAviso" hidden></div>
         <div class="colores-puntaje tenue">
           <span><span class="muestra redonda" style="background:var(--acento)"></span>80 o más</span>
           <span><span class="muestra redonda" style="background:var(--alerta)"></span>60 a 79</span>
@@ -798,6 +804,8 @@ function ficha(l) {
   const horario = textoHorario(l);
   if (horario) items.push(['Horario', horario]);
   if (l.cadena) items.push(['Ojo', 'Parece una cadena o franquicia']);
+  // Google's terms: its data shown away from a Google map names where it came from.
+  if (l.fuente === 'google') items.push(['Datos de', 'Google Maps']);
   if (l.advertencia) items.push(['Aviso', esc(l.advertencia)]);
   if (l.resumen) items.push(['Qué dicen', esc(l.resumen), 'ancho']);
   const filas = items.map(([k, v, c]) => `<div${c ? ` class="${c}"` : ''}><dt>${k}</dt><dd>${v}</dd></div>`).join('');
@@ -1036,14 +1044,171 @@ function marcador(l) {
 
 // ------------------------------------------------------------ página mapa
 
-let mapaGrande = null;
-let capaGrande = null;
-let puntos = [];              // the city's businesses, best first (server order)
-let marcadores = new Map();   // id -> marker
+// The Prospectos map shows Google's businesses, and Google's terms want them on
+// a Google map. Google bills every `new google.maps.Map`, so the server counts
+// it first and may refuse (cap reached, no key); then the map is OpenStreetMap
+// and Google's businesses stay off it. One map per page view: changing tabs
+// reuses it, only reloading the page costs a new load. Both engines answer the
+// same calls (`vista`), so the code below does not care which one draws.
+let vista = null;
+let creandoVista = null;
+let sinGoogle = '';           // why there is no Google map, when there is none
+let puntos = [];              // the businesses on the map, best first (server order)
+let ocultosGoogle = 0;        // Google's businesses left off an OpenStreetMap map
+let marcadores = new Map();   // id -> { abrir }
 let elegido = null;           // id of the business whose card is open
 let irA = null;               // id to show once the page loads ("ver en el mapa")
 let ciudadesCargadas = false;
 const TOPE_LISTA = 150;
+
+function vistaOsm() {
+  const m = nuevoMapa('mapaGrande');
+  const capa = L.layerGroup().addTo(m);
+  m.on('moveend', pintarListaMapa);
+  m.on('popupopen', e => marcarEnLista(e.popup._source && e.popup._source.idLead));
+  m.on('popupclose', () => marcarEnLista(null));
+  return {
+    google: false,
+    // Created while the page was hidden: Leaflet has to measure it again.
+    medir: () => m.invalidateSize(),
+    limpiar: () => capa.clearLayers(),
+    zona: z => dibujarZona(capa, z),
+    punto(l) {
+      const p = marcador(l).addTo(capa);
+      p.idLead = l.id;
+      return { abrir: () => p.openPopup() };
+    },
+    encuadrar(cajas) {
+      const b = L.latLngBounds([]);
+      for (const c of cajas) b.extend(rectangulo(c));
+      if (b.isValid()) m.fitBounds(b, { padding: [20, 20], maxZoom: 16 });
+    },
+    enVista: l => m.getBounds().contains([l.lat, l.lon]),
+    ir(l, abrir) {
+      const destino = L.latLng(l.lat, l.lon);
+      if (m.getCenter().distanceTo(destino) < 1 && m.getZoom() >= 17) return abrir();
+      m.flyTo(destino, Math.max(m.getZoom(), 17), { duration: .6 });
+      m.once('moveend', abrir);
+    },
+  };
+}
+
+function cargarScriptGoogle(clave) {
+  return new Promise((listo, fallo) => {
+    window.alCargarGoogle = listo;
+    const s = document.createElement('script');
+    s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(clave)}`
+      + '&loading=async&callback=alCargarGoogle&language=es&v=weekly';
+    s.async = true;
+    s.onerror = () => fallo(new Error('script'));
+    document.head.append(s);
+  });
+}
+
+async function vistaGoogle(clave) {
+  await cargarScriptGoogle(clave);
+  const { Map, InfoWindow, Rectangle } = await google.maps.importLibrary('maps');
+  const { Marker } = await google.maps.importLibrary('marker');
+  const { LatLngBounds, event } = await google.maps.importLibrary('core');
+  const m = new Map($('#mapaGrande'), {
+    center: { lat: -34.6, lng: -58.4 }, zoom: 5, gestureHandling: 'greedy',
+    mapTypeControl: false, streetViewControl: false, clickableIcons: false,
+  });
+  const tarjeta = new InfoWindow({ maxWidth: 300 });
+  tarjeta.addListener('closeclick', () => marcarEnLista(null));
+  m.addListener('idle', pintarListaMapa);
+  let dibujos = [];
+  const limites = c => ({
+    south: Math.min(c[0], c[2]), west: Math.min(c[1], c[3]),
+    north: Math.max(c[0], c[2]), east: Math.max(c[1], c[3]),
+  });
+  return {
+    google: true,
+    medir() { /* Google measures itself */ },
+    limpiar() { tarjeta.close(); for (const d of dibujos) d.setMap(null); dibujos = []; },
+    zona(z) {
+      if (z.caja) {
+        dibujos.push(new Rectangle({ map: m, bounds: limites(z.caja), clickable: false,
+          strokeColor: colorVar('--acento'), strokeWeight: 2, fillOpacity: 0 }));
+      }
+      for (const c of z.pendientes || []) {
+        dibujos.push(new Rectangle({ map: m, bounds: limites(c), clickable: false,
+          strokeColor: colorVar('--tenue'), strokeWeight: 1, fillColor: colorVar('--tenue'), fillOpacity: .35 }));
+      }
+    },
+    punto(l) {
+      const p = new Marker({ map: m, position: { lat: l.lat, lng: l.lon }, title: l.nombre, icon: {
+        path: google.maps.SymbolPath.CIRCLE, scale: 7, fillColor: colorPuntaje(l.puntaje ?? 0),
+        fillOpacity: .9, strokeColor: colorVar('--fondo'), strokeWeight: 1,
+      } });
+      const abrir = () => {
+        tarjeta.setContent(tarjetaLead(l));
+        tarjeta.open({ map: m, anchor: p });
+        marcarEnLista(l.id);
+      };
+      p.addListener('click', abrir);
+      dibujos.push(p);
+      return { abrir };
+    },
+    encuadrar(cajas) {
+      if (!cajas.length) return;
+      const b = new LatLngBounds();
+      for (const c of cajas) { b.extend({ lat: c[0], lng: c[1] }); b.extend({ lat: c[2], lng: c[3] }); }
+      m.fitBounds(b, 20);
+      event.addListenerOnce(m, 'idle', () => { if (m.getZoom() > 16) m.setZoom(16); });
+    },
+    enVista(l) {
+      const b = m.getBounds();
+      return !b || b.contains({ lat: l.lat, lng: l.lon });
+    },
+    ir(l, abrir) {
+      const c = m.getCenter();
+      if (Math.abs(c.lat() - l.lat) < 1e-6 && Math.abs(c.lng() - l.lon) < 1e-6 && m.getZoom() >= 17) return abrir();
+      m.panTo({ lat: l.lat, lng: l.lon });
+      if (m.getZoom() < 17) m.setZoom(17);
+      event.addListenerOnce(m, 'idle', abrir);
+    },
+  };
+}
+
+function pintarAvisoMapa(texto) {
+  $('#mAviso').hidden = !texto;
+  $('#mAviso').textContent = texto || '';
+}
+
+async function crearVista() {
+  let r;
+  try {
+    r = await api('/api/mapa/carga', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  } catch (e) {
+    if (e instanceof BaseNoResponde) throw e;
+    r = { ok: false, motivo: 'No se pudo pedir el mapa de Google.' };
+  }
+  if (r.ok) {
+    try {
+      const v = await vistaGoogle(r.clave);
+      pintarAvisoMapa(r.aviso);
+      return v;
+    } catch (e) {
+      r.motivo = 'No se pudo cargar el mapa de Google: revisá la conexión.';
+    }
+  }
+  sinGoogle = r.motivo;
+  return vistaOsm();
+}
+
+// Google calls this when it refuses the key (wrong key, Maps JavaScript API
+// not enabled, a referrer the key does not allow): swap to OpenStreetMap.
+window.gm_authFailure = () => {
+  const viejo = $('#mapaGrande');
+  const nuevo = document.createElement('div');
+  nuevo.id = viejo.id;
+  nuevo.className = viejo.className;
+  viejo.replaceWith(nuevo);
+  sinGoogle = 'Google no aceptó la clave del mapa: revisá que Maps JavaScript API esté habilitada para esa clave.';
+  creandoVista = Promise.resolve(vistaOsm());
+  creandoVista.then(v => { vista = v; return cargarPuntos(); }).catch(alFallar);
+};
 
 async function cargarCiudadesMapa() {
   if (ciudadesCargadas) return;
@@ -1056,15 +1221,9 @@ async function cargarCiudadesMapa() {
 }
 
 async function cargarPaginaMapa() {
-  if (!mapaGrande) {
-    mapaGrande = nuevoMapa('mapaGrande');
-    capaGrande = L.layerGroup().addTo(mapaGrande);
-    mapaGrande.on('moveend', pintarListaMapa);
-    mapaGrande.on('popupopen', e => marcarEnLista(e.popup._source && e.popup._source.idLead));
-    mapaGrande.on('popupclose', () => marcarEnLista(null));
-  }
-  // Created while the page was hidden: Leaflet has to measure it again.
-  mapaGrande.invalidateSize();
+  creandoVista ??= crearVista();
+  vista = await creandoVista;
+  vista.medir();
   await cargarCiudadesMapa();
   if (irA) {
     const l = irA;
@@ -1113,40 +1272,37 @@ async function cargarPuntos() {
   } catch (e) {
     if (n !== pedidoMapa) return;
     puntos = [];
-    capaGrande.clearLayers();
+    vista.limpiar();
     marcadores = new Map();
     $('#mLista').innerHTML = $('#mZona').innerHTML = '';
     $('#mCuenta').innerHTML = 'No se pudo cargar el mapa. <a href="#" onclick="cargarPuntos().catch(alFallar); return false">Reintentar</a>';
     return;
   }
   if (n !== pedidoMapa) return;
-  puntos = d.leads;
-  capaGrande.clearLayers();
+  puntos = vista.google ? d.leads : d.leads.filter(l => l.fuente !== 'google');
+  ocultosGoogle = d.leads.length - puntos.length;
+  pintarAvisoMapa(ocultosGoogle ? `${sinGoogle} ${num(ocultosGoogle)} ${ocultosGoogle === 1 ? 'negocio de Google no se muestra' : 'negocios de Google no se muestran'} en este mapa; están en Prospectos.` : (vista.google ? $('#mAviso').textContent : ''));
+  vista.limpiar();
   marcadores = new Map();
   elegido = null;
-  for (const z of d.zonas) dibujarZona(capaGrande, z);
+  for (const z of d.zonas) vista.zona(z);
   $('#mZona').innerHTML = leyendaZona(d.zonas[0]);
-  for (const l of puntos) {
-    const m = marcador(l).addTo(capaGrande);
-    m.idLead = l.id;
-    marcadores.set(l.id, m);
-  }
-  const limites = L.latLngBounds([]);
+  for (const l of puntos) marcadores.set(l.id, vista.punto(l));
+  let cajas = [];
   for (const z of d.zonas) {
-    if (z.caja) limites.extend(rectangulo(z.caja));
-    for (const c of z.pendientes || []) limites.extend(rectangulo(c));
+    if (z.caja) cajas.push(z.caja);
+    cajas.push(...(z.pendientes || []));
   }
-  if (!limites.isValid()) for (const l of puntos) limites.extend([l.lat, l.lon]);
-  if (limites.isValid()) mapaGrande.fitBounds(limites, { padding: [20, 20], maxZoom: 16 });
+  if (!cajas.length) cajas = puntos.map(l => [l.lat, l.lon, l.lat, l.lon]);
+  vista.encuadrar(cajas);
   pintarListaMapa();
 }
 
 function pintarListaMapa() {
-  if (!mapaGrande) return;
-  const vista = mapaGrande.getBounds();
-  const visibles = puntos.filter(l => vista.contains([l.lat, l.lon]));
+  if (!vista) return;
+  const visibles = puntos.filter(l => vista.enVista(l));
   const fuera = puntos.length - visibles.length;
-  $('#mCuenta').textContent = !puntos.length ? 'Ningún negocio con esos filtros.'
+  $('#mCuenta').textContent = !puntos.length ? (ocultosGoogle ? 'Ningún negocio para este mapa.' : 'Ningún negocio con esos filtros.')
     : `${num(visibles.length)} prospectos en el mapa` + (fuera ? ` · ${num(fuera)} fuera de la vista` : '')
       + (visibles.length > TOPE_LISTA ? ` · acercá el mapa para ver todos` : '');
   $('#mLista').innerHTML = visibles.slice(0, TOPE_LISTA).map(l => {
@@ -1173,12 +1329,9 @@ function marcarEnLista(id) {
 function enfocar(id) {
   const m = marcadores.get(id);
   if (!m) return avisar('Ese negocio no está en el mapa con estos filtros');
-  const destino = m.getLatLng();
   // On a phone the list is under the map: bring the map back into view.
   if (window.matchMedia('(max-width: 860px)').matches) $('#mapaGrande').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  if (mapaGrande.getCenter().distanceTo(destino) < 1 && mapaGrande.getZoom() >= 17) return m.openPopup();
-  mapaGrande.flyTo(destino, Math.max(mapaGrande.getZoom(), 17), { duration: .6 });
-  mapaGrande.once('moveend', () => m.openPopup());
+  vista.ir(puntos.find(l => l.id === id), m.abrir);
 }
 
 // The card's "ver en el mapa" in Prospectos: opens the Mapa page on that business.

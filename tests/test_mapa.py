@@ -210,3 +210,44 @@ def test_la_primera_ventana_dice_por_donde_empezar_y_lleva_a_barrer(cliente):
 
     assert "Para empezar" in html and "Entendido" in html
     assert "location.hash = 'barrido'" in html
+
+
+def test_cada_punto_dice_de_que_fuente_salio(cliente):
+    """S1: the panel must know which dots are Google's to keep them off OSM."""
+    with db.sesion() as s:
+        _lead(s)
+        _lead(s, fuente=Fuente.OVERTURE, place_id="ov-1", nombre="Otro")
+
+    puntos = cliente.get("/api/mapa?ciudad=San Pedro").json()["leads"]
+
+    assert sorted(p["fuente"] for p in puntos) == ["google", "overture"]
+
+
+def test_el_mapa_de_prospectos_es_de_google_y_pide_permiso_antes(cliente):
+    """S1, S3, S5: the Google map is reserved on the server before it is created,
+    the script is loaded only from the Mapa page, and it is created once."""
+    html = cliente.get("/").text
+
+    assert '<script src="https://maps.googleapis.com' not in html
+    assert "maps.googleapis.com/maps/api/js" in html
+    assert "api('/api/mapa/carga'" in html
+    assert "new Map($('#mapaGrande')" in html
+    assert "creandoVista ??= crearVista()" in html
+    # The sweep map stays on OpenStreetMap.
+    assert "nuevoMapa('mapaBarrido')" in html
+
+
+def test_sin_mapa_de_google_los_negocios_de_google_no_van_a_osm(cliente):
+    """S3: on the fallback map Google's businesses are left out, and it says why."""
+    html = cliente.get("/").text
+
+    assert "l.fuente !== 'google'" in html
+    assert 'id="mAviso"' in html
+    assert "gm_authFailure" in html
+
+
+def test_la_ficha_de_un_negocio_de_google_dice_google_maps(cliente):
+    """S3: Places data shown without a Google map carries Google's attribution."""
+    html = cliente.get("/").text
+
+    assert "l.fuente === 'google'" in html and "['Datos de', 'Google Maps']" in html

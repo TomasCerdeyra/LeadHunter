@@ -197,13 +197,13 @@ def _reservar_carga() -> dict:
         motivo = "Falta GOOGLE_MAPS_API_KEY en el .env: sin clave no hay mapa de Google."
     elif uso["mes"]["quedan"] <= 0:
         motivo = (
-            f"Ya se usaron las {_miles(uso['mes']['tope'])} cargas del mapa de Google "
-            "del mes. Se vuelve a ver el mes que viene, o subí el tope en Configuración."
+            f"Se llegó al tope de cargas del mapa de Google del mes ({_miles(uso['mes']['tope'])}). "
+            "Se vuelve a ver el mes que viene, o subí el tope en Configuración."
         )
     elif uso["hoy"]["quedan"] <= 0:
         motivo = (
-            f"Ya se usaron las {_miles(uso['hoy']['tope'])} cargas del mapa de Google "
-            "permitidas por día. Se vuelve a ver mañana, o subí el tope en Configuración."
+            f"Se llegó al tope de cargas del mapa de Google por día ({_miles(uso['hoy']['tope'])}). "
+            "Se vuelve a ver mañana, o subí el tope en Configuración."
         )
     if motivo:
         return {"ok": False, "clave": "", "aviso": "", "motivo": motivo, "uso": uso}

@@ -152,6 +152,8 @@ def _fila_lead(l: Lead) -> dict:
     """One lead as the panel shows it: a row of the list or a dot of the map."""
     return {
         "id": l.id,
+        # Google's terms: its businesses go on a Google map, never on another.
+        "fuente": str(l.fuente),
         "nombre": l.nombre,
         "direccion": l.direccion,
         "rubro": l.rubro,

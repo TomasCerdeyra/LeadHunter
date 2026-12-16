@@ -86,6 +86,10 @@ class TopesGoogle(BaseModel):
     acepto_cobro: StrictBool = False
 
 
+class PedidoDeCarga(BaseModel):
+    """Empty on purpose: see `reservar_carga_mapa`."""
+
+
 class PaisElegido(BaseModel):
     # A two-letter code, or "" for every country (see `pais.guardar_pais`).
     pais: str = Field(max_length=2)
@@ -1049,8 +1053,13 @@ def crear_app() -> FastAPI:
             return _topes_mapa()
 
     @app.post("/api/mapa/carga")
-    def reservar_carga_mapa():
-        """One Google map load: counted here, refused when a cap is reached."""
+    def reservar_carga_mapa(_: PedidoDeCarga):
+        """One Google map load: counted here, refused when a cap is reached.
+
+        The JSON body is required on purpose: a page from another site can send
+        a plain-text POST without asking, not a JSON one, so it cannot drain
+        the cap.
+        """
         from ..cuota import reservar_carga_del_mapa
 
         with base():

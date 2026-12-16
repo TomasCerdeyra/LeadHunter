@@ -117,7 +117,7 @@ def test_volver_a_lo_recomendado_borra_solo_los_topes_del_mapa(cliente):
 
 
 def test_reservar_una_carga_la_cuenta_y_devuelve_la_clave(cliente):
-    r = cliente.post("/api/mapa/carga")
+    r = cliente.post("/api/mapa/carga", json={})
 
     assert r.status_code == 200
     d = r.json()
@@ -132,7 +132,7 @@ def test_reservar_una_carga_la_cuenta_y_devuelve_la_clave(cliente):
 def test_con_clave_propia_del_navegador_no_hay_aviso(cliente, monkeypatch):
     monkeypatch.setattr(get_config(), "google_maps_js_key", "clave-navegador")
 
-    d = cliente.post("/api/mapa/carga").json()
+    d = cliente.post("/api/mapa/carga", json={}).json()
 
     assert d["ok"] is True
     assert d["clave"] == "clave-navegador"
@@ -142,7 +142,7 @@ def test_con_clave_propia_del_navegador_no_hay_aviso(cliente, monkeypatch):
 def test_sin_ninguna_clave_no_hay_mapa_de_google(cliente, monkeypatch):
     monkeypatch.setattr(get_config(), "google_maps_api_key", "")
 
-    d = cliente.post("/api/mapa/carga").json()
+    d = cliente.post("/api/mapa/carga", json={}).json()
 
     assert d["ok"] is False
     assert d["clave"] == ""
@@ -152,10 +152,10 @@ def test_sin_ninguna_clave_no_hay_mapa_de_google(cliente, monkeypatch):
 
 def test_con_el_tope_del_dia_agotado_no_se_cuenta_ni_se_da_la_clave(cliente):
     cliente.post("/api/config/mapa", json={"diario": 2, "mensual": 9000})
-    assert cliente.post("/api/mapa/carga").json()["ok"] is True
-    assert cliente.post("/api/mapa/carga").json()["ok"] is True
+    assert cliente.post("/api/mapa/carga", json={}).json()["ok"] is True
+    assert cliente.post("/api/mapa/carga", json={}).json()["ok"] is True
 
-    d = cliente.post("/api/mapa/carga").json()
+    d = cliente.post("/api/mapa/carga", json={}).json()
 
     assert d["ok"] is False
     assert d["clave"] == ""
@@ -167,8 +167,28 @@ def test_con_el_tope_del_mes_agotado_no_se_cuenta(cliente):
     with db.sesion() as s:
         db.registrar_uso(s, "google_mapa", 9000)
 
-    d = cliente.post("/api/mapa/carga").json()
+    d = cliente.post("/api/mapa/carga", json={}).json()
 
     assert d["ok"] is False
     assert "del mes" in d["motivo"]
     assert _usados("google_mapa") == 9000
+
+
+def test_una_pagina_ajena_no_puede_gastar_cargas(cliente):
+    # A cross-site page can send a "simple" POST (text/plain, no preflight) but
+    # not a JSON one: the endpoint takes only JSON, so it cannot drain the cap.
+    r = cliente.post("/api/mapa/carga", content="{}", headers={"Content-Type": "text/plain"})
+
+    assert r.status_code == 422
+    assert _usados("google_mapa") == 0
+
+
+def test_reservas_simultaneas_no_pasan_el_tope(cliente):
+    from concurrent.futures import ThreadPoolExecutor
+
+    cliente.post("/api/config/mapa", json={"diario": 3, "mensual": 9000})
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        respuestas = list(pool.map(lambda _: cliente.post("/api/mapa/carga", json={}), range(8)))
+
+    assert sum(r.json()["ok"] for r in respuestas) == 3
+    assert _usados("google_mapa") == 3

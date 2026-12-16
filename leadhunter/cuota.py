@@ -8,6 +8,7 @@ Las cargas del mapa de Google (Maps JavaScript API) se cuentan aparte, como
 `google_mapa`, con sus propios topes: Google da 10.000 gratis por mes.
 """
 
+import threading
 from dataclasses import dataclass
 from datetime import date
 
@@ -172,14 +173,22 @@ def topes_mapa() -> tuple[int, int]:
     return MAPA.vigentes()
 
 
+# The panel runs as one process: this lock makes check-then-count atomic, so
+# simultaneous reservations cannot pass the cap.
+_reservando = threading.Lock()
+
+
 def reservar_carga_del_mapa() -> dict:
     """Counts one Google map load and hands out the browser key, or says why not.
 
     The panel calls this before every `new google.maps.Map`: Google bills each
-    one. Nothing is counted when the answer is no. Two tabs asking at the same
-    instant can pass one load over the cap; the margin below the free tier
-    covers that.
+    one. Nothing is counted when the answer is no.
     """
+    with _reservando:
+        return _reservar_carga()
+
+
+def _reservar_carga() -> dict:
     c = get_config()
     uso = MAPA.uso()
     clave = c.google_maps_js_key or c.google_maps_api_key

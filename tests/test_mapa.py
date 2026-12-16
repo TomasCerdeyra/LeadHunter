@@ -320,3 +320,20 @@ def test_el_aviso_de_la_clave_de_places_solo_sale_si_google_la_rechaza(cliente):
 
     assert 'id="mAviso"' not in mapa.group(1)
     assert "avisoClave" in html and "claveRechazada && avisoClave" in html
+
+
+def test_los_puntos_se_dibujan_en_un_solo_lienzo(cliente):
+    """1,379 Google markers made each zoom stall for seconds; the dots are
+    drawn on one canvas over the map instead."""
+    html = cliente.get("/").text
+
+    assert "new Marker(" not in html
+    assert "getPanes().overlayLayer.append(lienzo)" in html
+
+
+def test_la_ficha_no_muestra_barras_de_scroll_vacias(cliente):
+    """Google gives the card body overflow: scroll; with always-visible
+    scrollbars (macOS with a mouse) empty bars showed around a card that fits."""
+    html = cliente.get("/").text
+
+    assert ".mapa .gm-style .gm-style-iw-d { overflow: auto !important; }" in html

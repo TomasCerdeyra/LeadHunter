@@ -160,6 +160,8 @@
   .mapa .gm-style .gm-style-iw-c, .mapa .gm-style .gm-style-iw-d { background: var(--panel); color: var(--texto); }
   .mapa .gm-style .gm-style-iw-tc::after { background: var(--panel); }
   .mapa .gm-style .gm-style-iw-c { font: 13px/1.45 inherit; }
+  /* Google scrolls the card body; with always-visible scrollbars, empty bars showed. */
+  .mapa .gm-style .gm-style-iw-d { overflow: auto !important; }
   .sin-mapa { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 32px;
               max-width: none; overflow-y: auto; }
   .sin-mapa[hidden] { display: none; }
@@ -1142,8 +1144,7 @@ function cargarScriptGoogle(clave) {
 
 async function vistaGoogle(clave) {
   await cargarScriptGoogle(clave);
-  const { Map, InfoWindow, Rectangle } = await google.maps.importLibrary('maps');
-  const { Marker } = await google.maps.importLibrary('marker');
+  const { Map, InfoWindow, Rectangle, OverlayView } = await google.maps.importLibrary('maps');
   const { LatLngBounds, event } = await google.maps.importLibrary('core');
   // Google may refuse the key while the libraries load: do not build the map.
   if (claveRechazada) throw new Error('clave');
@@ -1153,13 +1154,54 @@ async function vistaGoogle(clave) {
     center: { lat: -34.6, lng: -58.4 }, zoom: 5, gestureHandling: 'greedy',
     mapTypeControl: false, streetViewControl: false, clickableIcons: false,
   });
-  const tarjeta = new InfoWindow({ maxWidth: 300 });
+  const tarjeta = new InfoWindow({ maxWidth: 300, pixelOffset: new google.maps.Size(0, -6) });
   tarjeta.addListener('closeclick', () => marcarEnLista(null));
   m.addListener('idle', pintarListaMapa);
   let dibujos = [];
-  // One listener on the map finds the pin under the pointer: with a click
-  // listener on each pin, removing a city's pins took seconds.
+  // The dots are drawn on one canvas over the map, and one listener on the map
+  // finds the dot under the pointer: as 1,379 Google markers, each zoom stalled
+  // for seconds and changing city took seconds to remove them.
   let pines = [];
+  const lienzo = document.createElement('canvas');
+  lienzo.style.position = 'absolute';
+  const capa = new OverlayView();
+  capa.onAdd = () => capa.getPanes().overlayLayer.append(lienzo);
+  capa.onRemove = () => lienzo.remove();
+  const MARGEN = 0.25;   // canvas beyond each edge, so a drag does not show a cut
+  capa.draw = () => {
+    const pr = capa.getProjection();
+    const centro = m.getCenter();
+    if (!pr || !centro) return;
+    const div = $('#mapaGrande');
+    const ancho = div.clientWidth * (1 + 2 * MARGEN), alto = div.clientHeight * (1 + 2 * MARGEN);
+    const c = pr.fromLatLngToDivPixel(centro);
+    const x0 = c.x - ancho / 2, y0 = c.y - alto / 2;
+    const dpr = window.devicePixelRatio || 1;
+    lienzo.width = Math.round(ancho * dpr);
+    lienzo.height = Math.round(alto * dpr);
+    Object.assign(lienzo.style, { left: `${x0}px`, top: `${y0}px`, width: `${ancho}px`, height: `${alto}px` });
+    const g = lienzo.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.lineWidth = 1;
+    g.strokeStyle = colorVar('--fondo');
+    g.globalAlpha = .9;
+    // Best last, so it is drawn on top.
+    for (let i = pines.length - 1; i >= 0; i--) {
+      const q = pines[i];
+      const p = pr.fromLatLngToDivPixel(q.pos);
+      const x = p.x - x0, y = p.y - y0;
+      if (x < -8 || y < -8 || x > ancho + 8 || y > alto + 8) continue;
+      g.beginPath();
+      g.arc(x, y, 7, 0, 2 * Math.PI);
+      g.fillStyle = q.color;
+      g.fill();
+      g.stroke();
+    }
+  };
+  capa.setMap(m);
+  let pedido = 0;
+  const redibujar = () => { if (!pedido) pedido = requestAnimationFrame(() => { pedido = 0; capa.draw(); }); };
+  m.addListener('bounds_changed', redibujar);
   const mundo = (lat, lng) => {
     const sen = Math.sin(lat * Math.PI / 180);
     return [(lng + 180) / 360, 0.5 - Math.log((1 + sen) / (1 - sen)) / (4 * Math.PI)];
@@ -1191,7 +1233,7 @@ async function vistaGoogle(clave) {
   return {
     google: true,
     medir() { /* Google measures itself */ },
-    limpiar() { tarjeta.close(); for (const d of dibujos) d.setMap(null); dibujos = []; pines = []; encima = null; },
+    limpiar() { tarjeta.close(); for (const d of dibujos) d.setMap(null); dibujos = []; pines = []; encima = null; redibujar(); },
     zona(z) {
       if (z.caja) {
         dibujos.push(new Rectangle({ map: m, bounds: limites(z.caja), clickable: false,
@@ -1203,18 +1245,16 @@ async function vistaGoogle(clave) {
       }
     },
     punto(l) {
-      const p = new Marker({ map: m, position: { lat: l.lat, lng: l.lon }, clickable: false, icon: {
-        path: google.maps.SymbolPath.CIRCLE, scale: 7, fillColor: colorPuntaje(l.puntaje ?? 0),
-        fillOpacity: .9, strokeColor: colorVar('--fondo'), strokeWeight: 1,
-      } });
+      const pos = { lat: l.lat, lng: l.lon };
       const abrir = () => {
         tarjeta.setContent(tarjetaLead(l));
-        tarjeta.open({ map: m, anchor: p });
+        tarjeta.setPosition(pos);
+        tarjeta.open({ map: m });
         marcarEnLista(l.id);
       };
       const [x, y] = mundo(l.lat, l.lon);
-      pines.push({ x, y, nombre: l.nombre, abrir });
-      dibujos.push(p);
+      pines.push({ x, y, pos, color: colorPuntaje(l.puntaje ?? 0), nombre: l.nombre, abrir });
+      redibujar();
       return { abrir };
     },
     encuadrar(cajas) {

@@ -182,7 +182,8 @@ def reservar_carga_del_mapa() -> dict:
     """Counts one Google map load and hands out the browser key, or says why not.
 
     The panel calls this before every `new google.maps.Map`: Google bills each
-    one. Nothing is counted when the answer is no.
+    one. Nothing is counted when the answer is no; `causa` says why
+    ("sin_clave", "tope_mes", "tope_dia") so the panel shows the right notice.
     """
     with _reservando:
         return _reservar_carga()
@@ -192,24 +193,34 @@ def _reservar_carga() -> dict:
     c = get_config()
     uso = MAPA.uso()
     clave = c.google_maps_js_key or c.google_maps_api_key
-    motivo = ""
+    causa = motivo = ""
     if not clave:
+        causa = "sin_clave"
         motivo = (
             "Falta la clave de Google en el .env (GOOGLE_MAPS_API_KEY, o GOOGLE_MAPS_JS_KEY "
             "para el mapa): sin clave no hay mapa de Google."
         )
     elif uso["mes"]["quedan"] <= 0:
+        causa = "tope_mes"
         motivo = (
             f"Se llegó al tope de cargas del mapa de Google del mes ({_miles(uso['mes']['tope'])}). "
             "Se vuelve a ver el mes que viene, o subí el tope en Configuración."
         )
     elif uso["hoy"]["quedan"] <= 0:
+        causa = "tope_dia"
         motivo = (
             f"Se llegó al tope de cargas del mapa de Google por día ({_miles(uso['hoy']['tope'])}). "
             "Se vuelve a ver mañana, o subí el tope en Configuración."
         )
     if motivo:
-        return {"ok": False, "clave": "", "aviso": "", "motivo": motivo, "uso": uso}
+        return {
+            "ok": False,
+            "clave": "",
+            "aviso": "",
+            "causa": causa,
+            "motivo": motivo,
+            "uso": uso,
+        }
     with sesion() as s:
         registrar_uso(s, MAPA.proveedor)
     aviso = (
@@ -219,7 +230,14 @@ def _reservar_carga() -> dict:
         "aparte, restringida a tu panel y a Maps JavaScript API, y ponela en "
         "GOOGLE_MAPS_JS_KEY."
     )
-    return {"ok": True, "clave": clave, "aviso": aviso, "motivo": "", "uso": MAPA.uso()}
+    return {
+        "ok": True,
+        "clave": clave,
+        "aviso": aviso,
+        "causa": "",
+        "motivo": "",
+        "uso": MAPA.uso(),
+    }
 
 
 class CuotaAgotada(RuntimeError):

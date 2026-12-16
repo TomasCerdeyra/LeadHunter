@@ -122,6 +122,7 @@ def test_reservar_una_carga_la_cuenta_y_devuelve_la_clave(cliente):
     assert r.status_code == 200
     d = r.json()
     assert d["ok"] is True
+    assert d["causa"] == ""
     assert d["clave"] == "clave-places"
     assert "GOOGLE_MAPS_JS_KEY" in d["aviso"]
     assert d["uso"]["hoy"]["usados"] == 1
@@ -146,6 +147,7 @@ def test_sin_ninguna_clave_no_hay_mapa_de_google(cliente, monkeypatch):
 
     assert d["ok"] is False
     assert d["clave"] == ""
+    assert d["causa"] == "sin_clave"
     assert "GOOGLE_MAPS_API_KEY" in d["motivo"]
     assert _usados("google_mapa") == 0
 
@@ -159,6 +161,7 @@ def test_con_el_tope_del_dia_agotado_no_se_cuenta_ni_se_da_la_clave(cliente):
 
     assert d["ok"] is False
     assert d["clave"] == ""
+    assert d["causa"] == "tope_dia"
     assert "por día" in d["motivo"]
     assert _usados("google_mapa") == 2
 
@@ -170,6 +173,7 @@ def test_con_el_tope_del_mes_agotado_no_se_cuenta(cliente):
     d = cliente.post("/api/mapa/carga", json={}).json()
 
     assert d["ok"] is False
+    assert d["causa"] == "tope_mes"
     assert "del mes" in d["motivo"]
     assert _usados("google_mapa") == 9000
 

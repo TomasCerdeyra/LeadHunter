@@ -33,7 +33,7 @@ Los términos de Google piden que sus negocios se muestren sobre un mapa de Goog
 
 LeadHunter cuenta cada carga y tiene sus propios topes: **300 por día y 9.000 por mes**. Se cambian en **Configuración**, en **Cargas del mapa de Google**, donde también ves cuántas llevás usadas. Para pasar de 10.000 por mes el panel te pide confirmar que sabés que Google lo va a cobrar. En el `.env` son `GOOGLE_MAPA_CUOTA_DIARIA` y `GOOGLE_MAPA_CUOTA_MENSUAL`.
 
-Cuando se llega al tope, o si la clave no sirve para el mapa, la página Mapa pasa a OpenStreetMap **sin los negocios de Google**, y te dice por qué. Esos negocios siguen en Prospectos.
+Cuando se llega al tope, la página Mapa no muestra ningún mapa: muestra un aviso. Si se terminaron las del mes, te dice que para seguir viendo el mapa podés subir el tope, y que pasadas las 10.000 **el que cobra es Google, no LeadHunter**. Lo mismo si la clave no sirve para el mapa: el aviso dice por qué. Mientras tanto, los negocios siguen en la lista de esa página y en Prospectos.
 
 ## Paso a paso
 
@@ -87,7 +87,7 @@ El mapa se dibuja en tu navegador, así que su clave viaja a la página. Si no p
 GOOGLE_MAPS_JS_KEY=AIza...
 ```
 
-Si no creás la segunda clave y restringiste la primera solo a Places API (paso 4 de arriba), agregale también **Maps JavaScript API**; si no, Google la rechaza en el mapa y vas a ver OpenStreetMap.
+Si no creás la segunda clave y restringiste la primera solo a Places API (paso 4 de arriba), agregale también **Maps JavaScript API**; si no, Google la rechaza y en lugar del mapa vas a ver un aviso.
 
 ## Un tope extra, del lado de Google (opcional)
 

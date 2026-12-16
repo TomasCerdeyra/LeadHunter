@@ -160,6 +160,11 @@
   .mapa .gm-style .gm-style-iw-c, .mapa .gm-style .gm-style-iw-d { background: var(--panel); color: var(--texto); }
   .mapa .gm-style .gm-style-iw-tc::after { background: var(--panel); }
   .mapa .gm-style .gm-style-iw-c { font: 13px/1.45 inherit; }
+  .sin-mapa { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 32px;
+              max-width: none; overflow-y: auto; }
+  .sin-mapa[hidden] { display: none; }
+  .sin-mapa h3 { margin: 0 0 6px; }
+  .sin-mapa p { margin: 6px 0; max-width: 60ch; }
   .aviso-mapa { border-left: 3px solid var(--alerta); padding: 4px 8px; color: var(--tenue); }
   body[data-pagina="mapa"] main { max-width: 1600px; }
   .mapa-pagina { display: grid; grid-template-columns: 360px 1fr; gap: 14px; height: calc(100vh - 130px); min-height: 520px; }
@@ -415,6 +420,7 @@
         <div class="mapa-lista" id="mLista"></div>
       </aside>
       <div class="mapa" id="mapaGrande"></div>
+      <div class="mapa sin-mapa" id="mSinMapa" hidden></div>
     </div>
   </section>
 
@@ -551,8 +557,8 @@
       <p>Google da <b>10.000 cargas del mapa gratis por mes</b>. Abrir la página Mapa gasta una; cambiar de
         pestaña no, recargar la página sí. Pasado eso, cada carga se cobra en tu cuenta de Google.</p>
     </div>
-    <p class="tenue chico">Al llegar al tope, el mapa pasa a OpenStreetMap sin los negocios de Google, que
-      siguen en Prospectos.</p>
+    <p class="tenue chico">Al llegar al tope, la página Mapa muestra un aviso en lugar del mapa. Los negocios
+      siguen en su lista y en Prospectos.</p>
     <p class="chico" id="cfgMapaUso"></p>
     <div class="fila" style="margin-bottom:12px">
       <label class="campo">Por día <input id="cfgMapaDiario" type="number" min="1" style="width:110px"></label>
@@ -1067,50 +1073,58 @@ function marcador(l) {
 
 // The Prospectos map shows Google's businesses, and Google's terms want them on
 // a Google map. Google bills every `new google.maps.Map`, so the server counts
-// it first and may refuse (cap reached, no key); then the map is OpenStreetMap
-// and Google's businesses stay off it. One map per page view: changing tabs
-// reuses it, only reloading the page costs a new load. Both engines answer the
-// same calls (`vista`), so the code below does not care which one draws.
+// it first and may refuse (cap reached, no key). Then there is no map at all,
+// only a notice that says why: another map would break Google's terms. One map
+// per page view: changing tabs reuses it, only reloading the page costs a new
+// load. The Google map and the notice answer the same calls (`vista`), so the
+// code below does not care which one is on screen.
 let vista = null;
 let creandoVista = null;
-let sinGoogle = '';           // why there is no Google map, when there is none
-let puntos = [];              // the businesses on the map, best first (server order)
-let ocultosGoogle = 0;        // Google's businesses left off an OpenStreetMap map
+let claveRechazada = false;   // Google refused the key (gm_authFailure)
+let puntos = [];              // the city's businesses, best first (server order)
 let marcadores = new Map();   // id -> { abrir }
 let elegido = null;           // id of the business whose card is open
 let irA = null;               // id to show once the page loads ("ver en el mapa")
 let ciudadesCargadas = false;
 const TOPE_LISTA = 150;
 
-function vistaOsm() {
-  const m = nuevoMapa('mapaGrande');
-  const capa = L.layerGroup().addTo(m);
-  m.on('moveend', pintarListaMapa);
-  m.on('popupopen', e => marcarEnLista(e.popup._source && e.popup._source.idLead));
-  m.on('popupclose', () => marcarEnLista(null));
+const GRATIS_MAPA = 10000;
+const MOTIVO_CLAVE_RECHAZADA = 'Google no aceptó la clave del mapa: revisá que la Maps JavaScript API esté habilitada para esa clave.';
+
+// What the map area says when there is no Google map, by the server's `causa`.
+function cartelSinMapa(r) {
+  const subir = '<div class="fila" style="margin-top:10px"><button class="mini primario" onclick="abrirConfig()">Subir el tope</button>'
+    + ' <a class="mini" href="#prospectos">Ir a Prospectos</a></div>';
+  if (r.causa === 'tope_mes') {
+    return `<h3>Se terminaron las cargas gratuitas del mapa</h3>
+      <p>Este mes ya se usaron las ${num(r.uso.mes.tope)} cargas del mapa de Google que permite tu tope.
+        Google da ${num(GRATIS_MAPA)} gratis por mes.</p>
+      <p>Si querés seguir viendo el mapa, subí el tope en Configuración. Pasadas las ${num(GRATIS_MAPA)} del mes,
+        la API de Google te cobra cada carga en tu cuenta de Google.</p>
+      <p><b>No es LeadHunter el que cobra:</b> LeadHunter es gratis y no recibe nada. El cobro es de Google.</p>
+      <p class="tenue chico">Si no subís el tope, el mapa vuelve solo el mes que viene. Mientras tanto, los negocios
+        están en la lista y en Prospectos.</p>${subir}`;
+  }
+  if (r.causa === 'tope_dia') {
+    return `<h3>Se terminaron las cargas del mapa de hoy</h3>
+      <p>Hoy ya se usaron las ${num(r.uso.hoy.tope)} cargas del mapa que permite tu tope por día.
+        Mañana el mapa vuelve solo, o podés subir el tope por día en Configuración.</p>
+      <p class="tenue chico">Mientras tanto, los negocios están en la lista y en Prospectos.</p>${subir}`;
+  }
+  return `<h3>No se puede mostrar el mapa de Google</h3><p>${esc(r.motivo)}</p>
+    <p class="tenue chico">Los negocios están en la lista y en Prospectos.</p>`;
+}
+
+// No map: the notice takes the map's place and the list shows every business.
+function vistaSinMapa(r) {
+  $('#mapaGrande').hidden = true;
+  $('#mSinMapa').hidden = false;
+  $('#mSinMapa').innerHTML = cartelSinMapa(r);
   return {
     google: false,
-    // Created while the page was hidden: Leaflet has to measure it again.
-    medir: () => m.invalidateSize(),
-    limpiar: () => capa.clearLayers(),
-    zona: z => dibujarZona(capa, z),
-    punto(l) {
-      const p = marcador(l).addTo(capa);
-      p.idLead = l.id;
-      return { abrir: () => p.openPopup() };
-    },
-    encuadrar(cajas) {
-      const b = L.latLngBounds([]);
-      for (const c of cajas) b.extend(rectangulo(c));
-      if (b.isValid()) m.fitBounds(b, { padding: [20, 20], maxZoom: 16 });
-    },
-    enVista: l => m.getBounds().contains([l.lat, l.lon]),
-    ir(l, abrir) {
-      const destino = L.latLng(l.lat, l.lon);
-      if (m.getCenter().distanceTo(destino) < 1 && m.getZoom() >= 17) return abrir();
-      m.flyTo(destino, Math.max(m.getZoom(), 17), { duration: .6 });
-      m.once('moveend', abrir);
-    },
+    medir() {}, limpiar() {}, zona() {}, encuadrar() {}, ir() {},
+    punto: () => ({ abrir() {} }),
+    enVista: () => true,
   };
 }
 
@@ -1131,6 +1145,10 @@ async function vistaGoogle(clave) {
   const { Map, InfoWindow, Rectangle } = await google.maps.importLibrary('maps');
   const { Marker } = await google.maps.importLibrary('marker');
   const { LatLngBounds, event } = await google.maps.importLibrary('core');
+  // Google may refuse the key while the libraries load: do not build the map.
+  if (claveRechazada) throw new Error('clave');
+  $('#mSinMapa').hidden = true;
+  $('#mapaGrande').hidden = false;
   const m = new Map($('#mapaGrande'), {
     center: { lat: -34.6, lng: -58.4 }, zoom: 5, gestureHandling: 'greedy',
     mapTypeControl: false, streetViewControl: false, clickableIcons: false,
@@ -1203,7 +1221,7 @@ async function crearVista() {
     r = await api('/api/mapa/carga', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
   } catch (e) {
     if (e instanceof BaseNoResponde) throw e;
-    r = { ok: false, motivo: 'No se pudo pedir el mapa de Google.' };
+    r = { ok: false, causa: '', motivo: 'No se pudo pedir el mapa de Google.' };
   }
   if (r.ok) {
     try {
@@ -1211,25 +1229,33 @@ async function crearVista() {
       pintarAvisoMapa(r.aviso);
       return v;
     } catch (e) {
-      r.motivo = 'No se pudo cargar el mapa de Google: revisá la conexión.';
+      r.motivo = claveRechazada ? MOTIVO_CLAVE_RECHAZADA : 'No se pudo cargar el mapa de Google: revisá la conexión.';
     }
   }
-  sinGoogle = r.motivo;
-  return vistaOsm();
+  pintarAvisoMapa('');
+  return vistaSinMapa(r);
 }
 
 // Google calls this when it refuses the key (wrong key, Maps JavaScript API
-// not enabled, a referrer the key does not allow): swap to OpenStreetMap.
+// not enabled, a referrer the key does not allow). While the map is still
+// loading, `vistaGoogle` sees the flag and stops; once it is up, the notice
+// takes its place.
 window.gm_authFailure = () => {
-  const viejo = $('#mapaGrande');
-  const nuevo = document.createElement('div');
-  nuevo.id = viejo.id;
-  nuevo.className = viejo.className;
-  viejo.replaceWith(nuevo);
-  sinGoogle = 'Google no aceptó la clave del mapa: revisá que Maps JavaScript API esté habilitada para esa clave.';
-  creandoVista = Promise.resolve(vistaOsm());
-  creandoVista.then(v => { vista = v; return cargarPuntos(); }).catch(alFallar);
+  claveRechazada = true;
+  if (!vista || !vista.google) return;
+  pintarAvisoMapa('');
+  vista = vistaSinMapa({ causa: '', motivo: MOTIVO_CLAVE_RECHAZADA });
+  creandoVista = Promise.resolve(vista);
+  cargarPuntos().catch(alFallar);
 };
+
+// After the caps change in Configuración, a page with no map asks again.
+function reintentarMapa() {
+  if (!vista || vista.google || claveRechazada) return;
+  vista = null;
+  creandoVista = null;
+  if (paginaActual() === 'mapa') cargarPaginaMapa().catch(alFallar);
+}
 
 async function cargarCiudadesMapa() {
   if (ciudadesCargadas) return;
@@ -1301,14 +1327,13 @@ async function cargarPuntos() {
     return;
   }
   if (n !== pedidoMapa) return;
-  puntos = vista.google ? d.leads : d.leads.filter(l => l.fuente !== 'google');
-  ocultosGoogle = d.leads.length - puntos.length;
-  pintarAvisoMapa(ocultosGoogle ? `${sinGoogle} ${num(ocultosGoogle)} ${ocultosGoogle === 1 ? 'negocio de Google no se muestra' : 'negocios de Google no se muestran'} en este mapa; están en Prospectos.` : (vista.google ? $('#mAviso').textContent : ''));
+  puntos = d.leads;
   vista.limpiar();
   marcadores = new Map();
   elegido = null;
   for (const z of d.zonas) vista.zona(z);
-  $('#mZona').innerHTML = leyendaZona(d.zonas[0]);
+  // The legend explains what the map draws: no map, no legend.
+  $('#mZona').innerHTML = vista.google ? leyendaZona(d.zonas[0]) : '';
   for (const l of puntos) marcadores.set(l.id, vista.punto(l));
   let cajas = [];
   for (const z of d.zonas) {
@@ -1324,7 +1349,8 @@ function pintarListaMapa() {
   if (!vista) return;
   const visibles = puntos.filter(l => vista.enVista(l));
   const fuera = puntos.length - visibles.length;
-  $('#mCuenta').textContent = !puntos.length ? (ocultosGoogle ? 'Ningún negocio para este mapa.' : 'Ningún negocio con esos filtros.')
+  $('#mCuenta').textContent = !puntos.length ? 'Ningún negocio con esos filtros.'
+    : !vista.google ? `${num(puntos.length)} prospectos` + (puntos.length > TOPE_LISTA ? ` · se ven los ${TOPE_LISTA} mejores` : '')
     : `${num(visibles.length)} prospectos en el mapa` + (fuera ? ` · ${num(fuera)} fuera de la vista` : '')
       + (visibles.length > TOPE_LISTA ? ` · acercá el mapa para ver todos` : '');
   $('#mLista').innerHTML = visibles.slice(0, TOPE_LISTA).map(l => {
@@ -1349,6 +1375,7 @@ function marcarEnLista(id) {
 
 // From the list or from "ver en el mapa": fly to the business and open its card.
 function enfocar(id) {
+  if (!vista.google) return;
   const m = marcadores.get(id);
   if (!m) return avisar('Ese negocio no está en el mapa con estos filtros');
   // On a phone the list is under the map: bring the map back into view.
@@ -1792,6 +1819,7 @@ async function guardarTopes(cual = 'google') {
     pintarTopes(await api(url, JSON_POST({ diario, mensual, acepto_cobro: acepto })), cual);
     avisar('Topes guardados');
     if (cual === 'google') cerrarConfig();
+    else reintentarMapa();
   } catch (e) { alFallar(e); }
 }
 
@@ -1839,6 +1867,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#confi
 async function topesRecomendados(cual = 'google') {
   try {
     pintarTopes(await api(TOPES[cual].url, { method: 'DELETE' }), cual);
+    if (cual === 'mapa') reintentarMapa();
     avisar('Volvieron los topes recomendados');
   } catch (e) { alFallar(e); }
 }

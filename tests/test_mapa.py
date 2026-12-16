@@ -237,13 +237,29 @@ def test_el_mapa_de_prospectos_es_de_google_y_pide_permiso_antes(cliente):
     assert "nuevoMapa('mapaBarrido')" in html
 
 
-def test_sin_mapa_de_google_los_negocios_de_google_no_van_a_osm(cliente):
-    """S3: on the fallback map Google's businesses are left out, and it says why."""
+def test_sin_mapa_de_google_no_hay_otro_mapa_sino_un_cartel(cliente):
+    """S3 (L11): no OpenStreetMap fallback on the Mapa page; a notice instead."""
+    import re
+
+    html = cliente.get("/").text
+    mapa = re.search(r'<section class="pagina" id="pg-mapa">(.*?)</section>', html, re.S)
+
+    assert 'id="mSinMapa"' in mapa.group(1)
+    assert "vistaOsm" not in html and "l.fuente !== 'google'" not in html
+    assert "nuevoMapa('mapaGrande')" not in html
+    assert "gm_authFailure" in html
+
+
+def test_el_cartel_del_tope_del_mes_dice_que_cobra_google_y_no_leadhunter(cliente):
+    """S3 (L11), verbatim intent: free loads used up; to keep seeing the map,
+    Google's API charges; the charge is Google's, not ours."""
     html = cliente.get("/").text
 
-    assert "l.fuente !== 'google'" in html
-    assert 'id="mAviso"' in html
-    assert "gm_authFailure" in html
+    assert "Se terminaron las cargas gratuitas del mapa" in html
+    assert "la API de Google te cobra" in html
+    assert "No es LeadHunter el que cobra" in html
+    assert "Se terminaron las cargas del mapa de hoy" in html
+    assert "abrirConfig()" in html
 
 
 def test_la_ficha_de_un_negocio_de_google_dice_google_maps(cliente):

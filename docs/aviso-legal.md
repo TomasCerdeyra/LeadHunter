@@ -1,3 +1,5 @@
+← [Volver al README](../README.md)
+
 # Aviso legal
 
 **Leelo antes de usar LeadHunter.**
@@ -53,3 +55,7 @@ LeadHunter no envía mensajes, emails ni llamadas: solo arma una base. Lo que ha
 ## Sin relación con las marcas
 
 LeadHunter no está afiliado, respaldado ni patrocinado por Google, Supabase, Overture Maps Foundation ni OpenStreetMap. Sus nombres se usan solo para describir con qué se conecta el programa.
+
+---
+
+← [Volver al README](../README.md)

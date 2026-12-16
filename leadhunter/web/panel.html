@@ -156,9 +156,25 @@
   .mapa .leaflet-popup-content { margin: 10px 14px; font: 13px/1.45 inherit; }
   .mapa .leaflet-control-attribution { background: color-mix(in srgb, var(--panel) 85%, transparent); color: var(--tenue); }
   .mapa .leaflet-popup-content { width: 270px; }
+  /* Google's info window, in the panel's colours. */
+  .mapa .gm-style .gm-style-iw-c, .mapa .gm-style .gm-style-iw-d { background: var(--panel); color: var(--texto); }
+  .mapa .gm-style .gm-style-iw-tc::after { background: var(--panel); }
+  .mapa .gm-style .gm-style-iw-c { font: 13px/1.45 inherit; }
+  /* Google scrolls the card body; with always-visible scrollbars, empty bars showed. */
+  .mapa .gm-style .gm-style-iw-d { overflow: auto !important; }
+  .sin-mapa { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 32px;
+              max-width: none; overflow-y: auto; }
+  .sin-mapa[hidden] { display: none; }
+  .sin-mapa h3 { margin: 0 0 6px; }
+  .sin-mapa p { margin: 6px 0; max-width: 60ch; }
   body[data-pagina="mapa"] main { max-width: 1600px; }
   .mapa-pagina { display: grid; grid-template-columns: 360px 1fr; gap: 14px; height: calc(100vh - 130px); min-height: 520px; }
   .mapa-pagina .mapa { height: 100%; margin: 0; }
+  .mapa-col { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+  .mapa-col .mapa { flex: 1; min-height: 0; }
+  .uso-mapa { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--tenue); }
+  .uso-mapa[hidden] { display: none; }
+  .uso-mapa .barra { flex: 0 0 120px; height: 4px; margin: 0; }
   .mapa-lado { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
   .mapa-lado select { width: 100%; }
   .leyenda-zona { font-size: 12px; display: flex; flex-direction: column; gap: 3px; }
@@ -235,7 +251,8 @@
           background: rgba(0, 0, 0, .45); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
   .velo[hidden] { display: none; }
   .cartel { position: relative; width: min(520px, 100%); background: var(--panel); border: 1px solid var(--borde);
-            border-radius: var(--radio); padding: 24px; box-shadow: 0 20px 60px rgba(0, 0, 0, .35); }
+            border-radius: var(--radio); padding: 24px; box-shadow: 0 20px 60px rgba(0, 0, 0, .35);
+            max-height: calc(100vh - 32px); overflow-y: auto; }
   .cartel .cerrar { position: absolute; top: 10px; right: 12px; border: 0; background: none; cursor: pointer;
                     color: var(--tenue); font-size: 24px; line-height: 1; padding: 4px 8px; }
   .cartel .cerrar:hover { color: var(--texto); }
@@ -286,7 +303,8 @@
     .barra-rubro { grid-template-columns: 1fr; gap: 4px; }
     .barra-rubro .pct { text-align: left; }
     .mapa-pagina { grid-template-columns: 1fr; height: auto; }
-    .mapa-pagina .mapa { height: 55vh; order: -1; }
+    .mapa-col { order: -1; }
+    .mapa-pagina .mapa-col .mapa { flex: none; height: 55vh; }
     .mapa-lista { max-height: 60vh; overflow-y: auto; }
     #mapaGrande { scroll-margin-top: 76px; }
     .punto-fila .contactos, .tarjeta-mapa .contactos { grid-column: auto; }
@@ -407,7 +425,11 @@
         <div class="leyenda-zona tenue" id="mZona"></div>
         <div class="mapa-lista" id="mLista"></div>
       </aside>
-      <div class="mapa" id="mapaGrande"></div>
+      <div class="mapa-col">
+        <div class="uso-mapa" id="mUso" hidden></div>
+        <div class="mapa" id="mapaGrande"></div>
+        <div class="mapa sin-mapa" id="mSinMapa" hidden></div>
+      </div>
     </div>
   </section>
 
@@ -537,6 +559,26 @@
       <button class="mini primario" onclick="guardarTopes()">Guardar</button>
       <button class="mini" onclick="topesRecomendados()">Volver a lo recomendado</button>
       <span id="cfgNota" class="chico tenue"></span>
+    </div>
+    <h2 style="margin:22px 0 8px">Cargas del mapa de Google</h2>
+    <div class="importante">
+      <b>⚠ <span>Importante</span></b>
+      <p>Google da <b>10.000 cargas del mapa gratis por mes</b>. Abrir la página Mapa gasta una; cambiar de
+        pestaña no, recargar la página sí. Pasado eso, cada carga se cobra en tu cuenta de Google.</p>
+    </div>
+    <p class="tenue chico">Al llegar al tope, la página Mapa muestra un aviso en lugar del mapa. Los negocios
+      siguen en su lista y en Prospectos.</p>
+    <p class="chico" id="cfgMapaUso"></p>
+    <div class="fila" style="margin-bottom:12px">
+      <label class="campo">Por día <input id="cfgMapaDiario" type="number" min="1" style="width:110px"></label>
+      <label class="campo">Por mes <input id="cfgMapaMensual" type="number" min="1" style="width:110px" oninput="mostrarCobro('mapa')"></label>
+    </div>
+    <label id="cfgMapaCobroFila" class="chico" style="display:none;gap:8px;align-items:center;margin-bottom:12px">
+      <input type="checkbox" id="cfgMapaCobro"> Entiendo que Google me va a cobrar las cargas del mapa que pasen de 10.000 en el mes.</label>
+    <div class="fila">
+      <button class="mini primario" onclick="guardarTopes('mapa')">Guardar</button>
+      <button class="mini" onclick="topesRecomendados('mapa')">Volver a lo recomendado</button>
+      <span id="cfgMapaNota" class="chico tenue"></span>
     </div>
     <h2 style="margin:22px 0 8px">País donde buscás</h2>
     <select id="cfgPais" onchange="guardarPais()" aria-label="País donde buscás">
@@ -798,6 +840,8 @@ function ficha(l) {
   const horario = textoHorario(l);
   if (horario) items.push(['Horario', horario]);
   if (l.cadena) items.push(['Ojo', 'Parece una cadena o franquicia']);
+  // Google's terms: its data shown away from a Google map names where it came from.
+  if (l.fuente === 'google') items.push(['Datos de', 'Google Maps']);
   if (l.advertencia) items.push(['Aviso', esc(l.advertencia)]);
   if (l.resumen) items.push(['Qué dicen', esc(l.resumen), 'ancho']);
   const filas = items.map(([k, v, c]) => `<div${c ? ` class="${c}"` : ''}><dt>${k}</dt><dd>${v}</dd></div>`).join('');
@@ -1036,14 +1080,263 @@ function marcador(l) {
 
 // ------------------------------------------------------------ página mapa
 
-let mapaGrande = null;
-let capaGrande = null;
+// The Prospectos map shows Google's businesses, and Google's terms want them on
+// a Google map. Google bills every `new google.maps.Map`, so the server counts
+// it first and may refuse (cap reached, no key). Then there is no map at all,
+// only a notice that says why: another map would break Google's terms. One map
+// per page view: changing tabs reuses it, only reloading the page costs a new
+// load. The Google map and the notice answer the same calls (`vista`), so the
+// code below does not care which one is on screen.
+let vista = null;
+let creandoVista = null;
+let claveRechazada = false;   // Google refused the key (gm_authFailure)
+let avisoClave = '';          // which key the map uses, said only if Google refuses it
 let puntos = [];              // the city's businesses, best first (server order)
-let marcadores = new Map();   // id -> marker
+let marcadores = new Map();   // id -> { abrir }
 let elegido = null;           // id of the business whose card is open
 let irA = null;               // id to show once the page loads ("ver en el mapa")
 let ciudadesCargadas = false;
 const TOPE_LISTA = 150;
+
+const GRATIS_MAPA = 10000;
+const MOTIVO_CLAVE_RECHAZADA = 'Google no aceptó la clave del mapa: revisá que la Maps JavaScript API esté habilitada para esa clave.';
+
+// What the map area says when there is no Google map, by the server's `causa`.
+function cartelSinMapa(r) {
+  const subir = '<div class="fila" style="margin-top:10px"><button class="mini primario" onclick="abrirConfig()">Subir el tope</button>'
+    + ' <a class="mini" href="#prospectos">Ir a Prospectos</a></div>';
+  if (r.causa === 'tope_mes') {
+    return `<h3>Se terminaron las cargas gratuitas del mapa</h3>
+      <p>Este mes ya se usaron las ${num(r.uso.mes.tope)} cargas del mapa de Google que permite tu tope.
+        Google da ${num(GRATIS_MAPA)} gratis por mes.</p>
+      <p>Si querés seguir viendo el mapa, subí el tope en Configuración. Pasadas las ${num(GRATIS_MAPA)} del mes,
+        la API de Google te cobra cada carga en tu cuenta de Google.</p>
+      <p><b>No es LeadHunter el que cobra:</b> LeadHunter es gratis y no recibe nada. El cobro es de Google.</p>
+      <p class="tenue chico">Si no subís el tope, el mapa vuelve solo el mes que viene. Mientras tanto, los negocios
+        están en la lista y en Prospectos.</p>${subir}`;
+  }
+  if (r.causa === 'tope_dia') {
+    return `<h3>Se terminaron las cargas del mapa de hoy</h3>
+      <p>Hoy ya se usaron las ${num(r.uso.hoy.tope)} cargas del mapa que permite tu tope por día.
+        Mañana el mapa vuelve solo, o podés subir el tope por día en Configuración.</p>
+      <p class="tenue chico">Mientras tanto, los negocios están en la lista y en Prospectos.</p>${subir}`;
+  }
+  return `<h3>No se puede mostrar el mapa de Google</h3><p>${esc(r.motivo)}</p>
+    ${claveRechazada && avisoClave ? `<p>${esc(avisoClave)}</p>` : ''}
+    <p class="tenue chico">Los negocios están en la lista y en Prospectos.</p>`;
+}
+
+// No map: the notice takes the map's place and the list shows every business.
+function vistaSinMapa(r) {
+  $('#mapaGrande').hidden = true;
+  $('#mSinMapa').hidden = false;
+  $('#mSinMapa').innerHTML = cartelSinMapa(r);
+  return {
+    google: false,
+    medir() {}, limpiar() {}, zona() {}, encuadrar() {}, ir() {},
+    punto: () => ({ abrir() {} }),
+    enVista: () => true,
+  };
+}
+
+function cargarScriptGoogle(clave) {
+  return new Promise((listo, fallo) => {
+    window.alCargarGoogle = listo;
+    const s = document.createElement('script');
+    s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(clave)}`
+      + '&loading=async&callback=alCargarGoogle&language=es&v=weekly';
+    s.async = true;
+    s.onerror = () => fallo(new Error('script'));
+    document.head.append(s);
+  });
+}
+
+async function vistaGoogle(clave) {
+  await cargarScriptGoogle(clave);
+  const { Map, InfoWindow, Rectangle, OverlayView } = await google.maps.importLibrary('maps');
+  const { LatLngBounds, event } = await google.maps.importLibrary('core');
+  // Google may refuse the key while the libraries load: do not build the map.
+  if (claveRechazada) throw new Error('clave');
+  $('#mSinMapa').hidden = true;
+  $('#mapaGrande').hidden = false;
+  const m = new Map($('#mapaGrande'), {
+    center: { lat: -34.6, lng: -58.4 }, zoom: 5, gestureHandling: 'greedy',
+    mapTypeControl: false, streetViewControl: false, clickableIcons: false,
+  });
+  const tarjeta = new InfoWindow({ maxWidth: 300, pixelOffset: new google.maps.Size(0, -6) });
+  tarjeta.addListener('closeclick', () => marcarEnLista(null));
+  m.addListener('idle', pintarListaMapa);
+  let dibujos = [];
+  // The dots are drawn on one canvas over the map, and one listener on the map
+  // finds the dot under the pointer: as 1,379 Google markers, each zoom stalled
+  // for seconds and changing city took seconds to remove them.
+  let pines = [];
+  const lienzo = document.createElement('canvas');
+  lienzo.style.position = 'absolute';
+  const capa = new OverlayView();
+  capa.onAdd = () => capa.getPanes().overlayLayer.append(lienzo);
+  capa.onRemove = () => lienzo.remove();
+  const MARGEN = 0.25;   // canvas beyond each edge, so a drag does not show a cut
+  capa.draw = () => {
+    const pr = capa.getProjection();
+    const centro = m.getCenter();
+    if (!pr || !centro) return;
+    const div = $('#mapaGrande');
+    const ancho = div.clientWidth * (1 + 2 * MARGEN), alto = div.clientHeight * (1 + 2 * MARGEN);
+    const c = pr.fromLatLngToDivPixel(centro);
+    const x0 = c.x - ancho / 2, y0 = c.y - alto / 2;
+    const dpr = window.devicePixelRatio || 1;
+    lienzo.width = Math.round(ancho * dpr);
+    lienzo.height = Math.round(alto * dpr);
+    Object.assign(lienzo.style, { left: `${x0}px`, top: `${y0}px`, width: `${ancho}px`, height: `${alto}px` });
+    const g = lienzo.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.lineWidth = 1;
+    g.strokeStyle = colorVar('--fondo');
+    g.globalAlpha = .9;
+    // Best last, so it is drawn on top.
+    for (let i = pines.length - 1; i >= 0; i--) {
+      const q = pines[i];
+      const p = pr.fromLatLngToDivPixel(q.pos);
+      const x = p.x - x0, y = p.y - y0;
+      if (x < -8 || y < -8 || x > ancho + 8 || y > alto + 8) continue;
+      g.beginPath();
+      g.arc(x, y, 7, 0, 2 * Math.PI);
+      g.fillStyle = q.color;
+      g.fill();
+      g.stroke();
+    }
+  };
+  capa.setMap(m);
+  let pedido = 0;
+  const redibujar = () => { if (!pedido) pedido = requestAnimationFrame(() => { pedido = 0; capa.draw(); }); };
+  m.addListener('bounds_changed', redibujar);
+  const mundo = (lat, lng) => {
+    const sen = Math.sin(lat * Math.PI / 180);
+    return [(lng + 180) / 360, 0.5 - Math.log((1 + sen) / (1 - sen)) / (4 * Math.PI)];
+  };
+  const bajo = ll => {
+    const escala = 256 * 2 ** m.getZoom();
+    const [x, y] = mundo(ll.lat(), ll.lng());
+    let cerca = null, distancia = 10 * 10;
+    for (const q of pines) {
+      const d = ((q.x - x) * escala) ** 2 + ((q.y - y) * escala) ** 2;
+      if (d <= distancia) { distancia = d; cerca = q; }
+    }
+    return cerca;
+  };
+  const alTocar = e => { const q = e.latLng && bajo(e.latLng); if (q) q.abrir(); };
+  m.addListener('click', alTocar);
+  let encima = null;
+  m.addListener('mousemove', e => {
+    const q = e.latLng && bajo(e.latLng);
+    if (q === encima) return;
+    encima = q;
+    m.setOptions({ draggableCursor: q ? 'pointer' : null });
+    $('#mapaGrande').title = q ? q.nombre : '';
+  });
+  const limites = c => ({
+    south: Math.min(c[0], c[2]), west: Math.min(c[1], c[3]),
+    north: Math.max(c[0], c[2]), east: Math.max(c[1], c[3]),
+  });
+  return {
+    google: true,
+    medir() { /* Google measures itself */ },
+    limpiar() { tarjeta.close(); for (const d of dibujos) d.setMap(null); dibujos = []; pines = []; encima = null; redibujar(); },
+    zona(z) {
+      if (z.caja) {
+        dibujos.push(new Rectangle({ map: m, bounds: limites(z.caja), clickable: false,
+          strokeColor: colorVar('--acento'), strokeWeight: 2, fillOpacity: 0 }));
+      }
+      for (const c of z.pendientes || []) {
+        dibujos.push(new Rectangle({ map: m, bounds: limites(c), clickable: false,
+          strokeColor: colorVar('--tenue'), strokeWeight: 1, fillColor: colorVar('--tenue'), fillOpacity: .35 }));
+      }
+    },
+    punto(l) {
+      const pos = { lat: l.lat, lng: l.lon };
+      const abrir = () => {
+        tarjeta.setContent(tarjetaLead(l));
+        tarjeta.setPosition(pos);
+        tarjeta.open({ map: m });
+        marcarEnLista(l.id);
+      };
+      const [x, y] = mundo(l.lat, l.lon);
+      pines.push({ x, y, pos, color: colorPuntaje(l.puntaje ?? 0), nombre: l.nombre, abrir });
+      redibujar();
+      return { abrir };
+    },
+    encuadrar(cajas) {
+      if (!cajas.length) return;
+      const b = new LatLngBounds();
+      for (const c of cajas) { b.extend({ lat: c[0], lng: c[1] }); b.extend({ lat: c[2], lng: c[3] }); }
+      m.fitBounds(b, 20);
+      event.addListenerOnce(m, 'idle', () => { if (m.getZoom() > 16) m.setZoom(16); });
+    },
+    enVista(l) {
+      const b = m.getBounds();
+      return !b || b.contains({ lat: l.lat, lng: l.lon });
+    },
+    ir(l, abrir) {
+      const c = m.getCenter();
+      if (Math.abs(c.lat() - l.lat) < 1e-6 && Math.abs(c.lng() - l.lon) < 1e-6 && m.getZoom() >= 17) return abrir();
+      m.panTo({ lat: l.lat, lng: l.lon });
+      if (m.getZoom() < 17) m.setZoom(17);
+      event.addListenerOnce(m, 'idle', abrir);
+    },
+  };
+}
+
+// The small bar above the map: loads used this month out of the monthly cap.
+function pintarUsoMapa(uso) {
+  if (!uso) return;
+  const x = uso.mes;
+  const p = x.tope ? Math.min(100, x.usados / x.tope * 100) : 0;
+  const color = p >= 90 ? 'var(--peligro)' : p >= 70 ? 'var(--alerta)' : 'var(--acento)';
+  $('#mUso').innerHTML = `<span>Cargas del mapa este mes: <b style="color:var(--texto)">${num(x.usados)}</b> de ${num(x.tope)}</span>
+    <div class="barra"><i style="width:${p}%;background:${color}"></i></div>`;
+  $('#mUso').hidden = false;
+}
+
+async function crearVista() {
+  let r;
+  try {
+    r = await api('/api/mapa/carga', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  } catch (e) {
+    if (e instanceof BaseNoResponde) throw e;
+    r = { ok: false, causa: '', motivo: 'No se pudo pedir el mapa de Google.' };
+  }
+  pintarUsoMapa(r.uso);
+  if (r.ok) {
+    try {
+      avisoClave = r.aviso || '';
+      return await vistaGoogle(r.clave);
+    } catch (e) {
+      r.motivo = claveRechazada ? MOTIVO_CLAVE_RECHAZADA : 'No se pudo cargar el mapa de Google: revisá la conexión.';
+    }
+  }
+  return vistaSinMapa(r);
+}
+
+// Google calls this when it refuses the key (wrong key, Maps JavaScript API
+// not enabled, a referrer the key does not allow). While the map is still
+// loading, `vistaGoogle` sees the flag and stops; once it is up, the notice
+// takes its place.
+window.gm_authFailure = () => {
+  claveRechazada = true;
+  if (!vista || !vista.google) return;
+  vista = vistaSinMapa({ causa: '', motivo: MOTIVO_CLAVE_RECHAZADA });
+  creandoVista = Promise.resolve(vista);
+  cargarPuntos().catch(alFallar);
+};
+
+// After the caps change in Configuración, a page with no map asks again.
+function reintentarMapa() {
+  if (!vista || vista.google || claveRechazada) return;
+  vista = null;
+  creandoVista = null;
+  if (paginaActual() === 'mapa') cargarPaginaMapa().catch(alFallar);
+}
 
 async function cargarCiudadesMapa() {
   if (ciudadesCargadas) return;
@@ -1056,15 +1349,10 @@ async function cargarCiudadesMapa() {
 }
 
 async function cargarPaginaMapa() {
-  if (!mapaGrande) {
-    mapaGrande = nuevoMapa('mapaGrande');
-    capaGrande = L.layerGroup().addTo(mapaGrande);
-    mapaGrande.on('moveend', pintarListaMapa);
-    mapaGrande.on('popupopen', e => marcarEnLista(e.popup._source && e.popup._source.idLead));
-    mapaGrande.on('popupclose', () => marcarEnLista(null));
-  }
-  // Created while the page was hidden: Leaflet has to measure it again.
-  mapaGrande.invalidateSize();
+  // A failure (database down) is not kept: the next visit or "Reintentar" asks again.
+  creandoVista ??= crearVista().catch(e => { creandoVista = null; throw e; });
+  vista = await creandoVista;
+  vista.medir();
   await cargarCiudadesMapa();
   if (irA) {
     const l = irA;
@@ -1113,7 +1401,7 @@ async function cargarPuntos() {
   } catch (e) {
     if (n !== pedidoMapa) return;
     puntos = [];
-    capaGrande.clearLayers();
+    vista.limpiar();
     marcadores = new Map();
     $('#mLista').innerHTML = $('#mZona').innerHTML = '';
     $('#mCuenta').innerHTML = 'No se pudo cargar el mapa. <a href="#" onclick="cargarPuntos().catch(alFallar); return false">Reintentar</a>';
@@ -1121,32 +1409,29 @@ async function cargarPuntos() {
   }
   if (n !== pedidoMapa) return;
   puntos = d.leads;
-  capaGrande.clearLayers();
+  vista.limpiar();
   marcadores = new Map();
   elegido = null;
-  for (const z of d.zonas) dibujarZona(capaGrande, z);
-  $('#mZona').innerHTML = leyendaZona(d.zonas[0]);
-  for (const l of puntos) {
-    const m = marcador(l).addTo(capaGrande);
-    m.idLead = l.id;
-    marcadores.set(l.id, m);
-  }
-  const limites = L.latLngBounds([]);
+  for (const z of d.zonas) vista.zona(z);
+  // The legend explains what the map draws: no map, no legend.
+  $('#mZona').innerHTML = vista.google ? leyendaZona(d.zonas[0]) : '';
+  for (const l of puntos) marcadores.set(l.id, vista.punto(l));
+  let cajas = [];
   for (const z of d.zonas) {
-    if (z.caja) limites.extend(rectangulo(z.caja));
-    for (const c of z.pendientes || []) limites.extend(rectangulo(c));
+    if (z.caja) cajas.push(z.caja);
+    cajas.push(...(z.pendientes || []));
   }
-  if (!limites.isValid()) for (const l of puntos) limites.extend([l.lat, l.lon]);
-  if (limites.isValid()) mapaGrande.fitBounds(limites, { padding: [20, 20], maxZoom: 16 });
+  if (!cajas.length) cajas = puntos.map(l => [l.lat, l.lon, l.lat, l.lon]);
+  vista.encuadrar(cajas);
   pintarListaMapa();
 }
 
 function pintarListaMapa() {
-  if (!mapaGrande) return;
-  const vista = mapaGrande.getBounds();
-  const visibles = puntos.filter(l => vista.contains([l.lat, l.lon]));
+  if (!vista) return;
+  const visibles = puntos.filter(l => vista.enVista(l));
   const fuera = puntos.length - visibles.length;
   $('#mCuenta').textContent = !puntos.length ? 'Ningún negocio con esos filtros.'
+    : !vista.google ? `${num(puntos.length)} prospectos` + (puntos.length > TOPE_LISTA ? ` · se ven los ${TOPE_LISTA} mejores` : '')
     : `${num(visibles.length)} prospectos en el mapa` + (fuera ? ` · ${num(fuera)} fuera de la vista` : '')
       + (visibles.length > TOPE_LISTA ? ` · acercá el mapa para ver todos` : '');
   $('#mLista').innerHTML = visibles.slice(0, TOPE_LISTA).map(l => {
@@ -1171,14 +1456,12 @@ function marcarEnLista(id) {
 
 // From the list or from "ver en el mapa": fly to the business and open its card.
 function enfocar(id) {
+  if (!vista.google) return;
   const m = marcadores.get(id);
   if (!m) return avisar('Ese negocio no está en el mapa con estos filtros');
-  const destino = m.getLatLng();
   // On a phone the list is under the map: bring the map back into view.
   if (window.matchMedia('(max-width: 860px)').matches) $('#mapaGrande').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  if (mapaGrande.getCenter().distanceTo(destino) < 1 && mapaGrande.getZoom() >= 17) return m.openPopup();
-  mapaGrande.flyTo(destino, Math.max(mapaGrande.getZoom(), 17), { duration: .6 });
-  mapaGrande.once('moveend', () => m.openPopup());
+  vista.ir(puntos.find(l => l.id === id), m.abrir);
 }
 
 // The card's "ver en el mapa" in Prospectos: opens the Mapa page on that business.
@@ -1578,35 +1861,47 @@ async function cargarMantenimiento() {
 }
 
 // Google's free tier; the server holds the same number and has the last word.
-const GRATIS_POR_MES = 1000;
+// Two blocks of caps with the same shape: Places requests and Google map loads.
+const TOPES = {
+  google: { url: '/api/config/google', id: 'cfg', gratis: 1000, unidades: 'pedidos' },
+  mapa: { url: '/api/config/mapa', id: 'cfgMapa', gratis: 10000, unidades: 'cargas del mapa' },
+};
+const campoTope = (cual, nombre) => document.getElementById(TOPES[cual].id + nombre);
 
-function pintarTopes(t) {
-  $('#cfgDiario').value = t.diario;
-  $('#cfgMensual').value = t.mensual;
-  $('#cfgCobro').checked = t.paga;
-  mostrarCobro();
-  $('#cfgNota').textContent = t.propios ? ''
+function pintarTopes(t, cual = 'google') {
+  campoTope(cual, 'Diario').value = t.diario;
+  campoTope(cual, 'Mensual').value = t.mensual;
+  campoTope(cual, 'Cobro').checked = t.paga;
+  mostrarCobro(cual);
+  campoTope(cual, 'Nota').textContent = t.propios ? ''
     : `Recomendado: ${num(t.recomendado.diario)} por día y ${num(t.recomendado.mensual)} por mes.`;
+  if (t.uso) {
+    campoTope(cual, 'Uso').textContent = `Usadas: ${num(t.uso.hoy.usados)} de ${num(t.uso.hoy.tope)} hoy`
+      + ` · ${num(t.uso.mes.usados)} de ${num(t.uso.mes.tope)} este mes.`;
+    if (cual === 'mapa') pintarUsoMapa(t.uso);
+  }
 }
 
-function mostrarCobro() {
-  $('#cfgCobroFila').style.display = Number($('#cfgMensual').value) > GRATIS_POR_MES ? 'flex' : 'none';
+function mostrarCobro(cual = 'google') {
+  campoTope(cual, 'CobroFila').style.display = Number(campoTope(cual, 'Mensual').value) > TOPES[cual].gratis ? 'flex' : 'none';
 }
 
-async function guardarTopes() {
-  const diario = Number($('#cfgDiario').value), mensual = Number($('#cfgMensual').value);
-  const acepto = $('#cfgCobro').checked;
+async function guardarTopes(cual = 'google') {
+  const { url, gratis, unidades } = TOPES[cual];
+  const diario = Number(campoTope(cual, 'Diario').value), mensual = Number(campoTope(cual, 'Mensual').value);
+  const acepto = campoTope(cual, 'Cobro').checked;
   if (!Number.isInteger(diario) || !Number.isInteger(mensual) || diario < 1 || mensual < 1) {
     avisar('Los topes tienen que ser números enteros mayores que cero.', 'error'); return;
   }
-  if (mensual > GRATIS_POR_MES) {
-    if (!acepto) { avisar('Para pasar de 1.000 por mes, marcá que entendés que Google lo cobra.', 'error'); return; }
-    if (!confirm(`Con un tope de ${num(mensual)} por mes, Google te puede cobrar hasta ${num(mensual - GRATIS_POR_MES)} pedidos este mes. ¿Seguro?`)) return;
+  if (mensual > gratis) {
+    if (!acepto) { avisar(`Para pasar de ${num(gratis)} por mes, marcá que entendés que Google lo cobra.`, 'error'); return; }
+    if (!confirm(`Con un tope de ${num(mensual)} por mes, Google te puede cobrar hasta ${num(mensual - gratis)} ${unidades} este mes. ¿Seguro?`)) return;
   }
   try {
-    pintarTopes(await api('/api/config/google', JSON_POST({ diario, mensual, acepto_cobro: acepto })));
+    pintarTopes(await api(url, JSON_POST({ diario, mensual, acepto_cobro: acepto })), cual);
     avisar('Topes guardados');
-    cerrarConfig();
+    if (cual === 'google') cerrarConfig();
+    else reintentarMapa();
   } catch (e) { alFallar(e); }
 }
 
@@ -1617,6 +1912,7 @@ async function abrirConfig() {
   $('#cfgInicio').hidden = !!localStorage.getItem(CONFIG_VISTA);
   $('#config').hidden = false;
   try { pintarTopes(await api('/api/config/google')); } catch (e) { alFallar(e); }
+  try { pintarTopes(await api('/api/config/mapa'), 'mapa'); } catch (e) { alFallar(e); }
   try { pintarPais(await api('/api/config/pais')); } catch (e) { alFallar(e); }
 }
 
@@ -1650,9 +1946,10 @@ function cerrarConfig() {
 
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#config').hidden) cerrarConfig(); });
 
-async function topesRecomendados() {
+async function topesRecomendados(cual = 'google') {
   try {
-    pintarTopes(await api('/api/config/google', { method: 'DELETE' }));
+    pintarTopes(await api(TOPES[cual].url, { method: 'DELETE' }), cual);
+    if (cual === 'mapa') reintentarMapa();
     avisar('Volvieron los topes recomendados');
   } catch (e) { alFallar(e); }
 }

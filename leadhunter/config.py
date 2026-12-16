@@ -42,6 +42,14 @@ class Config(BaseSettings):
     # Atmosphere field set (phone and website alone are already Enterprise);
     # that SKU's free tier is 1,000 requests per month; 900 leaves a margin.
     google_cuota_mensual: int = 900
+    # Key the browser gets for the Maps JavaScript API. Optional: empty = the
+    # Places key above, with a warning in the panel. Restrict it in Google
+    # Cloud to HTTP referrers and to the Maps JavaScript API.
+    google_maps_js_key: str = ""
+    # Caps for Google map loads (Dynamic Maps SKU: 10,000 free a month; every
+    # `new google.maps.Map` is one load). 9,000 leaves the same 10% margin.
+    google_mapa_cuota_diaria: int = 300
+    google_mapa_cuota_mensual: int = 9000
 
     # --- Panel web ---
     # 127.0.0.1 a propósito: escuchando ahí, sólo llega quien ya está adentro de

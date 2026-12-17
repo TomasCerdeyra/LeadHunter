@@ -1,26 +1,28 @@
-"""Proveedor Google Places API (New).
+"""Google Places API (New) provider.
 
-Dos cosas que definen el diseño de este archivo:
+Things that shape the design of this file:
 
-1. **El field mask decide el precio.** Se paga el SKU del campo más caro que
-   se pida. `websiteUri` e `internationalPhoneNumber` ya caen en Enterprise,
-   así que no hay forma de esquivarlo; y como subir a Enterprise + Atmosphere
-   tiene el mismo free tier (1.000 requests/mes gratis), se pide toda la ficha
-   que sirve para conocer el negocio (calificación, reseñas, horarios, precios,
-   si atiende sin local, servicios...) y se guarda aunque hoy no se use. El
-   tope mensual de 900 (`google_cuota_mensual`) no cambia.
+1. **The field mask sets the price.** You pay the SKU of the most expensive
+   field requested. `websiteUri` and `internationalPhoneNumber` already fall
+   into Enterprise, so there is no way around it; and since moving up to
+   Enterprise + Atmosphere has the same free tier (1,000 requests/month free),
+   the whole listing that helps to know the business is requested (rating,
+   reviews, hours, prices, whether it serves without a storefront, services...)
+   and stored even if it is not used today. The monthly cap of 900
+   (`google_cuota_mensual`) doesn't change.
 
-2. **Una búsqueda devuelve 60 resultados y se acabó.** No importa que haya 3.000
-   gimnasios en la ciudad. Por eso se grilla la zona y se subdividen las celdas
-   que vuelven llenas: una celda saturada significa que quedaron negocios afuera.
+2. **A search returns 60 results and that's it.** It doesn't matter that there
+   are 3,000 gyms in the city. That is why the zone is gridded and the cells
+   that come back full are subdivided: a saturated cell means businesses were
+   left out.
 
-3. **Barrer la ciudad es recorrer el catálogo.** Google no tiene un "dame todo
-   lo que hay en esta caja": cada búsqueda es por texto y tipo. Sin rubro,
-   `buscar` pregunta rubro por rubro del catálogo de `rubros.py` y cada
-   resultado sale etiquetado con el rubro de la consulta que lo encontró.
+3. **Sweeping the city means walking the catalog.** Google has no "give me
+   everything in this box": every search is by text and type. Without a rubro,
+   `buscar` asks rubro by rubro through the catalog in `rubros.py` and every
+   result comes out tagged with the rubro of the query that found it.
 
-Cada request se cuenta contra una cuota diaria y una mensual en la base. Es el
-cortafuegos contra la factura sorpresa.
+Every request is counted against a daily and a monthly quota in the database.
+It is the firewall against a surprise bill.
 """
 
 import asyncio
@@ -413,8 +415,8 @@ def vitalidad_de_google(
     return vitalidad
 
 
-TOPE_POR_BUSQUEDA = 60  # 3 páginas de 20; techo duro de la API
-PROFUNDIDAD_MAX = 3  # hasta dónde subdividir una celda saturada
+TOPE_POR_BUSQUEDA = 60  # 3 pages of 20; hard API ceiling
+PROFUNDIDAD_MAX = 3  # how far to subdivide a saturated cell
 
 # Nearby Search has no pages, so its mask has no nextPageToken.
 CAMPOS_CERCANOS = ",".join(f"places.{c}" for c in _CAMPOS_PLACE)
@@ -456,8 +458,8 @@ def _del_centro_hacia_afuera(celdas: list[Zona], zona: Zona) -> list[Zona]:
     return sorted(celdas, key=lambda c: math.hypot(c.centro[0] - lat0, c.centro[1] - lon0))
 
 
-# Se reexporta porque históricamente vivía acá: quien atrapa la excepción de una
-# búsqueda de Google la busca en este módulo.
+# Re-exported because it historically lived here: whoever catches a Google
+# search exception looks for it in this module.
 __all__ = ["ProveedorGooglePlaces", "CuotaAgotada", "CAMPOS", "ENDPOINT", "FICHA"]
 
 
@@ -485,8 +487,8 @@ class ProveedorGooglePlaces(Proveedor):
                 "Falta GOOGLE_MAPS_API_KEY en el .env. "
                 "Se crea en console.cloud.google.com con billing habilitado."
             )
-        # Cuota de *prospección*, separada de la de validación a propósito: ver
-        # `leadhunter/cuota.py`. `limite_requests` es el tope de esta corrida.
+        # *Prospecting* quota, kept apart from the validation one on purpose: see
+        # `leadhunter/cuota.py`. `limite_requests` is this run's cap.
         diario, mensual = topes_google()
         self._cuota = ControlDeCuota(
             self.nombre,
@@ -511,7 +513,7 @@ class ProveedorGooglePlaces(Proveedor):
     async def cerrar(self) -> None:
         await self._cliente.aclose()
 
-    # ---------------------------------------------------------------- cuota
+    # ---------------------------------------------------------------- quota
 
     def _verificar_cuota(self) -> int:
         return self._cuota.verificar()
@@ -519,7 +521,7 @@ class ProveedorGooglePlaces(Proveedor):
     def _contar_request(self) -> None:
         self._cuota.contar()
 
-    # -------------------------------------------------------------- búsqueda
+    # ---------------------------------------------------------------- search
 
     @property
     def requests_hechas(self) -> int:
@@ -543,14 +545,14 @@ class ProveedorGooglePlaces(Proveedor):
         return sorted(pendientes, key=lambda r: r.clave not in en_curso)
 
     async def buscar(self, rubro: Rubro | None, zona: Zona) -> list[NegocioCrudo]:
-        """Con rubro, busca ese. Sin rubro, barre la zona recorriendo el catálogo.
+        """With a rubro, searches that one. Without one, sweeps the zone walking the catalog.
 
-        Un negocio que aparece en dos rubros queda con el primero que lo trajo.
-        Cada rubro a medias arranca en la celda que dice `progreso["en_curso"]`
-        y los terminados no se consultan. Si la cuota (o el tope de la corrida)
-        corta en el medio, se devuelve lo juntado hasta ahí: `rubros_terminados`
-        dice qué rubros se completaron y `avance_pendiente` qué par (rubro,
-        celda) quedó sin terminar.
+        A business that shows up in two rubros keeps the first one that brought
+        it. Each half-done rubro starts at the cell given by
+        `progreso["en_curso"]` and finished ones are not queried. If the quota
+        (or the run's cap) cuts in the middle, whatever was gathered so far is
+        returned: `rubros_terminados` says which rubros were completed and
+        `avance_pendiente` which (rubro, cell) pair was left unfinished.
 
         With `modo == "zona"` and no rubro it sweeps the whole zone instead:
         see `_barrer_por_zona`.
@@ -748,7 +750,7 @@ class ProveedorGooglePlaces(Proveedor):
             negocio.rubro = rubro.clave
             acumulador.setdefault(negocio.place_id, negocio)
 
-        # Celda llena = quedaron negocios sin devolver. Se mira más de cerca.
+        # A full cell = businesses were left unreturned. Look more closely.
         if len(resultados) >= TOPE_POR_BUSQUEDA and profundidad < PROFUNDIDAD_MAX:
             log.debug(
                 "Celda %s saturada (%d resultados), subdividiendo (nivel %d)",
@@ -760,7 +762,7 @@ class ProveedorGooglePlaces(Proveedor):
                 await self._buscar_en_celda(rubro, sub, acumulador, profundidad + 1)
 
     async def _paginar(self, rubro: Rubro, celda: Zona) -> list[NegocioCrudo]:
-        """Hasta 3 páginas de 20. Cada página es un request facturado aparte."""
+        """Up to 3 pages of 20. Each page is a separately billed request."""
         negocios: list[NegocioCrudo] = []
         token: str | None = None
         filtros = self.parametros.cuerpo() if self.parametros else {}
@@ -817,7 +819,7 @@ class ProveedorGooglePlaces(Proveedor):
         nombre = place.get("displayName", {}).get("text")
         if not nombre:
             return None
-        # Un local cerrado definitivamente no es un lead.
+        # A permanently closed place is not a lead.
         if place.get("businessStatus") == "CLOSED_PERMANENTLY":
             return None
 
@@ -830,8 +832,8 @@ class ProveedorGooglePlaces(Proveedor):
             if tipo == "web":
                 sitio_web = limpia
             elif tipo:
-                # El campo "sitio web" de Google apuntando a un Instagram.
-                # Ese es el lead que estamos buscando.
+                # Google's "website" field pointing to an Instagram.
+                # That is the lead we are looking for.
                 redes[tipo] = limpia
 
         resenas = _resenas(place)

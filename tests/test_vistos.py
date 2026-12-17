@@ -1,9 +1,9 @@
-"""Tests de la separación entre leads reales y negocios ya descartados.
+"""Tests of the split between real leads and businesses already discarded.
 
-La tabla `leads` tiene que quedar con leads de verdad y nada más. Pero borrar los
-descartados sería peor que guardarlos: sin su `place_id`, cada corrida los
-redescubre, les pega otra vez al sitio para auditarlos y los vuelve a descartar.
-Para siempre.
+The `leads` table has to hold real leads and nothing else. But deleting the
+discarded ones would be worse than keeping them: without their `place_id`,
+every run rediscovers them, hits their site again to audit them and discards
+them again. Forever.
 """
 
 import pytest
@@ -46,7 +46,7 @@ def _lead(place_id: str = "abc123", **kw) -> Lead:
     return Lead(**{**base, **kw})
 
 
-# --- Archivado ------------------------------------------------------------
+# --- Archiving ------------------------------------------------------------
 
 
 def test_archivar_saca_el_lead_y_deja_registro(s):
@@ -65,7 +65,7 @@ def test_archivar_saca_el_lead_y_deja_registro(s):
 
 
 def test_un_archivado_no_se_vuelve_a_procesar(s):
-    """El motivo entero por el que se guardan en vez de borrarlos."""
+    """The whole reason they are kept instead of deleted."""
     lead = _lead()
     s.add(lead)
     s.commit()
@@ -108,11 +108,11 @@ def test_el_mismo_place_id_de_otra_fuente_es_otro_registro(s):
     assert s.query(Visto).count() == 2
 
 
-# --- Lo que NO se puede perder al archivar --------------------------------
+# --- What must NOT be lost when archiving ---------------------------------
 
 
 def test_el_contacto_sobrevive_al_archivado(s):
-    """Otros leads pueden compartir el mismo número: el contacto no se borra."""
+    """Other leads may share the same number: the contact is not deleted."""
     lead = _lead()
     lead.contacto = db.obtener_o_crear_contacto(s, "+5492214774870", False, "overture")
     s.add(lead)
@@ -127,7 +127,7 @@ def test_el_contacto_sobrevive_al_archivado(s):
 
 
 def test_se_conserva_rubro_y_ciudad_para_medir_rendimiento(s):
-    """Sin esto no se podría calcular la tasa de leads sobre encontrados."""
+    """Without this the lead rate over businesses found could not be computed."""
     lead = _lead()
     s.add(lead)
     s.commit()
@@ -148,13 +148,13 @@ def test_todos_los_motivos_se_guardan_bien(s, motivo: MotivoDescarte):
     assert s.scalar(select(Visto)).motivo is motivo
 
 
-# --- El rendimiento tiene que contar los descartados en el denominador ----
+# --- Performance must count the discarded ones in the denominator ---------
 
 
 def test_la_tasa_cuenta_los_descartados_como_encontrados(s):
-    """Al mover los descartados a `vistos`, la tasa daba 100% siempre.
+    """Moving the discarded ones to `vistos` made the rate always 100%.
 
-    El denominador eran los leads que habían sobrevivido, o sea el numerador.
+    The denominator was the leads that had survived, that is, the numerator.
     """
     from leadhunter.models import EstadoLead
     from leadhunter.rendimiento import tablero
@@ -177,7 +177,7 @@ def test_la_tasa_cuenta_los_descartados_como_encontrados(s):
 
 
 def test_un_nicho_donde_se_descarto_todo_igual_aparece(s):
-    """Es justo el que hay que ver para dejar de buscar ahí."""
+    """It is exactly the one to see in order to stop searching there."""
     from leadhunter.rendimiento import tablero
 
     for i in range(5):

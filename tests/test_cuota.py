@@ -1,8 +1,8 @@
-"""Cortafuegos de cuota: tope diario y tope mensual de Google.
+"""Quota firewall: Google's daily and monthly caps.
 
-El mensual sale de los términos de Google: los campos que necesitamos caen en el
-SKU Enterprise, con 1.000 requests gratis por mes. Se corta antes (900 por
-defecto) para tener margen.
+The monthly one comes from Google's terms: the fields we need fall in the
+Enterprise SKU, with 1,000 free requests a month. It cuts off earlier (900 by
+default) to leave a margin.
 """
 
 from datetime import date
@@ -48,12 +48,12 @@ def _dia_de_este_mes_que_no_es_hoy(hoy: date) -> str:
     return hoy.replace(day=dia).isoformat()
 
 
-# ------------------------------------------------------------ tope mensual
+# ------------------------------------------------------------- monthly cap
 
 
 def test_con_el_mes_en_el_tope_verificar_corta(base):
     hoy = date.today()
-    # Repartido en días distintos: ningún día solo llega al tope diario.
+    # Spread over different days: no single day reaches the daily cap.
     _cargar_uso(hoy.isoformat(), 5)
     _cargar_uso(_dia_de_este_mes_que_no_es_hoy(hoy), 5)
     cuota = ControlDeCuota("google", cuota_diaria=200, cuota_mensual=10)
@@ -96,7 +96,7 @@ async def test_con_el_mes_agotado_no_sale_ningun_request(base):
 
 @respx.mock
 async def test_un_barrido_cortado_por_el_mes_conserva_lo_que_junto(base):
-    """El tope llega en el medio: lo que ya se encontró no se pierde."""
+    """The cap hits halfway: what was already found is not lost."""
     _cargar_uso(date.today().isoformat(), 9)
     ruta = respx.post(ENDPOINT).mock(
         return_value=httpx.Response(
@@ -117,7 +117,7 @@ async def test_un_barrido_cortado_por_el_mes_conserva_lo_que_junto(base):
     assert [n.place_id for n in negocios] == ["g1"]
 
 
-# ------------------------------------------------- tope diario (como antes)
+# ---------------------------------------------------- daily cap (as before)
 
 
 def test_el_tope_diario_sigue_cortando(base):

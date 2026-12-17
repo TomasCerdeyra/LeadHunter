@@ -1,4 +1,4 @@
-"""Tests de la validación de direcciones de email (dato del prospecto)."""
+"""Tests of email address validation (prospect data)."""
 
 import pytest
 
@@ -8,7 +8,7 @@ from leadhunter.emails import (
     normalizar_email,
 )
 
-# --- Direcciones ----------------------------------------------------------
+# --- Addresses ------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -52,7 +52,7 @@ def test_se_descartan_los_buzones_que_no_lee_nadie(inutil: str):
     ["gimnasio.olimpo.lp@gmail.com", "contacto@olimpo.com.ar", "estetica.lucia.sp@hotmail.com"],
 )
 def test_los_emails_reales_pasan(util: str):
-    """Los datos reales de Overture son Gmail y Hotmail del dueño, no info@."""
+    """Real Overture data is the owner's Gmail and Hotmail, not info@."""
     assert es_email_util(util)
 
 

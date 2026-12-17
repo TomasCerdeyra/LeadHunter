@@ -1,21 +1,21 @@
-"""El exportador de datasets: lo que puede salir de la base y lo que no.
+"""The dataset exporter: what may leave the base and what may not.
 
-El test más importante de este archivo es el primero, y no mide una funcionalidad
-sino una restricción legal. La base mezcla tres fuentes con tres licencias
-incompatibles entre sí:
+The most important test in this file is the first one, and it does not measure
+a feature but a legal restriction. The base mixes three sources with three
+mutually incompatible licenses:
 
-- Overture es permisiva (CDLA-Permissive 2.0 / Apache 2.0 / CC0) y se puede
-  vender con atribución. Es el producto.
-- Overpass es OpenStreetMap bajo ODbL, que es share-alike: una base
-  re-empaquetada que contenga filas suyas es una "Derivative Database" y obliga
-  a publicar la base combinada entera. O sea, a regalar el producto.
-- Google prohíbe explícitamente en sus ToS usar su contenido para "a listings or
+- Overture is permissive (CDLA-Permissive 2.0 / Apache 2.0 / CC0) and can be
+  sold with attribution. It is the product.
+- Overpass is OpenStreetMap under ODbL, which is share-alike: a repackaged base
+  that contains its rows is a "Derivative Database" and forces publishing the
+  whole combined base. In other words, giving the product away.
+- Google's ToS explicitly forbid using its content for "a listings or
   directory service".
 
-Un bug acá no rompe una pantalla: manda un archivo a un cliente que no se puede
-volver a buscar. Por eso se testea el filtro de fuente desde los dos caminos —la
-consulta y la serialización— y se testea que las columnas se elijan a mano, para
-que agregar una columna nueva al modelo no la filtre sola al producto.
+A bug here does not break a screen: it sends a client a file that cannot be
+recalled. That is why the source filter is tested from both paths —the query
+and the serialization— and why the columns are tested to be picked by hand, so
+that adding a new column to the model does not leak it into the product.
 """
 
 import csv
@@ -58,7 +58,7 @@ def sesion_local(monkeypatch):
 
 
 def _lead(**kw) -> Lead:
-    """Un lead de Overture con valores sensatos; se pisa lo que interese."""
+    """An Overture lead with sensible values; override whatever matters."""
     base = dict(
         fuente=Fuente.OVERTURE,
         place_id="pid",
@@ -83,12 +83,12 @@ def _sembrar(*leads) -> None:
 
 
 # --------------------------------------------------------------------------
-# La regla de licencia
+# The license rule
 # --------------------------------------------------------------------------
 
 
 def test_un_lead_de_overpass_no_aparece_en_el_export(sesion_local):
-    """ODbL es share-alike: una sola fila de OSM contamina la base entera."""
+    """ODbL is share-alike: a single OSM row contaminates the whole base."""
     _sembrar(
         _lead(place_id="ov", nombre="El de Overture"),
         _lead(place_id="op", nombre="El de Overpass", fuente=Fuente.OVERPASS),
@@ -100,7 +100,7 @@ def test_un_lead_de_overpass_no_aparece_en_el_export(sesion_local):
 
 
 def test_un_lead_de_google_no_aparece_en_el_export(sesion_local):
-    """Los ToS de Google prohíben armar un directorio con su contenido."""
+    """Google's ToS forbid building a directory with its content."""
     _sembrar(
         _lead(place_id="ov", nombre="El de Overture"),
         _lead(place_id="g", nombre="El de Google", fuente=Fuente.GOOGLE),
@@ -112,11 +112,11 @@ def test_un_lead_de_google_no_aparece_en_el_export(sesion_local):
 
 
 def test_la_serializacion_tambien_filtra_aunque_le_pasen_el_lead_a_mano(sesion_local):
-    """La segunda cerradura.
+    """The second lock.
 
-    El filtro de la consulta se puede perder copiando y editando un SELECT. Éste
-    protege a cualquier camino nuevo —un endpoint del panel, un script de una
-    vez— que quiera serializar leads sin pasar por `obtener_filas`.
+    The query filter can get lost by copying and editing a SELECT. This one
+    protects any new path —a panel endpoint, a one-off script— that wants to
+    serialize leads without going through `obtener_filas`.
     """
     filas = filas_exportables(
         [
@@ -131,16 +131,16 @@ def test_la_serializacion_tambien_filtra_aunque_le_pasen_el_lead_a_mano(sesion_l
 
 
 def test_la_unica_fuente_exportable_es_overture():
-    """Fija la constante. Agregar una fuente acá es una decisión legal, no técnica."""
+    """Pins the constant: adding a source here is a legal call, not a technical one."""
     assert FUENTES_EXPORTABLES == frozenset({Fuente.OVERTURE})
 
 
 # --------------------------------------------------------------------------
-# Las columnas
+# The columns
 # --------------------------------------------------------------------------
 
-# Todo lo que no puede salir, aunque el lead lo tenga cargado. `vitalidad`
-# mezcla valores de Google (ToS); el resto es estado interno del pipeline.
+# Everything that must not leave, even if the lead has it loaded. `vitalidad`
+# mixes in Google values (ToS); the rest is the pipeline's internal state.
 COLUMNAS_PROHIBIDAS = (
     "vitalidad",
     "contacto_id",
@@ -152,7 +152,7 @@ COLUMNAS_PROHIBIDAS = (
 
 @pytest.fixture
 def lead_con_todo_cargado(sesion_local):
-    """Un lead con TODOS los campos sensibles llenos. Nada de esto puede salir."""
+    """A lead with ALL the sensitive fields filled. None of this may leave."""
     with db.sesion() as s:
         contacto = Contacto(telefono_e164="+5493329412345", es_movil=True, origen="overture")
         s.add(contacto)
@@ -179,10 +179,10 @@ def test_las_columnas_internas_y_de_google_no_salen(lead_con_todo_cargado):
 
 
 def test_el_csv_escribe_exactamente_las_columnas_declaradas(lead_con_todo_cargado, tmp_path):
-    """Que la cabecera del CSV sea `COLUMNAS` y nada más.
+    """The CSV header is `COLUMNAS` and nothing else.
 
-    Sin esto, agregar una columna al modelo y usar un volcado automático la
-    publicaría sin que nadie lo decida.
+    Without this, adding a column to the model and using an automatic dump would
+    publish it without anyone deciding to.
     """
     exportar(tmp_path / "leads.csv", formato="csv")
 
@@ -195,7 +195,7 @@ def test_el_csv_escribe_exactamente_las_columnas_declaradas(lead_con_todo_cargad
 
 
 def test_el_telefono_sale_normalizado_cuando_lo_hay(lead_con_todo_cargado):
-    """El E.164 es trabajo nuestro y es el formato que se puede marcar sin tocarlo."""
+    """E.164 is our own work and it is the format that can be dialed as is."""
     assert obtener_filas()[0]["telefono"] == "+5493329412345"
 
 
@@ -206,7 +206,7 @@ def test_sin_contacto_normalizado_sale_el_crudo_del_proveedor(sesion_local):
 
 
 # --------------------------------------------------------------------------
-# Filtros
+# Filters
 # --------------------------------------------------------------------------
 
 
@@ -237,7 +237,7 @@ def test_el_filtro_por_rubro_recorta(catalogo):
 
 
 def test_el_filtro_por_ciudad_acepta_el_principio_del_nombre(catalogo):
-    """Las ciudades se guardan como "Baradero, Buenos Aires" y nadie las escribe enteras."""
+    """Cities are stored as "Baradero, Buenos Aires" and nobody types them whole."""
     nombres = sorted(f["nombre"] for f in obtener_filas(ciudad="Baradero"))
 
     assert nombres == ["Almacén", "Carnicería"]
@@ -262,12 +262,12 @@ def test_los_filtros_se_combinan(catalogo):
 
 
 # --------------------------------------------------------------------------
-# Atribución
+# Attribution
 # --------------------------------------------------------------------------
 
 
 def test_el_csv_deja_la_atribucion_de_overture_al_lado(catalogo, tmp_path):
-    """CDLA-Permissive 2.0 y Apache 2.0 piden conservar el aviso y trasladarlo."""
+    """CDLA-Permissive 2.0 and Apache 2.0 ask to keep the notice and pass it on."""
     resultado = exportar(tmp_path / "leads.csv", formato="csv")
 
     texto = resultado.archivo_atribucion.read_text(encoding="utf-8")
@@ -279,7 +279,7 @@ def test_el_csv_deja_la_atribucion_de_overture_al_lado(catalogo, tmp_path):
 
 
 def test_el_json_lleva_la_atribucion_adentro(catalogo, tmp_path):
-    """En JSON va en la cabecera para que no pueda separarse del archivo."""
+    """In JSON it goes in the header so it cannot be separated from the file."""
     exportar(tmp_path / "leads.json", formato="json")
 
     cuerpo = json.loads((tmp_path / "leads.json").read_text(encoding="utf-8"))
@@ -296,12 +296,12 @@ def test_la_atribucion_avisa_que_no_hay_datos_de_osm_ni_de_google(catalogo, tmp_
 
 
 # --------------------------------------------------------------------------
-# Aviso legal
+# Legal notice
 # --------------------------------------------------------------------------
 
 
 def test_el_aviso_legal_se_muestra_una_sola_vez(sesion_local):
-    """Repetirlo en cada corrida termina en que nadie lo lee."""
+    """Repeating it on every run ends with nobody reading it."""
     assert aviso_legal_pendiente() is True
 
     marcar_aviso_legal_visto()
@@ -310,16 +310,16 @@ def test_el_aviso_legal_se_muestra_una_sola_vez(sesion_local):
 
 
 # --------------------------------------------------------------------------
-# Informe de brecha digital
+# Digital gap report
 # --------------------------------------------------------------------------
 
 
 @pytest.fixture
 def ciudad_relevada(sesion_local):
-    """Cuatro almacenes y dos gimnasios, con diagnósticos conocidos.
+    """Four grocery stores and two gyms, with known diagnoses.
 
-    Almacenes auditados: 4 (2 SIN_WEB, 1 SOLO_REDES, 1 WEB_OK) -> 75 % sin web
-    propia. Gimnasios: 1 WEB_VIEJA y 1 sin auditar -> 0 % sobre 1 auditado.
+    Audited grocery stores: 4 (2 SIN_WEB, 1 SOLO_REDES, 1 WEB_OK) -> 75 % without
+    their own website. Gyms: 1 WEB_VIEJA and 1 not audited -> 0 % over 1 audited.
     """
     _sembrar(
         _lead(place_id="a1", rubro="almacen", diagnostico=Diagnostico.SIN_WEB),
@@ -351,7 +351,7 @@ def test_el_informe_agrega_los_porcentajes_por_rubro(ciudad_relevada):
 
 
 def test_los_sin_auditar_no_entran_en_el_denominador(ciudad_relevada):
-    """ "No sabemos" no es "tiene web": diluirlo hace indefendible el número."""
+    """ "Unknown" is not "has a website": diluting it makes the number indefensible."""
     gimnasio = next(f for f in informe_ciudad("Baradero", minimo=1).filas if f.rubro == "gimnasio")
 
     assert gimnasio.negocios == 2
@@ -360,10 +360,10 @@ def test_los_sin_auditar_no_entran_en_el_denominador(ciudad_relevada):
 
 
 def test_el_total_del_informe_suma_todos_los_rubros(ciudad_relevada):
-    """El total se calcula sobre todos los rubros, no sólo sobre los que se muestran."""
+    """The total is computed over every rubro, not only the ones shown."""
     inf = informe_ciudad("Baradero", minimo=3)
 
-    assert [f.rubro for f in inf.filas] == ["almacen"]  # gimnasio no llega al mínimo
+    assert [f.rubro for f in inf.filas] == ["almacen"]  # gimnasio does not reach the minimum
     assert inf.total.negocios == 6
     assert inf.total.auditados == 5
     assert inf.total.sin_web_propia == 3
@@ -380,12 +380,12 @@ def test_sin_nada_auditado_el_porcentaje_es_none_y_no_cero(sesion_local):
 
 
 def test_el_informe_cuenta_todas_las_fuentes_y_nombra_a_osm(sesion_local):
-    """Un agregado es un "Produced Work" y no una "Derivative Database".
+    """An aggregate is a "Produced Work", not a "Derivative Database".
 
-    La ODbL no dispara share-alike sobre un conteo, pero sí exige el aviso de
-    fuente. Por eso el informe puede contar filas de Overpass —filtrarlas
-    respondería otra pregunta que la que el informe promete— siempre que las
-    nombre.
+    ODbL does not trigger share-alike on a count, but it does require the source
+    notice. That is why the report may count Overpass rows —filtering them out
+    would answer a different question than the one the report promises— as long
+    as it names them.
     """
     _sembrar(
         _lead(place_id="a", diagnostico=Diagnostico.SIN_WEB),

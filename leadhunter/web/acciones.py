@@ -1,27 +1,28 @@
-"""Los comandos que se corren a mano, desde el panel.
+"""The commands run by hand, from the panel.
 
-**Qué entra acá y qué no.** Sólo los comandos de una vez: los que se corren
-cuando hace falta, terminan y no vuelven. La auditoría (`auditar`, `ciclo`) NO
-tiene botón: el bucle continuo ya la hace sola. Buscar negocios con Google tiene
-su propia sección, «Barrido» (ver `web/barrido.py`), que reusa `Corridas`.
+**What goes here and what does not.** Only one-off commands: the ones run when
+needed, that finish and do not come back. The audit (`auditar`, `ciclo`) has NO
+button: the continuous loop already does it on its own. Finding businesses with
+Google has its own section, «Barrido» (see `web/barrido.py`), which reuses
+`Corridas`.
 
-**Por qué en segundo plano.** Los `rediagnosticar` tardan minutos:
-sostener el request esos minutos deja al navegador con la rueda girando, se come
-un worker y se corta solo con cualquier proxy en el medio. La acción se larga en
-un hilo aparte y la página pregunta cómo viene.
+**Why in the background.** The `rediagnosticar` commands take minutes: holding
+the request open that long leaves the browser spinning, ties up a worker and
+gets cut off by any proxy in between. The action runs in a separate thread and
+the page polls how it is going.
 
-**Por qué UNA por vez.** Dos `rediagnosticar` simultáneos escriben el mismo
-diagnóstico del mismo lead desde dos transacciones; dos `comparar` gastan
-requests de Google al doble sin que nadie lo haya pedido. El candado es de verdad
-(compare-and-swap bajo lock), no un botón deshabilitado en la pantalla: la
-pantalla se puede tener abierta en dos pestañas.
+**Why ONE at a time.** Two simultaneous `rediagnosticar` runs write the same
+diagnosis of the same lead from two transactions; two `comparar` runs spend
+twice the Google requests without anyone asking for it. The lock is real
+(compare-and-swap under a lock), not a disabled button on the screen: the
+screen can be open in two tabs.
 
-**Por qué no se reusa `ACTIVIDAD`.** El registro de actividad del bucle
-(`leadhunter/actividad.py`) tiene exactamente la forma que hace falta y se reusa
-**la clase**. Lo que no se puede compartir es la instancia: una acción manual no
-para el bucle, así que los dos estarían escribiendo "qué estoy haciendo" en el
-mismo lugar y cada uno taparía al otro. En Inicio se vería "Purgando la base"
-cuando lo que el agente está haciendo es auditar.
+**Why `ACTIVIDAD` is not reused.** The loop's activity record
+(`leadhunter/actividad.py`) has exactly the shape needed, and **the class** is
+reused. What cannot be shared is the instance: a manual action does not stop
+the loop, so both would be writing "what I am doing" in the same place and
+each would overwrite the other. Inicio would show "Purging the database" while
+the agent is actually auditing.
 """
 
 import asyncio
@@ -40,18 +41,18 @@ log = get_logger(__name__)
 
 
 # --------------------------------------------------------------------------
-# Lo que una acción recibe y lo que devuelve
+# What an action receives and what it returns
 # --------------------------------------------------------------------------
 
 
 @dataclass
 class Resultado:
-    """Lo que se ve cuando la acción termina.
+    """What is shown when the action finishes.
 
-    Con `titulo` sólo alcanzaría para decir "listo", que es justamente lo que no
-    sirve: la pregunta que uno se hace después de correr algo es *qué pasó*. Por
-    eso el resumen viaja entero, y las acciones que devuelven una lista
-    (`censo`, `salud`) traen su tabla.
+    `titulo` alone would only be enough to say "done", which is exactly what is
+    useless: the question you ask after running something is *what happened*.
+    That is why the whole summary travels, and the actions that return a list
+    (`censo`, `salud`) bring their table.
     """
 
     titulo: str
@@ -72,7 +73,7 @@ class Resultado:
 
 @dataclass
 class Contexto:
-    """Lo que la acción necesita saber: con qué parámetros y si es simulacro."""
+    """What the action needs to know: its parameters and whether it is a dry run."""
 
     parametros: dict
     simulacro: bool
@@ -90,26 +91,26 @@ class Contexto:
 
 @dataclass(frozen=True)
 class Campo:
-    """Un parámetro que la acción pide antes de correr."""
+    """A parameter the action asks for before running."""
 
     clave: str
     etiqueta: str
     tipo: str = "texto"  # texto | numero
     por_defecto: str = ""
     ayuda: str = ""
-    # De dónde saca el desplegable la pantalla. Lo resuelve `app.py`, que es
-    # quien tiene a mano los objetivos y el catálogo de rubros.
+    # Where the screen gets the dropdown from. `app.py` resolves it, since it is
+    # the one with the objetivos and the rubro catalog at hand.
     fuente: str = ""
 
 
 @dataclass(frozen=True)
 class Accion:
-    """Un comando con nombre de persona y con las consecuencias escritas.
+    """A command with a human name and its consequences spelled out.
 
-    `nombre` y `que_hace` no son adorno: el pedido era que se sepa qué se puede
-    hacer con sólo mirar la pantalla, y "rediagnosticar-web-vieja" no le dice
-    nada a nadie. `escribe` es lo que separa mirar de tocar, que es la única
-    distinción que importa antes de apretar.
+    `nombre` and `que_hace` are not decoration: the request was to know what can
+    be done just by looking at the screen, and "rediagnosticar-web-vieja" means
+    nothing to anyone. `escribe` is what separates looking from touching, the
+    only distinction that matters before pressing the button.
     """
 
     clave: str
@@ -121,28 +122,28 @@ class Accion:
     simulacro: bool = False
     necesita_base: bool = True
     campos: tuple[Campo, ...] = ()
-    # Por qué no se puede correr ahora (p. ej. falta la API key). Devuelve None
-    # si está todo. Se evalúa contra la config, sin
-    # tocar la base: es lo que permite que el botón salga deshabilitado CON el
-    # motivo en vez de fallar al tocarlo.
+    # Why it cannot run right now (e.g. the API key is missing). Returns None if
+    # everything is in place. It is checked against the config, without
+    # touching the database: that is what lets the button show up disabled WITH
+    # the reason instead of failing when pressed.
     requisito: Callable[[], str | None] | None = None
-    # Lo que gasta, con el número. Recibe la sesión abierta cuando hay base.
+    # What it spends, with the number. Gets the open session when there is a database.
     costo: Callable[[Session | None], str] | None = None
-    # Cuánto tarda, en criollo. Es lo que decide si uno la larga ahora o después.
+    # How long it takes, in plain words. It decides whether you run it now or later.
     tarda: str = mensaje("acciones.tarda.segundos")
 
 
 # --------------------------------------------------------------------------
-# La corrida en curso
+# The run in progress
 # --------------------------------------------------------------------------
 
 
 class Corridas:
-    """El candado de una-por-vez y el estado de la que está corriendo.
+    """The one-at-a-time lock and the state of the run in progress.
 
-    `_actividad` es la misma clase que usa el bucle: qué se está haciendo, desde
-    cuándo, y qué fue lo último. Lo que se agrega alrededor es lo que el bucle no
-    necesita — si fue simulacro, el resultado completo y el error.
+    `_actividad` is the same class the loop uses: what is being done, since
+    when, and what the last thing was. What is added around it is what the loop
+    does not need: whether it was a dry run, the full result and the error.
     """
 
     def __init__(self) -> None:
@@ -159,11 +160,11 @@ class Corridas:
         return self._actividad.ocupado
 
     def largar(self, accion: Accion, ctx: Contexto) -> bool:
-        """Arranca la acción en un hilo. False si ya hay otra corriendo.
+        """Starts the action in a thread. False if another one is already running.
 
-        El chequeo y la marca van bajo el mismo lock a propósito: preguntar
-        primero y marcar después deja la ventana en la que dos pedidos casi
-        simultáneos pasan los dos, que es exactamente el caso que esto evita.
+        The check and the mark go under the same lock on purpose: checking first
+        and marking afterwards leaves a window in which two almost simultaneous
+        requests both get through, which is exactly the case this prevents.
         """
         with self._candado:
             if self._actividad.ocupado:
@@ -188,15 +189,15 @@ class Corridas:
         return True
 
     def _correr(self, accion: Accion, ctx: Contexto) -> None:
-        """El hilo. Con su propio event loop: acá no se le pide nada al del panel.
+        """The thread. With its own event loop: nothing is asked of the panel's.
 
-        `asyncio.run` y no `run_coroutine_threadsafe` contra el loop del
-        servicio: en ese loop viven el bucle y este mismo panel, y una acción que
-        se pasa dos minutos bajando HTML los congelaría a los dos.
+        `asyncio.run`, not `run_coroutine_threadsafe` against the service's loop:
+        the audit loop and this very panel live in that loop, and an action that
+        spends two minutes downloading HTML would freeze them both.
         """
         try:
             resultado = asyncio.run(accion.correr(ctx))
-        except Exception as e:  # noqa: BLE001 - el error es el resultado que hay que mostrar
+        except Exception as e:  # noqa: BLE001 - the error is the result to show
             log.exception("Falló la acción %s", accion.clave)
             self._error = f"{type(e).__name__}: {e}"[:400]
             self._actividad.terminar(self._error)
@@ -209,8 +210,8 @@ class Corridas:
         return self._parametros.get(clave)
 
     def progreso(self, texto: str) -> None:
-        """Lo que la acción cuenta mientras trabaja. Sin esto, un `rediagnosticar`
-        son minutos de una barra que no dice nada."""
+        """What the action reports while it works. Without it, a `rediagnosticar`
+        is minutes of a progress bar that says nothing."""
         if self._actividad.ocupado:
             self._actividad.detalle = texto
 
@@ -233,7 +234,7 @@ CORRIDAS = Corridas()
 
 
 # --------------------------------------------------------------------------
-# Las acciones
+# The actions
 # --------------------------------------------------------------------------
 
 
@@ -330,9 +331,9 @@ async def _censo(ctx: Contexto) -> Resultado:
     if not leads:
         return Resultado(f"No hay nada en la base para {ciudad!r}.")
 
-    # Se corta la tabla: una ciudad grande son miles de filas y el navegador las
-    # dibuja todas. Para salir a caminar se usa una avenida por vez, no la ciudad
-    # entera; el filtro por calle es el que hace esto usable.
+    # The table is capped: a big city is thousands of rows and the browser draws
+    # them all. To go out walking you use one avenue at a time, not the whole
+    # city; the street filter is what makes this usable.
     TOPE = 300
     filas = [
         [l.nombre or "—", l.direccion or "—", l.rubro, str(l.diagnostico or "sin auditar")]
@@ -358,7 +359,7 @@ async def _salud(ctx: Contexto) -> Resultado:
     from ..db import sesion
     from ..models import Lead, Visto
 
-    LIMITE_MB = 500  # plan free de Supabase
+    LIMITE_MB = 500  # Supabase free plan
 
     with sesion() as s:
         n_leads = s.scalar(select(func.count(Lead.id))) or 0
@@ -376,7 +377,7 @@ async def _salud(ctx: Contexto) -> Resultado:
                 s.execute(text("SELECT pg_database_size(current_database())/1048576.0")).scalar()
                 or 0
             )
-        except Exception:  # noqa: BLE001 - motor sin esas funciones (SQLite en los tests)
+        except Exception:  # noqa: BLE001 - engine without those functions (SQLite in tests)
             tablas, total_mb = [], 0.0
 
     procesados = n_leads + n_vistos
@@ -388,8 +389,8 @@ async def _salud(ctx: Contexto) -> Resultado:
 
     conteos = {"leads": n_leads, "vistos": n_vistos}
     pct = total_mb / LIMITE_MB * 100
-    # Se descuenta el piso de ~10MB de Postgres vacío: sin eso, con pocos datos
-    # la proyección sale disparatada.
+    # The ~10MB floor of an empty Postgres is subtracted: without it, the
+    # projection comes out absurd when there is little data.
     por_negocio = max(total_mb - 10, 0.1) / procesados if procesados else 0
     capacidad = int((LIMITE_MB - 10) / por_negocio) if por_negocio else 0
 
@@ -407,7 +408,7 @@ async def _salud(ctx: Contexto) -> Resultado:
 
 
 # --------------------------------------------------------------------------
-# El catálogo
+# The catalog
 # --------------------------------------------------------------------------
 
 
@@ -529,11 +530,11 @@ ACCIONES: dict[str, Accion] = {
 
 
 # --------------------------------------------------------------------------
-# Lo que NO tiene botón, y por qué
+# What has NO button, and why
 # --------------------------------------------------------------------------
 
-# Que la pantalla lo diga es la mitad del asunto: sin esto, el dueño se queda
-# preguntándose si se olvidaron de poner el botón o si hay un motivo.
+# Having the screen say so is half the point: without it, the owner is left
+# wondering whether someone forgot the button or there is a reason.
 
 LO_HACE_EL_BUCLE = [
     {

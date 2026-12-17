@@ -1,11 +1,12 @@
-"""Cortafuegos de cuota para las APIs que cobran.
+"""Quota firewall for the APIs that charge.
 
-Cuenta cada request a Google Places en la tabla `uso_api`, con un tope diario y
-otro mensual. El mensual existe porque teléfono y web caen en el SKU Enterprise,
-que tiene 1.000 requests gratis por mes: pasado eso, cada 1.000 se pagan.
+Counts every Google Places request in the `uso_api` table, with a daily cap and a
+monthly one. The monthly cap exists because phone and website fall under the
+Enterprise SKU, which has 1,000 free requests a month: past that, every 1,000
+are billed.
 
-Las cargas del mapa de Google (Maps JavaScript API) se cuentan aparte, como
-`google_mapa`, con sus propios topes: Google da 10.000 gratis por mes.
+Google map loads (Maps JavaScript API) are counted separately, as `google_mapa`,
+with their own caps: Google gives 10,000 free a month.
 """
 
 import threading
@@ -229,11 +230,11 @@ def _reservar_carga() -> dict:
 
 
 class CuotaAgotada(RuntimeError):
-    """Se llegó a un tope de requests (corrida, día o mes). Corta la corrida, no es un error."""
+    """A request cap was reached (run, day or month). It stops the run; it is not an error."""
 
 
 def consumo_del_mes(proveedor: str, hoy: date | None = None) -> int:
-    """Requests de `proveedor` en el mes calendario de `hoy`."""
+    """Requests by `proveedor` in the calendar month of `hoy`."""
     # `fecha` is stored as YYYY-MM-DD, so the month is a string prefix.
     prefijo = (hoy or date.today()).strftime("%Y-%m-")
     with sesion() as s:
@@ -246,13 +247,13 @@ def consumo_del_mes(proveedor: str, hoy: date | None = None) -> int:
 
 
 class ControlDeCuota:
-    """Un contador diario por proveedor, con tope duro diario y, opcional, mensual.
+    """A daily counter per provider, with a hard daily cap and an optional monthly one.
 
-    El tope mensual sale de los términos de Google: los campos que usamos caen en
-    el SKU Enterprise, que trae 1.000 requests gratis por mes.
+    The monthly cap comes from Google's terms: the fields we use fall under the
+    Enterprise SKU, which includes 1,000 free requests a month.
 
-    `limite_corrida` es un segundo techo, en memoria y por instancia, para poder
-    probar sin miedo: `comparar` lo usa para gastar diez requests y no doscientos.
+    `limite_corrida` is a second ceiling, in memory and per instance, so you can
+    test without fear: `comparar` uses it to spend ten requests, not two hundred.
     """
 
     def __init__(
@@ -273,7 +274,7 @@ class ControlDeCuota:
         self.requests_hechas = 0
 
     def verificar(self) -> int:
-        """Devuelve el consumo de hoy, o levanta `CuotaAgotada`."""
+        """Returns today's usage, or raises `CuotaAgotada`."""
         if self.limite_corrida is not None and self.requests_hechas >= self.limite_corrida:
             raise CuotaAgotada(mensaje("cuota.agotada_corrida", limite=self.limite_corrida))
         with sesion() as s:

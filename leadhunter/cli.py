@@ -1,4 +1,4 @@
-"""CLI de LeadHunter. Cada fase del pipeline es un comando que se puede correr suelto."""
+"""LeadHunter CLI. Each pipeline phase is a command that can be run on its own."""
 
 import asyncio
 from pathlib import Path
@@ -305,9 +305,9 @@ def ver(lead_id: Annotated[int, typer.Argument(help="ID del lead")]) -> None:
 @app.command()
 def leads(
     estado: Annotated[str | None, typer.Option(help="Filtrar por estado")] = None,
-    # Es lo único que hace consultable al segmento WEB_VIEJA desde la terminal:
-    # no está en ninguna cola, así que sin este filtro habría que ir al panel o
-    # escribir SQL para saber cuántos hay.
+    # This is the only way to query the WEB_VIEJA segment from the terminal: it
+    # is in no queue, so without this filter you would have to open the panel or
+    # write SQL to find out how many there are.
     diagnostico: Annotated[str | None, typer.Option(help="Filtrar por diagnóstico")] = None,
     limite: Annotated[int, typer.Option()] = 20,
 ) -> None:
@@ -550,8 +550,8 @@ def exportar(
     if resultado.cantidad == 0:
         consola.print("[yellow]Ningún lead de Overture pasa esos filtros.[/]")
 
-    # Antes del resumen y no después: si va al final queda tapado por el
-    # "escrito en tal archivo", que es lo que uno mira.
+    # Before the summary, not after: at the end it gets buried under the
+    # "written to such-and-such file" line, which is what people look at.
     if aviso_legal_pendiente():
         consola.print(f"\n[yellow]{AVISO_LEGAL}[/]\n")
         marcar_aviso_legal_visto()
@@ -598,7 +598,7 @@ def informe(
     t.add_column("Web OK", justify="right", style="dim")
 
     def pct(v: float | None) -> str:
-        # "—" y no "0 %" cuando no hay nada auditado: ver BrechaRubro._pct.
+        # "—" rather than "0 %" when nothing was audited: see BrechaRubro._pct.
         return "—" if v is None else f"{v:.0f}%"
 
     for f in [*inf.filas, inf.total]:
@@ -628,17 +628,17 @@ def informe(
 
 
 def _nombre_de_archivo(prefijo: str, detalle: str, formato: str) -> str:
-    """Un nombre de archivo previsible cuando no se pasa --salida.
+    """A predictable file name when --salida is not given.
 
-    Con fecha porque estos archivos se mandan por mail y terminan conviviendo:
-    "leads.csv" y "leads (1).csv" no se distinguen a los tres días.
+    Dated because these files get emailed around and end up side by side:
+    "leads.csv" and "leads (1).csv" are indistinguishable three days later.
     """
     from datetime import date
 
     partes = [prefijo]
     if detalle:
-        # La ciudad viene como "Baradero, Buenos Aires": todo lo que no sea
-        # letra o número pasa a guión y se corta en el primer tramo útil.
+        # The city comes as "Baradero, Buenos Aires": anything that is not a
+        # letter or digit becomes a hyphen, and it is cut at the first useful part.
         limpio = "".join(c if c.isalnum() else "-" for c in detalle.lower())
         partes.append("-".join(p for p in limpio.split("-") if p)[:40])
     partes.append(date.today().isoformat())
@@ -688,8 +688,8 @@ def panel(
     host, port = c.panel_host, puerto or c.panel_puerto
     url = f"http://{host}:{port}"
 
-    # Si `servicio` ya está corriendo, el panel ya está levantado y este comando
-    # sólo chocaría con "address already in use". Mejor abrir el navegador y listo.
+    # If `servicio` is already running, the panel is already up and this command
+    # would only hit "address already in use". Better to just open the browser.
     with socket.socket() as sock:
         ocupado = sock.connect_ex((host, port)) == 0
 
@@ -704,7 +704,7 @@ def panel(
     db.preparar_base()
     consola.print(f"[bold green]Panel en[/] [bold cyan]{url}[/]   [dim](Ctrl+C para cortar)[/]")
     if abrir:
-        # Se abre en un hilo aparte porque uvicorn.run bloquea acá abajo.
+        # Opened in a separate thread because uvicorn.run blocks below.
         import threading
 
         threading.Timer(1.5, lambda: webbrowser.open(url)).start()
@@ -719,7 +719,7 @@ def salud() -> None:
     from .db import sesion
     from .models import Lead, Visto
 
-    LIMITE_MB = 500  # plan free de Supabase
+    LIMITE_MB = 500  # Supabase free plan
 
     c = get_config()
     if c.database_url.startswith("sqlite"):
@@ -762,8 +762,8 @@ def salud() -> None:
 
     procesados = n_leads + n_vistos
     if procesados > 0 and total_mb > 0:
-        # Se descuenta el piso de ~10MB que ocupa Postgres vacío, si no la
-        # proyección sale disparatada con pocos datos.
+        # Subtract the ~10MB floor an empty Postgres takes up, otherwise the
+        # projection comes out absurd with little data.
         mb_utiles = max(total_mb - 10, 0.1)
         por_negocio = mb_utiles / procesados
         capacidad = int((LIMITE_MB - 10) / por_negocio) if por_negocio else 0

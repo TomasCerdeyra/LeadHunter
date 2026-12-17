@@ -1,8 +1,8 @@
-"""Tests del registro de ciudades barridas.
+"""Tests of the registry of swept cities.
 
-Desde que la prospección es manual (S12) no hay rotación, cooldown ni
-expansión automática: `objetivos.json` es el registro de qué ciudades se
-barrieron y hasta dónde llegó cada una.
+Since prospecting became manual (S12) there is no rotation, cooldown or
+automatic expansion: `objetivos.json` records which cities were swept and how
+far each one got.
 """
 
 import pytest
@@ -24,7 +24,7 @@ def test_ya_no_hay_rotacion_ni_expansion_automatica():
 
 
 def test_sin_archivo_arranca_vacio():
-    """Las ciudades aparecen cuando el dueño las barre, no antes."""
+    """Cities appear when the owner sweeps them, not before."""
     assert mod.cargar() == []
 
 

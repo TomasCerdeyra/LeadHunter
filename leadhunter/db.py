@@ -1,11 +1,11 @@
-"""Conexión a la base y helpers de acceso.
+"""Database connection and access helpers.
 
-Notas sobre Supabase: la connection string es la del *pooler* (pgbouncer), no la
-directa — la directa sólo resuelve por IPv6 y desde una conexión hogareña
-argentina normalmente no anda. Como el pooler corta conexiones ociosas, va
-`pool_pre_ping` sí o sí; sin eso, el orquestador corriendo 24/7 se muere con
-"server closed the connection unexpectedly" en la primera query después de un
-rato de inactividad.
+Notes on Supabase: the connection string is the *pooler* one (pgbouncer), not the
+direct one — the direct one only resolves over IPv6 and usually does not work
+from an Argentine home connection. Since the pooler drops idle connections,
+`pool_pre_ping` is a must; without it, an orchestrator running 24/7 dies with
+"server closed the connection unexpectedly" on the first query after a while of
+inactivity.
 """
 
 from collections.abc import Iterator
@@ -44,7 +44,7 @@ def get_engine():
         else:
             _engine = create_engine(
                 c.database_url,
-                pool_pre_ping=True,  # el pooler cierra conexiones ociosas
+                pool_pre_ping=True,  # the pooler closes idle connections
                 pool_recycle=300,
                 pool_size=5,
                 max_overflow=2,
@@ -93,7 +93,7 @@ def get_sessionmaker() -> sessionmaker[Session]:
 
 @contextmanager
 def sesion() -> Iterator[Session]:
-    """Sesión con commit al salir bien y rollback si algo explota."""
+    """Session that commits on a clean exit and rolls back if something blows up."""
     s = get_sessionmaker()()
     try:
         yield s
@@ -136,10 +136,10 @@ def preparar_base() -> None:
 def obtener_o_crear_contacto(
     s: Session, telefono_e164: str, es_movil: bool, origen: str
 ) -> Contacto:
-    """Un número = una fila. Si ya existe, se devuelve el existente.
+    """One number = one row. If it already exists, the existing one is returned.
 
-    Acá es donde se evita escribirle 5 veces al dueño de una cadena con 5
-    sucursales: los 5 leads apuntan al mismo Contacto.
+    This is what avoids writing 5 times to the owner of a chain with 5 branches:
+    all 5 leads point to the same Contacto.
     """
     contacto = s.scalar(select(Contacto).where(Contacto.telefono_e164 == telefono_e164))
     if contacto is not None:
@@ -152,7 +152,7 @@ def obtener_o_crear_contacto(
 
 
 def obtener_o_crear_email(s: Session, email: str, origen: str) -> ContactoEmail:
-    """Una dirección = una fila, igual que con los teléfonos."""
+    """One address = one row, same as with phone numbers."""
     contacto = s.scalar(select(ContactoEmail).where(ContactoEmail.email == email))
     if contacto is not None:
         return contacto
@@ -163,10 +163,10 @@ def obtener_o_crear_email(s: Session, email: str, origen: str) -> ContactoEmail:
 
 
 def ya_procesado(s: Session, fuente: str, place_id: str) -> bool:
-    """True si este negocio ya lo miramos, sea lead o descarte.
+    """True if we already looked at this business, whether lead or discard.
 
-    Consulta las DOS tablas. Si sólo mirara `leads`, los descartados volverían a
-    entrar al pipeline en cada corrida y se les volvería a auditar el sitio.
+    Queries BOTH tables. If it only checked `leads`, discarded businesses would
+    re-enter the pipeline on every run and their site would be audited again.
     """
     es_lead = s.scalar(
         select(Lead.id).where(Lead.fuente == fuente, Lead.place_id == place_id).limit(1)
@@ -182,7 +182,7 @@ def ya_procesado(s: Session, fuente: str, place_id: str) -> bool:
 
 
 def lead_existe(s: Session, fuente: str, place_id: str) -> bool:
-    """Sólo mira `leads`. Para el filtro de prospección usá `ya_procesado`."""
+    """Only checks `leads`. For the prospecting filter use `ya_procesado`."""
     return (
         s.scalar(select(Lead.id).where(Lead.fuente == fuente, Lead.place_id == place_id).limit(1))
         is not None
@@ -190,9 +190,9 @@ def lead_existe(s: Session, fuente: str, place_id: str) -> bool:
 
 
 def archivar_lead(s: Session, lead: Lead, motivo: MotivoDescarte) -> Visto:
-    """Saca el lead de `leads` y deja constancia en `vistos`.
+    """Removes the lead from `leads` and leaves a record in `vistos`.
 
-    El contacto NO se toca: otros leads pueden compartir el mismo número.
+    The contact is NOT touched: other leads may share the same number.
     """
     visto = s.scalar(
         select(Visto).where(Visto.fuente == lead.fuente, Visto.place_id == lead.place_id)
@@ -214,7 +214,7 @@ def archivar_lead(s: Session, lead: Lead, motivo: MotivoDescarte) -> Visto:
 
 
 # --------------------------------------------------------------------------
-# Cuota de API
+# API quota
 # --------------------------------------------------------------------------
 
 
@@ -225,7 +225,7 @@ def consumo_hoy(s: Session, proveedor: str) -> int:
 
 
 def registrar_uso(s: Session, proveedor: str, cantidad: int = 1) -> int:
-    """Suma requests al contador del día. Devuelve el total acumulado."""
+    """Adds requests to the day's counter. Returns the running total."""
     hoy = date.today().isoformat()
     fila = s.scalar(select(UsoApi).where(UsoApi.fecha == hoy, UsoApi.proveedor == proveedor))
     if fila is None:
@@ -237,14 +237,14 @@ def registrar_uso(s: Session, proveedor: str, cantidad: int = 1) -> int:
 
 
 # --------------------------------------------------------------------------
-# Ajustes en caliente
+# Live settings
 # --------------------------------------------------------------------------
 
 AGENTE_ACTIVO = "agente_activo"
 
-# Las etapas del bucle que se pueden frenar sueltas, sin apagar el agente entero.
-# Una etapa guardada que ya no existe (p. ej. la vieja "redaccion") se ignora al
-# leer: ver `pausas_desde_texto`.
+# The loop stages that can be paused on their own, without switching off the
+# whole agent. A saved stage that no longer exists (e.g. the old "redaccion") is
+# ignored on read: see `pausas_desde_texto`.
 ETAPAS_EN_PAUSA = "etapas_en_pausa"
 ETAPAS_DEL_BUCLE = ("prospeccion", "auditoria")
 
@@ -265,7 +265,7 @@ def set_ajuste(clave: str, valor: str) -> None:
 
 
 def agente_encendido() -> bool:
-    """Por defecto encendido: si nunca se tocó el interruptor, el agente trabaja."""
+    """On by default: if the switch was never touched, the agent works."""
     return get_ajuste(AGENTE_ACTIVO, "true") == "true"
 
 
@@ -275,7 +275,7 @@ def encender_agente(encendido: bool) -> None:
 
 
 def pausas_desde_texto(crudo: str) -> set[str]:
-    """Del texto guardado a etapas conocidas. Lo que no se reconoce se ignora."""
+    """From the saved text to known stages. Anything unrecognized is ignored."""
     return {e.strip() for e in crudo.split(",") if e.strip() in ETAPAS_DEL_BUCLE}
 
 
@@ -284,12 +284,12 @@ def etapas_en_pausa() -> set[str]:
 
 
 def pausar_etapa(etapa: str, pausada: bool) -> set[str]:
-    """Frena o suelta una etapa del bucle. Devuelve cómo quedaron todas.
+    """Pauses or resumes a loop stage. Returns how they all ended up.
 
-    Va a la tabla `ajustes` y no a una variable del proceso a propósito: el
-    servicio se reinicia (el sistema lo relanza, un deploy, un Ctrl-C), y una
-    pausa que se olvida al reiniciar es peor que no tenerla — el dueño cree que
-    la etapa está frenada y en realidad volvió a correr sola.
+    It goes to the `ajustes` table and not to a process variable on purpose: the
+    service restarts (the system relaunches it, a deploy, a Ctrl-C), and a pause
+    that is forgotten on restart is worse than none — the owner thinks the stage
+    is paused when it has actually started running again on its own.
     """
     if etapa not in ETAPAS_DEL_BUCLE:
         raise ErrorConClave("bucle.etapa_inexistente", etapa=repr(etapa))
@@ -301,11 +301,11 @@ def pausar_etapa(etapa: str, pausada: bool) -> set[str]:
 
 
 def interruptores() -> tuple[bool, set[str]]:
-    """El interruptor general y las etapas pausadas, en un solo viaje a la base.
+    """The main switch and the paused stages, in a single trip to the database.
 
-    El bucle pregunta las dos cosas en CADA vuelta, y desde Argentina cada ida y
-    vuelta al pooler de Supabase son ~300ms. Dos `get_ajuste` sueltos serían
-    medio segundo por vuelta pagado para leer dos filas de la misma tabla.
+    The loop asks for both on EVERY turn, and from Argentina each round trip to
+    the Supabase pooler takes ~300ms. Two separate `get_ajuste` calls would cost
+    half a second per turn just to read two rows of the same table.
     """
     with sesion() as s:
         filas = {
@@ -314,23 +314,23 @@ def interruptores() -> tuple[bool, set[str]]:
                 select(Ajuste).where(Ajuste.clave.in_([AGENTE_ACTIVO, ETAPAS_EN_PAUSA]))
             )
         }
-    # Sin fila = encendido, igual que `agente_encendido`: si nunca se tocó el
-    # interruptor, el agente trabaja.
+    # No row = on, same as `agente_encendido`: if the switch was never touched,
+    # the agent works.
     return filas.get(AGENTE_ACTIVO, "true") == "true", pausas_desde_texto(
         filas.get(ETAPAS_EN_PAUSA, "")
     )
 
 
 def tamanio_base_mb(s: Session) -> float:
-    """Cuánto pesa la base, o 0 si el motor no sabe decirlo.
+    """How big the database is, or 0 if the engine cannot tell.
 
-    `pg_database_size` es de Postgres; los tests corren contra SQLite y no la
-    tienen. Devolver 0 en vez de explotar es a propósito: esto es un número
-    informativo y un guardarraíl, nada que justifique tirar abajo una corrida.
+    `pg_database_size` is Postgres-only; the tests run against SQLite, which
+    lacks it. Returning 0 instead of blowing up is on purpose: this is an
+    informational number and a guardrail, nothing worth bringing down a run for.
     """
     try:
         return float(
             s.execute(text("SELECT pg_database_size(current_database())/1048576.0")).scalar() or 0
         )
-    except Exception:  # noqa: BLE001 - motor sin esa función
+    except Exception:  # noqa: BLE001 - engine without that function
         return 0.0

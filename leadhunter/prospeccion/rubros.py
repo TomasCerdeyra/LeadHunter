@@ -1,12 +1,12 @@
-"""Catálogo de rubros.
+"""Rubro catalog.
 
-Cada rubro se traduce a dos vocabularios distintos: las etiquetas de OpenStreetMap
-y los `includedType` de la Places API. Sin esta tabla habría que hardcodear
-`leisure=fitness_centre` en un lado y `gym` en el otro, y cambiar de proveedor
-dejaría de ser gratis.
+Each rubro is translated into two different vocabularies: OpenStreetMap tags
+and the Places API `includedType`. Without this table we would have to hardcode
+`leisure=fitness_centre` in one place and `gym` in the other, and switching
+providers would stop being free.
 
-Los rubros elegidos son los que en Argentina suelen tener presencia digital pobre
-y a la vez dependen de que los encuentren online.
+The chosen rubros are the ones that in Argentina tend to have a poor digital
+presence while depending on being found online.
 """
 
 from dataclasses import dataclass, field
@@ -16,15 +16,15 @@ from dataclasses import dataclass, field
 class Rubro:
     clave: str
     etiqueta: str
-    # Pares (llave, valor) de OSM. Se combinan con OR.
+    # OSM (key, value) pairs. Combined with OR.
     tags_osm: list[tuple[str, str]]
-    # includedType de la Places API. Only Table A values are accepted
+    # Places API includedType. Only Table A values are accepted
     # (`tipos_google.TABLA_A`); None when Google has no type for the rubro, and
     # then it is searched by `consulta_google` alone.
     tipo_google: str | None
-    # Categorías de Overture Maps (su taxonomía propia).
+    # Overture Maps categories (its own taxonomy).
     cats_overture: list[str]
-    # Cómo se le pide a Google en lenguaje natural.
+    # How to ask Google in natural language.
     consulta_google: str
     # Why this kind of business needs a website; the panel shows it next to the rubro.
     dolor: str = ""
@@ -218,11 +218,11 @@ RUBROS: dict[str, Rubro] = {
             etiqueta_en="Hardware stores",
             dolor_en="they lose sales to chains that do publish stock and prices",
         ),
-        # --- Los que aparecieron al barrer la ciudad entera ---
-        # No los eligió nadie: salieron de medir qué categorías tienen más
-        # negocios con teléfono y sin página. Varias rinden mejor que las que
-        # estaban elegidas a mano. El porcentaje del comentario es cuántos no
-        # tienen web, medido en La Plata.
+        # --- The ones that showed up when sweeping the whole city ---
+        # Nobody picked them: they came from measuring which categories have the
+        # most businesses with a phone and no website. Several perform better
+        # than the hand-picked ones. The percentage in the comment is how many
+        # have no website, measured in La Plata.
         Rubro(
             clave="almacen",
             etiqueta="Almacenes y despensas",
@@ -230,7 +230,7 @@ RUBROS: dict[str, Rubro] = {
             tipo_google="grocery_store",
             cats_overture=["grocery_store", "convenience_store", "supermarket"],
             consulta_google="almacenes y despensas",
-            dolor="el que busca si abren hoy o si tienen delivery no encuentra nada",  # 84% sin web
+            dolor="el que busca si abren hoy o si tienen delivery no encuentra nada",  # 84% without a website
             etiqueta_en="Grocery stores",
             dolor_en="whoever searches whether they're open today or deliver finds nothing",
         ),

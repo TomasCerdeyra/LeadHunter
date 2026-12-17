@@ -1,14 +1,14 @@
-"""Barrido por zona: se recorre la ciudad entera y el rubro se asigna después.
+"""Zone sweep: the whole city is walked and the rubro is assigned afterwards.
 
-El cambio salió de medir, no de opinar. En La Plata:
+The change came from measuring, not from opinion. In La Plata:
 
-    1 rubro (gimnasios)      223 resultados
-    los 15 rubros juntos   3.709 resultados
-    TODO, sin filtrar     12.744 resultados   ← al mismo costo
+    1 rubro (gimnasios)       223 results
+    all 15 rubros together  3,709 results
+    EVERYTHING, unfiltered 12,744 results   ← at the same cost
 
-Y sobre los negocios que sirven de verdad —con teléfono y sin página— los 15
-rubros elegidos a mano veían el 38%. Entre lo que no miraban estaban carnicerías
-(79% sin web), almacenes (84%) y barberías (72%).
+And of the businesses that really matter —with a phone and no website— the 15
+hand-picked rubros saw 38%. Among what they missed were butcher shops (79%
+without a website), grocery stores (84%) and barbershops (72%).
 """
 
 import pytest
@@ -41,7 +41,7 @@ def base(monkeypatch):
     return engine
 
 
-# ------------------------------------------------------------ clasificador
+# -------------------------------------------------------------- classifier
 
 
 @pytest.mark.parametrize(
@@ -49,7 +49,7 @@ def base(monkeypatch):
     [
         ("gym", "gimnasio"),
         ("coffee_shop", "cafeteria"),
-        # Los que aparecieron al barrer: antes eran invisibles.
+        # The ones that showed up when sweeping: they used to be invisible.
         ("butcher_shop", "carniceria"),
         ("grocery_store", "almacen"),
         ("barber", "barberia"),
@@ -63,9 +63,9 @@ def test_la_categoria_de_overture_se_traduce_a_rubro(categoria, rubro):
 
 
 def test_una_categoria_desconocida_se_queda_con_su_nombre():
-    """No van todas a un cajón "otros": así el tablero de rendimiento puede
-    comparar categorías reales y decir cuál conviene, en vez de poder comparar
-    sólo las que alguien eligió de antemano."""
+    """They do not all go into an "otros" bin: that way the performance board can
+    compare real categories and say which one pays off, instead of only comparing
+    the ones someone picked beforehand."""
     assert clasificar("tattoo_parlor") == "tattoo_parlor"
 
 
@@ -100,13 +100,13 @@ def test_los_negocios_de_verdad_pasan(categoria):
 
 
 def test_sin_categoria_se_acepta():
-    """Overture deja el campo vacío bastante seguido; descartar por eso tiraría
-    negocios reales. Si no tiene contacto ya lo va a filtrar la auditoría."""
+    """Overture leaves the field empty quite often; discarding for that would drop
+    real businesses. If it has no contact, the audit will filter it anyway."""
     assert es_lead(None)
 
 
 def test_la_clausula_sql_excluye_y_no_incluye():
-    """Un `NOT (...)` mal armado invertiría el filtro y guardaría SÓLO basura."""
+    """A badly built `NOT (...)` would invert the filter and keep ONLY junk."""
     sql = clausula_sql_excluir()
 
     assert sql.startswith("NOT (")
@@ -114,7 +114,7 @@ def test_la_clausula_sql_excluye_y_no_incluye():
     assert sql.count(" OR ") == len(NO_SON_LEADS) - 1
 
 
-# ------------------------------------------------------------ el barrido
+# ------------------------------------------------------------- the sweep
 
 
 class _ProveedorFalso:
@@ -163,8 +163,8 @@ async def test_un_barrido_guarda_cada_negocio_con_su_rubro(base, sin_geocoding):
 
 @pytest.mark.asyncio
 async def test_el_barrido_no_guarda_escuelas_ni_hospitales(base, sin_geocoding):
-    """La consulta ya los filtra, pero los otros proveedores no aplican la lista
-    negra. Esta es la red de seguridad."""
+    """The query already filters them, but the other providers do not apply the
+    blocklist. This is the safety net."""
     proveedor = _ProveedorFalso(
         [
             _negocio("p1", "restaurant"),
@@ -183,7 +183,7 @@ async def test_el_barrido_no_guarda_escuelas_ni_hospitales(base, sin_geocoding):
 
 @pytest.mark.asyncio
 async def test_el_barrido_cuenta_cuantos_hay_de_cada_rubro(base, sin_geocoding):
-    """Es el dato que dice qué tiene la ciudad sin tener que consultarla de nuevo."""
+    """It is the figure that says what the city has without querying it again."""
     proveedor = _ProveedorFalso(
         [
             _negocio("p1", "butcher_shop"),
@@ -199,7 +199,7 @@ async def test_el_barrido_cuenta_cuantos_hay_de_cada_rubro(base, sin_geocoding):
 
 @pytest.mark.asyncio
 async def test_buscar_un_rubro_suelto_sigue_andando(base, sin_geocoding):
-    """Sirve para probar algo puntual desde la terminal sin barrer la ciudad."""
+    """For testing one thing from the terminal without sweeping the city."""
 
     class _ConRubro(_ProveedorFalso):
         async def buscar(self, rubro, zona):
@@ -213,12 +213,12 @@ async def test_buscar_un_rubro_suelto_sigue_andando(base, sin_geocoding):
     assert resultado.nuevos == 1
 
 
-# ------------------------------------------------------- migración del JSON
+# ----------------------------------------------------------- JSON migration
 
 
 def test_los_objetivos_viejos_con_rubro_se_migran_solos(tmp_path, monkeypatch):
-    """Sin esto, cargar un archivo viejo reventaría con TypeError y el agente
-    no arrancaría nunca más."""
+    """Without this, loading an old file would blow up with TypeError and the agent
+    would never start again."""
     import json
 
     archivo = tmp_path / "objetivos.json"
@@ -242,8 +242,8 @@ def test_los_objetivos_viejos_con_rubro_se_migran_solos(tmp_path, monkeypatch):
 
 
 def test_la_migracion_conserva_el_cooldown_mas_estricto(tmp_path, monkeypatch):
-    """Si un rubro se corrió hace poco, la ciudad todavía no está lista: quedarse
-    con la fecha más nueva saltearía el cooldown y la rebarrería enseguida."""
+    """If a rubro was run recently, the city is not ready yet: keeping the newest
+    date would skip the cooldown and re-sweep it right away."""
     import json
     from datetime import datetime, timedelta
 
@@ -268,7 +268,7 @@ def test_la_migracion_conserva_el_cooldown_mas_estricto(tmp_path, monkeypatch):
 
 
 def test_la_migracion_se_escribe_al_archivo(tmp_path, monkeypatch):
-    """Si sólo se migrara en memoria, cada arranque volvería a hacer el trabajo."""
+    """If it were only migrated in memory, every start would redo the work."""
     import json
 
     archivo = tmp_path / "objetivos.json"

@@ -20,7 +20,7 @@ log = get_logger(__name__)
 TANDA = 50
 
 # --------------------------------------------------------------------------
-# Rediagnóstico por redes verificadas
+# Rediagnosis by verified social profiles
 # --------------------------------------------------------------------------
 
 
@@ -40,15 +40,16 @@ class ResumenRediagnostico:
 
 
 def rediagnosticar_solo_redes(dry_run: bool = False) -> ResumenRediagnostico:
-    """Recalcula el diagnóstico de los SOLO_REDES con el criterio nuevo.
+    """Recomputes the diagnosis of SOLO_REDES leads with the new criterion.
 
-    Hasta ahora alcanzaba con que el proveedor trajera CUALQUIER red para
-    marcar SOLO_REDES. Overture arrastra del feed de Meta un
-    `facebook.com/<id numérico>` para casi cualquier local fichado, así que el
-    82% del embudo terminó en el diagnóstico de mejor prioridad.
+    Until now it was enough for the provider to bring ANY social profile to mark
+    SOLO_REDES. Overture carries a `facebook.com/<numeric id>` over from Meta's
+    feed for almost every listed shop, so 82% of the funnel ended up in the
+    top-priority diagnosis.
 
-    No hace falta re-auditar nada: las redes ya están guardadas en
-    `detalle_diagnostico`, sólo hay que volver a mirarlas con el criterio nuevo.
+    Nothing needs re-auditing: the profiles are already stored in
+    `detalle_diagnostico`; they just have to be looked at again with the new
+    criterion.
     """
     from .auditoria.auditor import redes_verificadas_de
     from .models import PRIORIDAD_DIAGNOSTICO, Diagnostico
@@ -76,8 +77,8 @@ def rediagnosticar_solo_redes(dry_run: bool = False) -> ResumenRediagnostico:
             detalle["redes_verificadas"] = {}
             lead.detalle_diagnostico = detalle
             lead.diagnostico = Diagnostico.SIN_WEB
-            # La prioridad se recalcula manteniendo el ajuste por teléfono que
-            # ya tenía: la diferencia entre los dos diagnósticos es fija.
+            # The priority is recomputed keeping the phone adjustment it already
+            # had: the difference between the two diagnoses is fixed.
             lead.prioridad += (
                 PRIORIDAD_DIAGNOSTICO[Diagnostico.SIN_WEB]
                 - PRIORIDAD_DIAGNOSTICO[Diagnostico.SOLO_REDES]
@@ -88,7 +89,7 @@ def rediagnosticar_solo_redes(dry_run: bool = False) -> ResumenRediagnostico:
 
 
 # --------------------------------------------------------------------------
-# Rediagnóstico por antigüedad (Fase 5a)
+# Rediagnosis by site age (Phase 5a)
 # --------------------------------------------------------------------------
 
 
@@ -120,23 +121,24 @@ async def rediagnosticar_web_vieja(
     limite: int | None = None,
     concurrencia: int = 6,
 ) -> ResumenWebVieja:
-    """Busca WEB_VIEJA entre los WEB_OK que ya están guardados.
+    """Looks for WEB_VIEJA among the WEB_OK leads already saved.
 
-    A diferencia de `rediagnosticar_solo_redes`, **esto sí vuelve a bajar el
-    HTML de cada sitio**. Las señales de antigüedad (el año del footer, el meta
-    generator, el jQuery, las tablas de maquetación) no se guardaron nunca:
-    hasta esta fase el auditor ni siquiera las miraba, así que no hay nada en la
-    base que volver a leer con otro criterio. Es la diferencia entre un
-    recálculo de un segundo y una pasada de red sobre miles de dominios, y por
-    eso acá hay concurrencia, tandas y la posibilidad de cortar a la mitad.
+    Unlike `rediagnosticar_solo_redes`, **this does download each site's HTML
+    again**. The age signals (the footer year, the meta generator, jQuery, layout
+    tables) were never stored: until this phase the auditor did not even look at
+    them, so there is nothing in the database to reread with another criterion.
+    It is the difference between a one-second recompute and a network pass over
+    thousands of domains, which is why there is concurrency, batching and the
+    option to stop halfway here.
 
-    Se puede interrumpir con Ctrl-C sin romper nada: cada tanda se graba en su
-    propia transacción y los que ya cambiaron dejan de ser WEB_OK, así que la
-    corrida siguiente arranca donde quedó esta en vez de repetir el trabajo.
+    It can be interrupted with Ctrl-C without breaking anything: each batch is
+    saved in its own transaction and the ones that already changed stop being
+    WEB_OK, so the next run starts where this one left off instead of repeating
+    the work.
 
-    No se pausa el agente, a diferencia de `recuperar_emails`. Estos leads están
-    en NO_VENDIBLE, que es un estado terminal: ninguna etapa del bucle de
-    trabajo los toca, así que no hay carrera posible por la misma fila.
+    The agent is not paused, unlike `recuperar_emails`. These leads are in
+    NO_VENDIBLE, a terminal state: no stage of the work loop touches them, so
+    there is no possible race over the same row.
     """
     from .auditoria.auditor import Auditor
     from .models import PRIORIDAD_DIAGNOSTICO, Diagnostico, EstadoLead
@@ -151,9 +153,9 @@ async def rediagnosticar_web_vieja(
                 Lead.diagnostico == Diagnostico.WEB_OK,
                 Lead.sitio_web.is_not(None),
             )
-            # Por id y no por prioridad: lo único que importa del orden es que
-            # sea estable entre corridas, para que una interrumpida y la
-            # siguiente no se pisen ni salteen a nadie.
+            # By id and not by priority: all that matters about the order is that
+            # it is stable across runs, so an interrupted run and the next one
+            # neither overlap nor skip anyone.
             .order_by(Lead.id)
         )
         if limite:
@@ -214,13 +216,13 @@ async def rediagnosticar_web_vieja(
                         continue
 
                     if resultado.diagnostico is not Diagnostico.WEB_VIEJA:
-                        # El sitio cambió desde la auditoría original: se cayó,
-                        # se le venció el certificado, se lo llevaron a un
-                        # parking. Se cuenta y se informa, pero NO se toca:
-                        # moverlo a un diagnóstico vendible implica meterlo de
-                        # vuelta al pipeline con contacto y dedupe de teléfono,
-                        # y eso es una re-auditoría completa, no un
-                        # rediagnóstico. Este comando hace una sola cosa.
+                        # The site changed since the original audit: it went
+                        # down, its certificate expired, it was moved to a
+                        # parking page. It is counted and reported, but NOT
+                        # touched: moving it to a sellable diagnosis means
+                        # putting it back into the pipeline with contact and
+                        # phone dedupe, and that is a full re-audit, not a
+                        # rediagnosis. This command does one thing only.
                         resumen.cambiaron_a_otra_cosa += 1
                         log.info(
                             "Lead %d hoy daría %s, no WEB_OK; se deja como está",
@@ -234,7 +236,7 @@ async def rediagnosticar_web_vieja(
                         continue
 
                     lead = s.get(Lead, lead_id)
-                    if lead is None:  # se borró mientras tanto
+                    if lead is None:  # deleted in the meantime
                         continue
                     lead.diagnostico = Diagnostico.WEB_VIEJA
                     lead.detalle_diagnostico = {
@@ -243,15 +245,15 @@ async def rediagnosticar_web_vieja(
                         "redes": resultado.redes,
                         "redes_verificadas": resultado.redes_verificadas,
                     }
-                    # Se mantiene el ajuste por teléfono que ya tenía la fila: la
-                    # diferencia entre los dos diagnósticos es fija.
+                    # Keep the phone adjustment the row already had: the
+                    # difference between the two diagnoses is fixed.
                     lead.prioridad += delta_prioridad
-                    # El sitio acaba de contestar, así que la prueba de vida se
-                    # refresca con la medición de ahora y no con la de hace meses.
+                    # The site just answered, so the proof of life is refreshed
+                    # with today's measurement and not one from months ago.
                     lead.vitalidad = resultado.vitalidad
-                    # El estado NO se toca. Sigue siendo NO_VENDIBLE hasta que
-                    # exista un prompt que hable de remodelar; ver el comentario
-                    # de `DIAGNOSTICOS_VENDIBLES` en `models.py`.
+                    # The state is NOT touched. It stays NO_VENDIBLE until there
+                    # is a prompt that talks about a redesign; see the comment on
+                    # `DIAGNOSTICOS_VENDIBLES` in `models.py`.
 
             log.info("%d/%d revisados", min(i + TANDA, len(ids)), len(ids))
     except (KeyboardInterrupt, asyncio.CancelledError):

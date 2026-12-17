@@ -1,31 +1,30 @@
-"""Exportador de datasets y de informes de brecha digital.
+"""Exporter for datasets and digital-gap reports.
 
-Éste es el producto de datos: la base relevada sale de acá y no de una consulta
-suelta. Todo el diseño del módulo lo decide una sola cosa, que es la licencia de
-las fuentes (resumen para usuarios en `docs/aviso-legal.md`):
+This is the data product: the surveyed database leaves from here and not from
+an ad hoc query. The whole design of the module is decided by one thing, the
+license of the sources (user-facing summary in `docs/aviso-legal.md`):
 
-| Fuente         | Licencia                                  | ¿Sale?           |
+| Source         | License                                   | Exported?        |
 |----------------|-------------------------------------------|------------------|
-| Overture       | CDLA-Permissive 2.0 / Apache 2.0 / CC0    | Sí, con atribución |
+| Overture       | CDLA-Permissive 2.0 / Apache 2.0 / CC0    | Yes, with attribution |
 | Overpass (OSM) | ODbL, **share-alike**                     | No               |
-| Google Places  | ToS: prohíbe "a listings or directory service" | Nunca       |
+| Google Places  | ToS: forbids "a listings or directory service" | Never       |
 
-Overpass no es que "conviene evitarlo": una base re-empaquetada que contenga
-filas de OSM es una *Derivative Database* en los términos de la ODbL, y eso
-obliga a publicar la base combinada entera bajo la misma licencia — o sea, a
-regalar el producto. Google es peor todavía: sus ToS prohíben explícitamente
-armar un directorio con su contenido, y ni siquiera permiten guardarlo más de 30
-días.
+Overpass is not merely "better avoided": a repackaged database containing OSM
+rows is a *Derivative Database* under the ODbL, which forces you to publish the
+whole combined database under the same license — that is, to give the product
+away. Google is even worse: its ToS explicitly forbid building a directory from
+its content, and do not even allow storing it for more than 30 days.
 
-Por eso el filtro de fuente **no es un parámetro**. `FUENTES_EXPORTABLES` es una
-constante del módulo y se aplica dos veces —en el WHERE de la consulta y otra vez
-al armar cada fila—, así que un lead de Overpass no sale ni pasándoselo a mano a
-la función de serialización. Cambiar eso requiere editar esta línea a propósito,
-que es exactamente lo que se busca.
+That is why the source filter **is not a parameter**. `FUENTES_EXPORTABLES` is a
+module constant applied twice —in the query's WHERE and again when building each
+row—, so an Overpass lead does not get out even if handed directly to the
+serialization function. Changing that means editing this line on purpose, which
+is exactly the point.
 
-Las columnas también se eligen a mano, una por una. Nada de volcar el modelo:
-el día que alguien agregue una columna nueva a `Lead` no tiene que filtrarse
-sola al producto.
+Columns are also picked by hand, one by one. No dumping the model: the day
+someone adds a new column to `Lead`, it must not leak into the product on its
+own.
 """
 
 import csv
@@ -45,34 +44,34 @@ log = get_logger(__name__)
 
 
 # --------------------------------------------------------------------------
-# La regla de licencia, en código
+# The license rule, in code
 # --------------------------------------------------------------------------
 
-# **No agregar fuentes acá sin releer las licencias de la tabla de arriba.** Overpass es ODbL
-# share-alike y Google lo prohíbe en sus ToS; las dos cosas están verificadas y
-# ninguna depende de cómo se use el archivo después. Que sea un frozenset y no
-# un parámetro es deliberado: un parámetro se pasa mal una vez y el error sale
-# por mail al comprador.
+# **Do not add sources here without rereading the licenses in the table above.**
+# Overpass is ODbL share-alike and Google forbids it in its ToS; both facts are
+# verified and neither depends on how the file is used afterwards. Making it a
+# frozenset and not a parameter is deliberate: a parameter gets passed wrong once
+# and the mistake goes out by email to the buyer.
 FUENTES_EXPORTABLES = frozenset({Fuente.OVERTURE})
 
 
 # --------------------------------------------------------------------------
-# Qué columnas van y cuáles no
+# Which columns go out and which do not
 # --------------------------------------------------------------------------
 
-# Lo que se exporta, en el orden en que se escribe.
+# What gets exported, in the order it is written.
 #
-# El criterio es "qué necesita alguien que compra esto para levantar el teléfono
-# y vender", más el diagnóstico, que es el único dato original nuestro y el
-# motivo por el que esta base vale más que un archivo de 570.000 empresas a €39.
+# The criterion is "what does someone who buys this need to pick up the phone and
+# sell", plus the diagnosis, which is the only original data of ours and the
+# reason this database is worth more than a file of 570,000 companies for €39.
 COLUMNAS = (
-    "fuente",  # la licencia se hereda por fila: quien recibe esto tiene que saber de dónde salió
+    "fuente",  # the license is inherited per row: whoever gets this must know where it came from
     "nombre",
     "direccion",
     "ciudad",
     "rubro",
     "telefono",
-    "sitio_web",  # en un SOLO_REDES es el Instagram: es la evidencia del diagnóstico
+    "sitio_web",  # for a SOLO_REDES it is the Instagram: it is the evidence for the diagnosis
     "diagnostico",
     "tiene_instagram",
     "puntaje_ficha",
@@ -80,48 +79,47 @@ COLUMNAS = (
     "lon",
 )
 
-# Lo que queda AFUERA a propósito, y por qué. Está acá y no en un documento
-# porque la próxima persona que agregue una columna al modelo va a leer este
-# archivo, no el documento.
+# What is left OUT on purpose, and why. It lives here and not in a document
+# because the next person who adds a column to the model will read this file, not
+# the document.
 #
-# Por licencia (nunca pueden salir):
-#   cualquier fila con fuente=google
-#       Contenido de Google. Sus ToS prohíben redistribuirlo y hasta guardarlo
-#       más de 30 días.
+# For licensing (can never go out):
+#   any row with fuente=google
+#       Google content. Its ToS forbid redistributing it and even storing it for
+#       more than 30 days.
 #   vitalidad
-#       Parece dato nuestro y en parte lo es, pero tres de sus valores
-#       —GOOGLE_ABIERTO, GOOGLE_ACTIVO y GOOGLE_CERRADO— salen del
-#       `businessStatus` y las reseñas de Google. Una columna mixta donde la mitad no puede salir no se
-#       "limpia": se saca entera. Adentro sigue sirviendo para priorizar.
+#       Looks like our own data and partly is, but three of its values
+#       —GOOGLE_ABIERTO, GOOGLE_ACTIVO and GOOGLE_CERRADO— come from Google's
+#       `businessStatus` and reviews. A mixed column where half cannot go out is
+#       not "cleaned": it is dropped whole. Internally it is still useful for
+#       prioritizing.
 #
-# Por ser dato interno (no es problema legal, es que no se regala):
+# Because it is internal data (not a legal problem; it just is not given away):
 #   estado, contacto_id, contacto_email_id
-#       El estado del pipeline y las claves internas no le sirven a nadie más.
+#       The pipeline state and internal keys are of no use to anyone else.
 #
-# Por riesgo de opt-out (la razón menos obvia y la más importante):
-#   el email de `contactos_email`
-#       Un CSV no puede arrastrar un opt-out posterior: el día que alguien pide
-#       la baja, el comprador que ya tiene el archivo le sigue escribiendo, y el
-#       art. 27 de la Ley 25.326 exige justamente ese mecanismo.
+# Because of opt-out risk (the least obvious reason and the most important one):
+#   the email from `contactos_email`
+#       A CSV cannot carry a later opt-out: the day someone asks to be removed,
+#       the buyer who already has the file keeps writing to them, and art. 27 of
+#       Law 25.326 requires exactly that mechanism.
 #
-# Por ruido, no por regla:
+# For noise, not by rule:
 #   detalle_diagnostico
-#       Es el rastro interno del auditor y sus claves cambian cada vez que se
-#       agrega una señal. Un JSON anidado adentro de una celda de CSV no lo lee
-#       nadie.
+#       It is the auditor's internal trail and its keys change every time a
+#       signal is added. Nobody reads a nested JSON inside a CSV cell.
 #   confianza
-#       El `confidence` crudo de Overture. `puntaje_ficha` ya lo incorpora, y
-#       publicar los dos invita a confundir el número del proveedor con el
-#       nuestro.
+#       Overture's raw `confidence`. `puntaje_ficha` already factors it in, and
+#       publishing both invites mistaking the provider's number for ours.
 
 
 ARCHIVO_ATRIBUCION = "ATRIBUCION.txt"
 
-# Lo que exigen las tres licencias de Overture, junto. CDLA-Permissive 2.0 pide
-# conservar el aviso y pasarlo aguas abajo; Apache 2.0 pide atribución y el
-# aviso de licencia; CC0 no pide nada. Cumplir la más exigente cumple las tres,
-# y como cada fila hereda la licencia de SU fuente y el archivo puede mezclarlas,
-# se nombran las tres.
+# What Overture's three licenses require, together. CDLA-Permissive 2.0 asks to
+# keep the notice and pass it downstream; Apache 2.0 asks for attribution and the
+# license notice; CC0 asks for nothing. Meeting the strictest meets all three,
+# and since each row inherits the license of ITS source and the file can mix
+# them, all three are named.
 ATRIBUCION = """\
 Atribución de fuentes
 =====================
@@ -158,15 +156,15 @@ Obligaciones de quien use esta base (Argentina, Ley 25.326)
 
 
 # --------------------------------------------------------------------------
-# Aviso legal para el dueño de la base: una sola vez
+# Legal notice for the database owner: shown once
 # --------------------------------------------------------------------------
 
 AJUSTE_AVISO_LEGAL = "aviso_legal_export_visto"
 
-# Se muestra una vez y no vuelve a aparecer. La alternativa —repetirlo en cada
-# corrida— termina en que nadie lo lee, que es peor que no ponerlo. No corta la
-# exportación: es información que hace falta antes de VENDER la base, no antes
-# de generar un archivo.
+# Shown once and never again. The alternative —repeating it on every run— ends
+# with nobody reading it, which is worse than not showing it. It does not stop the
+# export: it is information needed before SELLING the database, not before
+# generating a file.
 AVISO_LEGAL = """\
 Antes de vender esta base: la Ley 25.326 no se reformó (el proyecto de abril de
 2026 sigue en comisión) y su art. 2 define dato personal incluyendo a las
@@ -179,7 +177,7 @@ verlo, `leadhunter exportar --aviso-legal`.\
 
 
 def aviso_legal_pendiente() -> bool:
-    """True si todavía no se mostró nunca. Se guarda en `ajustes`, no en un archivo."""
+    """True if it has never been shown yet. Stored in `ajustes`, not in a file."""
     return get_ajuste(AJUSTE_AVISO_LEGAL, "") != "visto"
 
 
@@ -188,18 +186,18 @@ def marcar_aviso_legal_visto() -> None:
 
 
 # --------------------------------------------------------------------------
-# Armado de filas
+# Building rows
 # --------------------------------------------------------------------------
 
 
 def fila_exportable(lead: Lead) -> dict | None:
-    """Un lead como diccionario listo para exportar, o None si su fuente no puede salir.
+    """A lead as a dict ready to export, or None if its source cannot go out.
 
-    El chequeo de fuente está repetido acá aunque la consulta ya filtre: es la
-    segunda cerradura. Cualquier camino nuevo que quiera serializar leads —un
-    endpoint del panel, un script de una sola vez— pasa por esta función, y la
-    regla de licencia viaja con ella en vez de quedarse en el WHERE de una
-    consulta que se copió y se editó.
+    The source check is repeated here even though the query already filters: it
+    is the second lock. Any new path that wants to serialize leads —a panel
+    endpoint, a one-off script— goes through this function, and the license rule
+    travels with it instead of staying in the WHERE of a query that got copied
+    and edited.
     """
     if lead.fuente not in FUENTES_EXPORTABLES:
         log.warning(
@@ -207,10 +205,10 @@ def fila_exportable(lead: Lead) -> dict | None:
         )
         return None
 
-    # El E.164 normalizado antes que el crudo del proveedor: es trabajo nuestro
-    # (ver `auditoria/telefono.py`) y es el formato que se puede marcar sin
-    # tocarlo. El original queda de respaldo para los leads que nunca llegaron a
-    # la etapa de contacto.
+    # The normalized E.164 before the provider's raw one: it is our own work (see
+    # `auditoria/telefono.py`) and the format that can be dialed as is. The
+    # original stays as a fallback for leads that never reached the contact
+    # stage.
     telefono = lead.contacto.telefono_e164 if lead.contacto else (lead.telefono_original or "")
 
     return {
@@ -230,18 +228,18 @@ def fila_exportable(lead: Lead) -> dict | None:
 
 
 def filas_exportables(leads) -> list[dict]:
-    """Filtra y serializa. Lo que no puede salir, no sale — sin avisar dos veces."""
+    """Filters and serializes. What cannot go out, does not — without warning twice."""
     return [fila for fila in (fila_exportable(l) for l in leads) if fila is not None]
 
 
 def _consulta(rubro=None, ciudad=None, diagnostico=None, puntaje_minimo=0):
-    """El SELECT del export. Nunca sin el filtro de fuente."""
+    """The export SELECT. Never without the source filter."""
     q = select(Lead).where(Lead.fuente.in_(tuple(FUENTES_EXPORTABLES)))
     if rubro:
         q = q.where(Lead.rubro == rubro)
     if ciudad:
-        # Prefijo y no igualdad: las ciudades se guardan como "Baradero, Buenos
-        # Aires" (así vienen de los objetivos) y nadie las escribe enteras.
+        # Prefix, not equality: cities are stored as "Baradero, Buenos Aires"
+        # (that is how they come from the targets) and nobody types them in full.
         q = q.where(Lead.ciudad.ilike(f"{ciudad}%"))
     if diagnostico:
         q = q.where(Lead.diagnostico == diagnostico)
@@ -256,21 +254,21 @@ def obtener_filas(
     diagnostico: Diagnostico | str | None = None,
     puntaje_minimo: int = 0,
 ) -> list[dict]:
-    """Las filas exportables que pasan los filtros. No escribe nada."""
+    """The exportable rows that pass the filters. Writes nothing."""
     with sesion() as s:
         leads = list(s.scalars(_consulta(rubro, ciudad, diagnostico, puntaje_minimo)))
-        # Se serializa adentro de la sesión: `lead.contacto` es lazy y afuera
-        # levanta DetachedInstanceError.
+        # Serialized inside the session: `lead.contacto` is lazy and outside it
+        # raises DetachedInstanceError.
         return filas_exportables(leads)
 
 
 # --------------------------------------------------------------------------
-# Escritura
+# Writing
 # --------------------------------------------------------------------------
 
 
 def _valor_csv(v) -> str:
-    """Booleanos como sí/no: esto se abre en una planilla, no lo parsea un programa."""
+    """Booleans as yes/no: this is opened in a spreadsheet, not parsed by a program."""
     if isinstance(v, bool):
         return "si" if v else "no"
     return "" if v is None else str(v)
@@ -291,12 +289,12 @@ def exportar(
     diagnostico: Diagnostico | str | None = None,
     puntaje_minimo: int = 0,
 ) -> Exportacion:
-    """Escribe el dataset filtrado. Devuelve qué archivos quedaron y cuántas filas.
+    """Writes the filtered dataset. Returns which files were written and how many rows.
 
-    La atribución viaja distinto según el formato porque los dos tienen que
-    poder abrirse solos: el CSV no admite una cabecera de texto sin romper el
-    parseo, así que va en un `ATRIBUCION.txt` al lado; el JSON sí, así que va
-    adentro y no puede separarse del archivo.
+    Attribution travels differently by format because both must stand on their
+    own: a CSV cannot take a text header without breaking parsing, so it goes in
+    an `ATRIBUCION.txt` next to it; JSON can, so it goes inside and cannot be
+    separated from the file.
     """
     filas = obtener_filas(rubro, ciudad, diagnostico, puntaje_minimo)
     destino = Path(destino)
@@ -327,26 +325,26 @@ def exportar(
 
 
 # --------------------------------------------------------------------------
-# Informe de brecha digital por ciudad
+# Digital-gap report by city
 # --------------------------------------------------------------------------
 #
-# Éste es el uso que más vale, y no tiene el problema de licencia del export:
-# son conteos y porcentajes, no una redistribución de las filas. En términos de
-# la ODbL un agregado es un "Produced Work" y no una "Derivative Database", que
-# es lo único que dispara el share-alike (la tabla de arriba sólo habla de la
-# base re-empaquetada, que es el caso del export). El Produced Work igual pide
-# aviso de fuente, así que `nota_de_fuentes` lo arma con las fuentes que
-# realmente aportaron filas y no con una lista fija.
+# This is the most valuable use, and it does not have the export's license
+# problem: these are counts and percentages, not a redistribution of the rows.
+# Under the ODbL an aggregate is a "Produced Work" and not a "Derivative
+# Database", which is the only thing that triggers share-alike (the table above
+# only covers the repackaged database, which is the export's case). A Produced
+# Work still requires a source notice, so `nota_de_fuentes` builds it from the
+# sources that actually contributed rows and not from a fixed list.
 #
-# Por eso el informe cuenta TODO lo que hay de la ciudad, venga de donde venga.
-# Filtrarlo a Overture haría lo contrario de lo que el informe promete: el
-# número que se le muestra al dueño de la panadería es "cuántos negocios de tu
-# ciudad", no "cuántos de los que encontró un proveedor en particular".
+# That is why the report counts EVERYTHING there is for the city, wherever it
+# came from. Filtering it to Overture would do the opposite of what the report
+# promises: the number shown to the bakery owner is "how many businesses in your
+# city", not "how many of the ones a particular provider found".
 
 
 @dataclass
 class BrechaRubro:
-    """La brecha digital de un rubro en una ciudad."""
+    """The digital gap of one category in one city."""
 
     rubro: str
     negocios: int = 0
@@ -360,24 +358,24 @@ class BrechaRubro:
 
     @property
     def auditados(self) -> int:
-        """El denominador honesto.
+        """The honest denominator.
 
-        Un negocio que todavía no se auditó no es "un negocio con web" ni "sin
-        web": no se sabe. Meterlo en el denominador diluye el porcentaje hacia
-        abajo y hace que el número más fuerte del proyecto —"el 84 % de los
-        almacenes de tu ciudad no tiene web"— sea justamente el que peor se
-        defiende cuando alguien pregunta cómo se calculó.
+        A business not audited yet is neither "a business with a website" nor
+        "without one": it is unknown. Putting it in the denominator dilutes the
+        percentage downwards and makes the project's strongest number —"84 % of
+        the grocery stores in your city have no website"— the very one that is
+        hardest to defend when someone asks how it was computed.
         """
         return self.negocios - self.sin_auditar
 
     @property
     def sin_web_propia(self) -> int:
-        """SIN_WEB + SOLO_REDES: los dos casos son "no tiene página propia"."""
+        """SIN_WEB + SOLO_REDES: both cases mean "has no website of its own"."""
         return self.sin_web + self.solo_redes
 
     def _pct(self, n: int) -> float | None:
-        # None y no 0.0 cuando no hay nada auditado: son cosas distintas y
-        # mostrar 0 % invita a concluir algo de una muestra vacía.
+        # None rather than 0.0 when nothing was audited: they are different
+        # things, and showing 0 % invites drawing conclusions from an empty sample.
         return (n / self.auditados * 100) if self.auditados else None
 
     @property
@@ -393,8 +391,8 @@ class BrechaRubro:
         return self._pct(self.web_vieja)
 
 
-# De qué diagnóstico suma cada contador. Un dict y no un if encadenado para que
-# agregar un diagnóstico nuevo sea una línea y no se olvide en dos lugares.
+# Which diagnosis each counter adds up. A dict rather than chained ifs so that
+# adding a new diagnosis is one line and does not get forgotten in two places.
 _CAMPO_POR_DIAGNOSTICO = {
     Diagnostico.SIN_WEB: "sin_web",
     Diagnostico.SOLO_REDES: "solo_redes",
@@ -418,13 +416,13 @@ class Informe:
 
 
 def nota_de_fuentes(fuentes: dict[str, int]) -> str:
-    """El aviso de fuente que tiene que acompañar al informe.
+    """The source notice that has to accompany the report.
 
-    Se arma con las fuentes que aportaron filas de verdad. Si entre ellas hay
-    OpenStreetMap, la ODbL exige el aviso incluso para un Produced Work — que es
-    lo que un agregado es. Google no exige atribución para un conteo (no se
-    redistribuye contenido suyo) pero se nombra igual, porque el informe se le
-    muestra a un tercero y de dónde salieron los números es parte del número.
+    It is built from the sources that actually contributed rows. If OpenStreetMap
+    is among them, the ODbL requires the notice even for a Produced Work — which
+    is what an aggregate is. Google does not require attribution for a count (none
+    of its content is redistributed) but it is named anyway, because the report is
+    shown to a third party and where the numbers came from is part of the number.
     """
     nombres = {
         Fuente.OVERTURE: "Overture Maps Foundation (overturemaps.org)",
@@ -439,13 +437,12 @@ def nota_de_fuentes(fuentes: dict[str, int]) -> str:
 
 
 def informe_ciudad(ciudad: str, minimo: int = 1) -> Informe:
-    """Cuántos negocios hay por rubro y qué porcentaje no tiene presencia web.
+    """How many businesses there are per category and what percentage has no web presence.
 
-    `minimo` deja afuera los rubros con menos negocios que eso: con 2 panaderías
-    relevadas, cualquier porcentaje es ruido y decirle "el 100 % de las
-    panaderías" a alguien es quedar mal en la primera repregunta. El total
-    general se calcula sobre TODOS los rubros igual, incluidos los que no
-    llegan al mínimo.
+    `minimo` leaves out categories with fewer businesses than that: with 2 bakeries
+    surveyed, any percentage is noise, and telling someone "100 % of the bakeries"
+    makes you look bad at the first follow-up question. The grand total is still
+    computed over ALL categories, including those below the minimum.
     """
     with sesion() as s:
         crudo = s.execute(
@@ -469,16 +466,16 @@ def informe_ciudad(ciudad: str, minimo: int = 1) -> Informe:
 
     filas = sorted(
         (f for f in por_rubro.values() if f.negocios >= minimo),
-        # Por cantidad de negocios sin web propia y no por porcentaje: el rubro
-        # que más vale trabajar es donde hay más puertas para golpear, no donde
-        # el porcentaje es más alto sobre cuatro locales.
+        # By the number of businesses without their own website, not by
+        # percentage: the category most worth working is where there are more
+        # doors to knock on, not where the percentage is highest over four shops.
         key=lambda f: -f.sin_web_propia,
     )
     return Informe(ciudad=ciudad, filas=filas, total=total, fuentes=fuentes)
 
 
 def exportar_informe(informe: Informe, destino: str | Path, formato: str = "csv") -> Path:
-    """El mismo informe a un archivo, para pegarlo en una propuesta."""
+    """The same report to a file, to paste into a proposal."""
     destino = Path(destino)
     destino.parent.mkdir(parents=True, exist_ok=True)
     columnas = (

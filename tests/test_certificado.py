@@ -1,10 +1,10 @@
-"""Tests del certificado roto como hallazgo vendible.
+"""Tests of the broken certificate as a sellable finding.
 
-Antes el auditor pedía todo con `verify=False`: podía leer el sitio, pero no se
-enteraba de que el certificado estaba mal. Un sitio con el certificado vencido
-salía WEB_OK y se archivaba como si estuviera perfecto — perdiendo justamente
-uno de los mejores argumentos que hay, porque Chrome le pone al visitante una
-pantalla roja de advertencia antes de dejarlo entrar.
+The auditor used to request everything with `verify=False`: it could read the
+site, but never learned that the certificate was bad. A site with an expired
+certificate came out WEB_OK and was archived as if it were perfect — losing one
+of the best arguments there is, because Chrome shows the visitor a red warning
+screen before letting them in.
 """
 
 import ssl
@@ -35,7 +35,7 @@ y hacé la clase de prueba sin cargo. Planes mensuales y trimestrales.</p>
 
 
 def _error_ssl(mensaje: str) -> httpx.ConnectError:
-    """Arma el error tal como lo entrega httpx: el de OpenSSL adentro."""
+    """Builds the error the way httpx delivers it: OpenSSL's inside."""
     error = httpx.ConnectError(f"[SSL: CERTIFICATE_VERIFY_FAILED] {mensaje}")
     try:
         raise ssl.SSLCertVerificationError(mensaje)
@@ -49,7 +49,7 @@ def auditor():
     return Auditor(concurrencia=2, timeout=5.0)
 
 
-# --- Reconocer el error ---------------------------------------------------
+# --- Recognizing the error ------------------------------------------------
 
 
 def test_reconoce_el_error_de_certificado():
@@ -57,9 +57,9 @@ def test_reconoce_el_error_de_certificado():
 
 
 def test_no_confunde_un_dns_caido_con_un_certificado():
-    """Si los confundiera, un dominio que no existe saldría WEB_DEFICIENTE en
-    vez de WEB_CAIDA, y el mensaje hablaría del certificado de una web que no
-    existe."""
+    """If it mixed them up, a domain that does not exist would come out
+    WEB_DEFICIENTE instead of WEB_CAIDA, and the message would talk about the
+    certificate of a website that does not exist."""
     assert not _es_error_de_certificado(httpx.ConnectError("Name or service not known"))
 
 
@@ -78,15 +78,15 @@ def test_traduce_el_motivo_a_criollo(mensaje: str, esperado: str):
     assert _motivo_de_certificado(_error_ssl(mensaje)) == esperado
 
 
-# --- El auditor completo --------------------------------------------------
+# --- The full auditor -----------------------------------------------------
 
 
 @respx.mock
 async def test_el_sitio_con_certificado_roto_se_mira_igual_y_queda_anotado(auditor: Auditor):
     ruta = respx.get("https://vencido.com.ar")
     ruta.side_effect = [
-        _error_ssl("certificate has expired"),  # el cliente que verifica
-        httpx.Response(200, html=WEB_SANA),  # el reintento sin verificar
+        _error_ssl("certificate has expired"),  # the verifying client
+        httpx.Response(200, html=WEB_SANA),  # the retry without verification
     ]
 
     r = await auditor.auditar("https://vencido.com.ar", "011 15-3456-7890")

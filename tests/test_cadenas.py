@@ -1,8 +1,8 @@
-"""Tests de la detección de cadenas.
+"""Chain detection tests.
 
-El costo de un falso positivo es alto: descartar a un local independiente porque
-se llama parecido a una franquicia es perder un cliente real. Por eso hay tantos
-tests de lo que NO tiene que marcarse.
+The cost of a false positive is high: discarding an independent shop because
+its name resembles a franchise means losing a real client. That is why there are
+so many tests of what must NOT be flagged.
 """
 
 import pytest
@@ -35,7 +35,7 @@ def _lead(nombre: str, place_id: str) -> Lead:
     )
 
 
-# --- Normalización --------------------------------------------------------
+# --- Normalization --------------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -51,7 +51,7 @@ def test_las_variantes_del_mismo_nombre_convergen(a: str, b: str):
     assert normalizar_nombre(a) == normalizar_nombre(b)
 
 
-# --- Lista conocida -------------------------------------------------------
+# --- Known list -----------------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -77,11 +77,11 @@ def test_los_locales_independientes_no_se_marcan(nombre: str):
     assert not es_cadena_conocida(nombre), f"{nombre!r} es un lead real, no una cadena"
 
 
-# --- Detección por repetición --------------------------------------------
+# --- Detection by repetition ---------------------------------------------
 
 
 def test_tres_sucursales_hacen_una_cadena(s):
-    """La cadena local que no está en ninguna lista."""
+    """The local chain that is on no list."""
     for i in range(3):
         s.add(_lead("Rondó Café", f"node/{i}"))
     s.commit()
@@ -93,7 +93,7 @@ def test_tres_sucursales_hacen_una_cadena(s):
 
 
 def test_dos_sucursales_todavia_no_alcanzan(s):
-    """Dos puede ser un local que se mudó o un duplicado de datos."""
+    """Two may be a shop that moved or a data duplicate."""
     for i in range(2):
         s.add(_lead("Rondó Café", f"node/{i}"))
     s.commit()
@@ -105,7 +105,7 @@ def test_dos_sucursales_todavia_no_alcanzan(s):
 
 
 def test_el_mismo_local_en_dos_fuentes_no_es_cadena(s):
-    """Traído por Overpass y por Google es un solo negocio, no dos sucursales."""
+    """Brought by Overpass and by Google it is one business, not two branches."""
     s.add(_lead("Lobo Café", "node/1"))
     google = _lead("Lobo Café", "node/1")
     google.fuente = Fuente.GOOGLE
@@ -142,7 +142,7 @@ def test_la_deteccion_es_idempotente(s):
 
 
 def test_una_sucursal_nueva_convierte_en_cadena_a_las_anteriores(s):
-    """Las sucursales llegan en corridas distintas, a veces con semanas de diferencia."""
+    """Branches arrive in different runs, sometimes weeks apart."""
     for i in range(2):
         s.add(_lead("Rondó Café", f"node/{i}"))
     s.commit()

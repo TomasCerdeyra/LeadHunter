@@ -1,15 +1,16 @@
-"""Tablero de rendimiento por nicho.
+"""Performance dashboard by niche.
 
-La pregunta que contesta: *¿qué conviene prospectar?* No todos los rubros ni
-todas las ciudades rinden igual, y la intuición engaña. Hay que medirlo.
+The question it answers: *what is worth prospecting?* Not every category or city
+performs the same, and intuition is misleading. It has to be measured.
 
-La métrica que importa no es cuántos negocios encontrás sino **qué porcentaje
-termina siendo un lead vendible**. Un rubro que devuelve 500 negocios con web
-propia vale menos que uno que devuelve 60 sin web y con teléfono.
+The metric that matters is not how many businesses you find but **what
+percentage ends up as a sellable lead**. A category that returns 500 businesses
+with their own website is worth less than one that returns 60 with no website and
+a phone.
 
-Con esto se pueden probar hipótesis concretas: ¿los pueblos chicos tienen más
-negocios sin web que las capitales? ¿Los rubros de oficio rinden más que los
-gastronómicos? El tablero contesta con datos de tus propias corridas.
+With this you can test concrete hypotheses: do small towns have more businesses
+without a website than capitals? Do trade categories perform better than food
+ones? The dashboard answers with data from your own runs.
 """
 
 import re
@@ -23,13 +24,13 @@ from .models import Contacto, Diagnostico, EstadoLead, Lead, Visto
 
 log = get_logger(__name__)
 
-# Estados que significan "este lead sirve".
+# States that mean "this lead is useful".
 #
-# NO_VENDIBLE queda afuera a propósito. Los WEB_OK ahora se conservan en `leads`
-# en vez de irse a `vistos`, así que siguen contando en `encontrados` (el
-# denominador no se movió) pero no pueden contar como vendibles: si contaran, la
-# tasa de conversión subiría sola el día que dejamos de archivarlos, sin que
-# hubiera cambiado un solo resultado real.
+# NO_VENDIBLE is left out on purpose. WEB_OK leads are now kept in `leads`
+# instead of going to `vistos`, so they still count in `encontrados` (the
+# denominator did not move) but they cannot count as sellable: if they did, the
+# conversion rate would rise on its own the day we stopped archiving them,
+# without a single real result having changed.
 ESTADOS_UTILES = (EstadoLead.AUDITADO,)
 
 
@@ -44,27 +45,27 @@ class Rendimiento:
 
     @property
     def tasa(self) -> float:
-        """Porcentaje de negocios encontrados que terminaron siendo leads."""
+        """Percentage of businesses found that ended up as leads."""
         return (self.vendibles / self.encontrados * 100) if self.encontrados else 0.0
 
     @property
     def calidad(self) -> float:
-        """Porcentaje de los leads que son de los diagnósticos que mejor convierten."""
+        """Percentage of leads that have the best-converting diagnoses."""
         return ((self.solo_redes + self.sin_web) / self.vendibles * 100) if self.vendibles else 0.0
 
 
 def tablero(minimo_encontrados: int = 10) -> list[Rendimiento]:
-    """Rendimiento de cada combinación rubro+ciudad ya prospectada, mejor primero.
+    """Performance of every category+city combination already prospected, best first.
 
-    `minimo_encontrados` filtra las corridas demasiado chicas para sacar
-    conclusiones: con 3 negocios, cualquier porcentaje es ruido.
+    `minimo_encontrados` filters out runs too small to draw conclusions from: with
+    3 businesses, any percentage is noise.
 
-    Ojo con el denominador: los negocios descartados viven en `vistos`, no en
-    `leads`. Contando sólo `leads` la tasa daba 100% siempre, porque el
-    denominador eran justamente los que habían sobrevivido.
+    Mind the denominator: discarded businesses live in `vistos`, not in `leads`.
+    Counting only `leads`, the rate always came out 100%, because the denominator
+    was exactly the ones that had survived.
     """
     with sesion() as s:
-        # Los descartados también fueron "encontrados": van al denominador.
+        # Discarded ones were "found" too: they go in the denominator.
         descartados_por_nicho = {
             (rubro, ciudad): n
             for rubro, ciudad, n in s.execute(
@@ -77,9 +78,9 @@ def tablero(minimo_encontrados: int = 10) -> list[Rendimiento]:
                 Lead.ciudad,
                 func.count().label("encontrados"),
                 func.count().filter(Lead.estado.in_(ESTADOS_UTILES)).label("vendibles"),
-                # Los diagnósticos se cuentan sólo sobre los leads vivos: si se
-                # contaran sobre todos, entrarían los descartados y la "calidad"
-                # podía dar más de 100%.
+                # Diagnoses are counted only over live leads: counting them over
+                # all of them would let the discarded ones in, and "calidad"
+                # could exceed 100%.
                 func.count()
                 .filter(
                     Lead.diagnostico == Diagnostico.SOLO_REDES,
@@ -111,8 +112,8 @@ def tablero(minimo_encontrados: int = 10) -> list[Rendimiento]:
             )
         )
 
-    # Nichos donde se descartó todo y no quedó ni un lead: son los que peor
-    # rinden, y justamente por eso hay que verlos.
+    # Niches where everything was discarded and not a single lead was left: they
+    # perform worst, and that is exactly why they have to be visible.
     for (rubro, ciudad), descartados in vistos_por_nicho.items():
         resultados.append(Rendimiento(rubro=rubro, ciudad=ciudad, encontrados=descartados))
 
@@ -123,11 +124,12 @@ def tablero(minimo_encontrados: int = 10) -> list[Rendimiento]:
 
 
 def sugerir_objetivos(cantidad: int = 5) -> list[tuple[str, str, str]]:
-    """Propone qué probar después, en base a lo que ya rindió.
+    """Suggests what to try next, based on what already performed.
 
-    Es deliberadamente simple: toma los rubros que mejor tasa dieron y sugiere
-    llevarlos a las ciudades donde todavía no se probaron. Sin machine learning
-    ni nada por el estilo — con este volumen de datos sería humo.
+    It is deliberately simple: it takes the categories with the best rate and
+    suggests taking them to the cities where they have not been tried yet. No
+    machine learning or anything like it — with this volume of data it would be
+    smoke and mirrors.
     """
     datos = tablero()
     if not datos:

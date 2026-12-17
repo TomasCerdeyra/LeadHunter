@@ -1,9 +1,9 @@
-"""La página de Acciones: correr algo a mano y dirigir el bucle.
+"""The Acciones page: run something by hand and steer the loop.
 
-Todo contra SQLite en memoria y un objetivos.json temporal: sin red
-y sin tocar Supabase. Las acciones que tardarían de verdad se reemplazan por una
-falsa con un semáforo, que es la única forma de probar "no bloquea" y "una por
-vez" sin quedarse esperando minutos.
+Everything runs against in-memory SQLite and a temporary objetivos.json: no
+network and no Supabase. Actions that would really take long are replaced by a
+fake held by a semaphore, which is the only way to test "does not block" and
+"one at a time" without waiting for minutes.
 """
 
 import sqlite3
@@ -26,8 +26,8 @@ from leadhunter.web import crear_app
 
 
 def _motor():
-    # StaticPool + check_same_thread: la app corre en otro hilo y las acciones en
-    # uno propio. Sin esto, cada hilo abriría su propia base vacía en memoria.
+    # StaticPool + check_same_thread: the app runs in one thread and the actions in
+    # their own. Without this, each thread would open its own empty in-memory base.
     engine = create_engine(
         "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
     )
@@ -40,8 +40,8 @@ def _enchufar(monkeypatch, tmp_path, engine, objetivos=None):
     monkeypatch.setattr(db, "_Sesion", sessionmaker(bind=engine, expire_on_commit=False))
     monkeypatch.setattr(objetivos_mod, "ARCHIVO", tmp_path / "objetivos.json")
     objetivos_mod.guardar(objetivos or [Objetivo(ciudad="La Plata")])
-    # Cada test arranca sin ninguna corrida a cuestas: `CORRIDAS` es global del
-    # proceso y el resultado de un test no puede filtrarse al siguiente.
+    # Each test starts with no runs left over: `CORRIDAS` is process-wide and one
+    # test's result must not leak into the next.
     monkeypatch.setattr(acciones_mod, "CORRIDAS", acciones_mod.Corridas())
 
 
@@ -55,7 +55,7 @@ def cliente(tmp_path, monkeypatch):
 
 @pytest.fixture
 def sin_base(tmp_path, monkeypatch):
-    """El panel con la base caída, como cuando Supabase pausa el proyecto."""
+    """The panel with the base down, as when Supabase pauses the project."""
 
     def explota():
         raise sqlite3.OperationalError("connection failed: FATAL: tenant not found")
@@ -67,10 +67,10 @@ def sin_base(tmp_path, monkeypatch):
 
 @pytest.fixture
 def accion_lenta(monkeypatch):
-    """Una acción que no termina hasta que el test la suelta.
+    """An action that does not finish until the test releases it.
 
-    Es lo que permite mirar el estado intermedio: con una acción real y rápida,
-    "corriendo" ya pasó para cuando el test pregunta.
+    It is what lets the test see the intermediate state: with a real, fast action,
+    "corriendo" is already over by the time the test asks.
     """
     soltar = threading.Event()
 
@@ -105,15 +105,14 @@ def _esperar_a_que_termine(cliente, segundos: float = 10) -> dict:
     raise AssertionError("la acción no terminó nunca")
 
 
-# --- Trabajo en segundo plano ---------------------------------------------
+# --- Background work ------------------------------------------------------
 
 
 def test_una_accion_larga_no_bloquea_el_request(cliente, accion_lenta):
-    """Contesta enseguida y el progreso se pregunta aparte.
+    """Answers right away; the progress is asked for separately.
 
-    Los `rediagnosticar` tardan minutos: sostener el request todo
-    ese rato deja al navegador con la rueda girando y se corta con cualquier
-    proxy en el medio.
+    `rediagnosticar` runs take minutes: holding the request all that time leaves
+    the browser spinning, and any proxy in between cuts it off.
     """
     empezo = time.monotonic()
     r = cliente.post("/api/acciones/lenta", json={"simulacro": False})
@@ -132,7 +131,7 @@ def test_una_accion_larga_no_bloquea_el_request(cliente, accion_lenta):
 
 
 def test_no_se_puede_largar_una_segunda_con_una_corriendo(cliente, accion_lenta):
-    """Dos `rediagnosticar` a la vez escriben el mismo lead desde dos lados."""
+    """Two `rediagnosticar` runs at once write the same lead from two sides."""
     assert cliente.post("/api/acciones/lenta", json={}).status_code == 202
 
     r = cliente.post("/api/acciones/lenta", json={})
@@ -142,13 +141,13 @@ def test_no_se_puede_largar_una_segunda_con_una_corriendo(cliente, accion_lenta)
 
     accion_lenta.set()
     _esperar_a_que_termine(cliente)
-    # Y cuando termina, la siguiente entra: el candado se suelta solo.
+    # And when it finishes, the next one gets in: the lock releases itself.
     assert cliente.post("/api/acciones/salud", json={}).status_code == 202
     _esperar_a_que_termine(cliente)
 
 
 def test_el_error_de_una_accion_queda_a_la_vista(cliente, monkeypatch):
-    """Que falle no puede ser una pantalla que no dice nada."""
+    """A failure cannot be a screen that says nothing."""
 
     async def explota(ctx):
         raise RuntimeError("se cayó Overture")
@@ -165,7 +164,7 @@ def test_el_error_de_una_accion_queda_a_la_vista(cliente, monkeypatch):
     assert estado["resultado"] is None
 
 
-# --- El simulacro no escribe ----------------------------------------------
+# --- The dry run does not write -------------------------------------------
 
 
 def _solo_redes_sin_perfil(s) -> Lead:
@@ -209,11 +208,11 @@ def test_en_serio_si_cambia(cliente):
         assert s.scalar(select(Lead)).diagnostico is Diagnostico.SIN_WEB
 
 
-# --- Lo que no se puede correr ahora --------------------------------------
+# --- What cannot run right now --------------------------------------------
 
 
 def test_sin_api_key_la_accion_sale_deshabilitada_con_el_motivo(cliente, monkeypatch):
-    """No falla al tocarla: no se puede tocar, y dice por qué."""
+    """It does not fail when clicked: it cannot be clicked, and it says why."""
     from leadhunter.config import get_config
 
     monkeypatch.setattr(get_config(), "google_maps_api_key", "")
@@ -224,8 +223,8 @@ def test_sin_api_key_la_accion_sale_deshabilitada_con_el_motivo(cliente, monkeyp
     assert comparar["disponible"] is False
     assert "GOOGLE_MAPS_API_KEY" in comparar["motivo"]
 
-    # Y si alguien la larga igual (pestaña vieja, curl), es un 400 con el motivo,
-    # no una corrida que arranca y explota adentro.
+    # And if someone launches it anyway (old tab, curl), it is a 400 with the
+    # reason, not a run that starts and blows up inside.
     r = cliente.post(
         "/api/acciones/comparar", json={"parametros": {"rubro": "kiosco", "ciudad": "La Plata"}}
     )
@@ -235,10 +234,10 @@ def test_sin_api_key_la_accion_sale_deshabilitada_con_el_motivo(cliente, monkeyp
 
 
 def test_con_la_base_caida_el_catalogo_se_ve_igual(sin_base):
-    """La pantalla tiene que poder decir "esto no se puede ahora, y por qué".
+    """The screen has to be able to say "this cannot run now, and why".
 
-    Un 503 acá dejaría la pantalla vacía, que es exactamente lo que no se sabe
-    leer: no distingue "está caída" de "está rota" ni de "no hay nada".
+    A 503 here would leave the screen empty, which is exactly what nobody can read:
+    it does not tell "it is down" from "it is broken" or "there is nothing".
     """
     d = sin_base.get("/api/acciones").json()
 
@@ -246,7 +245,7 @@ def test_con_la_base_caida_el_catalogo_se_ve_igual(sin_base):
     rediagnosticar = next(a for a in d["acciones"] if a["clave"] == "rediagnosticar")
     assert rediagnosticar["disponible"] is False
     assert "base" in rediagnosticar["motivo"].lower()
-    # El catálogo entero se sigue viendo, aunque no se pueda correr.
+    # The whole catalog is still shown, even if it cannot run.
     assert {"rediagnosticar", "censo", "salud"} <= {a["clave"] for a in d["acciones"]}
 
 
@@ -259,7 +258,7 @@ def test_con_la_base_caida_largar_una_accion_avisa_y_no_arranca(sin_base):
 
 
 def test_el_catalogo_dice_lo_que_no_tiene_boton(cliente):
-    """Sin esto, el dueño no sabe si falta el botón o si hay un motivo."""
+    """Without this, the owner cannot tell if the button is missing or held back."""
     d = cliente.get("/api/acciones").json()
 
     comandos = {f["comando"] for f in d["lo_hace_el_bucle"]}
@@ -275,7 +274,7 @@ def test_el_catalogo_dice_lo_que_no_tiene_boton(cliente):
 
 
 def test_cada_accion_dice_que_hace_y_que_consecuencia_tiene(cliente):
-    """El pedido era que se sepa qué se puede hacer con sólo mirar la pantalla."""
+    """The ask was to know what can be done just by looking at the screen."""
     for a in cliente.get("/api/acciones").json()["acciones"]:
         assert a["nombre"] and not a["nombre"].islower(), "nombre en criollo, no el comando"
         assert len(a["que_hace"]) > 30
@@ -290,7 +289,7 @@ def test_las_que_gastan_plata_lo_dicen_con_el_numero(cliente):
     assert d["censo"]["costo"] == "", "mirar la base no gasta nada"
 
 
-# --- La próxima ciudad ya no se elige: el bucle no prospecta ------------
+# --- The next city is no longer picked: the loop does not prospect ------
 
 
 def test_ya_no_se_puede_forzar_la_proxima_ciudad(cliente):
@@ -301,7 +300,7 @@ def test_ya_no_se_puede_forzar_la_proxima_ciudad(cliente):
     assert "proxima" not in d and "forzada" not in d
 
 
-# --- Dirigir el bucle: pausar una etapa suelta ----------------------------
+# --- Steering the loop: pausing a single stage ----------------------------
 
 
 class _Prospeccion:
@@ -328,7 +327,7 @@ def _mockear(monkeypatch, hechos):
 
 @pytest.mark.asyncio
 async def test_pausar_una_etapa_hace_que_el_bucle_la_saltee(cliente, monkeypatch):
-    """El escalón que faltaba entre "todo prendido" y "todo apagado"."""
+    """The missing step between "everything on" and "everything off"."""
     hechos = []
     _mockear(monkeypatch, hechos)
     with db.sesion() as s:
@@ -355,10 +354,10 @@ async def test_pausar_una_etapa_hace_que_el_bucle_la_saltee(cliente, monkeypatch
 
 
 def test_la_pausa_sobrevive_a_un_reinicio(tmp_path, monkeypatch):
-    """Va a la tabla `ajustes` y no a una variable del proceso.
+    """It goes to the `ajustes` table, not to a process variable.
 
-    Una pausa que se olvida al reiniciar es peor que no tenerla: el dueño cree
-    que la auditoría está frenada y en realidad hace horas que volvió sola.
+    A pause forgotten on restart is worse than none: the owner thinks the audit is
+    stopped when it actually resumed on its own hours ago.
     """
     engine = _motor()
     _enchufar(monkeypatch, tmp_path, engine)
@@ -366,8 +365,8 @@ def test_la_pausa_sobrevive_a_un_reinicio(tmp_path, monkeypatch):
     with TestClient(crear_app()) as antes:
         antes.post("/api/bucle/etapa", json={"etapa": "auditoria", "pausada": True})
 
-    # Otro proceso: app nueva, sin nada en memoria. Lo único que sobrevive es
-    # lo que se escribió en la base.
+    # Another process: a new app, nothing in memory. The only thing that survives
+    # is what was written to the base.
     monkeypatch.setattr(acciones_mod, "CORRIDAS", acciones_mod.Corridas())
     with TestClient(crear_app()) as despues:
         etapas = {e["clave"]: e for e in despues.get("/api/bucle").json()["etapas"]}
@@ -395,7 +394,7 @@ def test_la_unica_etapa_que_se_pausa_es_la_auditoria(cliente):
 
 
 def test_una_pausa_vieja_de_redaccion_guardada_se_ignora(cliente):
-    """Una base con la fila de antes ("redaccion") no rompe nada: se ignora."""
+    """A base with the old row ("redaccion") breaks nothing: it is ignored."""
     db.set_ajuste(db.ETAPAS_EN_PAUSA, "redaccion,auditoria")
 
     assert db.etapas_en_pausa() == {"auditoria"}
@@ -403,14 +402,14 @@ def test_una_pausa_vieja_de_redaccion_guardada_se_ignora(cliente):
 
 
 def test_las_pausas_se_ven_en_el_resumen(cliente):
-    """Una etapa frenada explica un embudo que no se mueve, y eso se mira en Inicio."""
+    """A paused stage explains a funnel that does not move; Inicio shows it."""
     cliente.post("/api/bucle/etapa", json={"etapa": "auditoria", "pausada": True})
 
     assert cliente.get("/api/resumen").json()["etapas_en_pausa"] == ["auditoria"]
 
 
 def test_con_la_base_caida_el_bucle_muestra_lo_que_puede(sin_base):
-    """Las ciudades salen de un JSON; las pausas, de la base."""
+    """Cities come from a JSON; pauses, from the base."""
     d = sin_base.get("/api/bucle").json()
 
     assert d["etapas"] is None, "null y no una lista vacía: no se pudo leer"

@@ -1,4 +1,4 @@
-"""Panel de control web del agente."""
+"""The agent's web control panel."""
 
 from .app import crear_app
 

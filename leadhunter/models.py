@@ -1,15 +1,16 @@
-"""Modelo de datos.
+"""Data model.
 
-Dos decisiones que valen la pena explicar:
+Two decisions worth explaining:
 
-1. `estado` y `diagnostico` son columnas separadas. `estado` es dónde está el
-   lead en el pipeline; `diagnostico` es qué le encontramos. Meterlos en un solo
-   enum (NUEVO -> SIN_WEB -> AUDITADO) hace que al avanzar de estado pierdas
-   el hallazgo, y después no podés responder "¿cuántos sin-web auditados hay?".
+1. `estado` and `diagnostico` are separate columns. `estado` is where the lead
+   is in the pipeline; `diagnostico` is what we found. Putting them in a single
+   enum (NUEVO -> SIN_WEB -> AUDITADO) means that moving the state forward loses
+   the finding, and then you cannot answer "how many audited no-website leads
+   are there?".
 
-2. El teléfono vive en su propia tabla. Una cadena con 5 sucursales son 5
-   place_id distintos y UN solo número: los cinco leads quedan en la base y
-   apuntan al mismo `Contacto`, así se ve que son el mismo dueño.
+2. The phone number lives in its own table. A chain with 5 branches is 5
+   different place_ids and ONE single number: all five leads stay in the database
+   and point to the same `Contacto`, which shows they have the same owner.
 """
 
 from datetime import UTC, date, datetime
@@ -39,7 +40,7 @@ def ahora() -> datetime:
     return datetime.now(UTC)
 
 
-# JSONB en Postgres, JSON común en SQLite (para poder testear sin red).
+# JSONB on Postgres, plain JSON on SQLite (so tests can run without a network).
 JSONFlexible = JSON().with_variant(JSONB, "postgresql")
 # Same, but None is SQL NULL instead of the JSON value 'null'. The Google data
 # uses it so "emptied" is a plain IS NULL in both engines.
@@ -51,7 +52,7 @@ class Base(DeclarativeBase):
 
 
 class Fuente(StrEnum):
-    """De dónde salió el prospecto."""
+    """Where the prospect came from."""
 
     GOOGLE = "google"
     OVERPASS = "overpass"
@@ -60,23 +61,23 @@ class Fuente(StrEnum):
 
 
 class EstadoLead(StrEnum):
-    """Dónde está el lead en el pipeline. Ortogonal al diagnóstico."""
+    """Where the lead is in the pipeline. Orthogonal to the diagnosis."""
 
-    NUEVO = "NUEVO"  # descubierto, sin auditar
-    AUDITADO = "AUDITADO"  # ya sabemos qué le pasa
-    ERROR_AUDITORIA = "ERROR_AUDITORIA"  # falló la auditoría, reintentable
-    SIN_CONTACTO = "SIN_CONTACTO"  # sin teléfono, email ni perfil: inservible
-    # Tiene web y anda: no hay nada que venderle del producto de hoy. No se
-    # archiva en `vistos` —que guarda seis campos y borra nombre, teléfono,
-    # dirección y URL— por dos motivos: es el mercado del producto de
-    # remodelación de web vieja, y es el único segmento del embudo con prueba
-    # positiva de que el negocio existe (el servidor contestó, alguien paga el
-    # hosting). Recuperarlos después cuesta volver a barrer la ciudad entera;
-    # guardarlos cuesta unos KB.
+    NUEVO = "NUEVO"  # discovered, not audited
+    AUDITADO = "AUDITADO"  # we already know what is going on
+    ERROR_AUDITORIA = "ERROR_AUDITORIA"  # the audit failed, retryable
+    SIN_CONTACTO = "SIN_CONTACTO"  # no phone, email or profile: useless
+    # Has a website and it works: there is nothing of today's product to sell
+    # them. It is not archived in `vistos` —which keeps six fields and drops name,
+    # phone, address and URL— for two reasons: it is the market for the old-site
+    # redesign product, and it is the only funnel segment with positive proof
+    # that the business exists (the server answered, someone pays for hosting).
+    # Getting them back later means sweeping the whole city again; keeping them
+    # costs a few KB.
     NO_VENDIBLE = "NO_VENDIBLE"
 
 
-# Estados en los que el lead ya no se toca más.
+# States in which the lead is no longer touched.
 ESTADOS_TERMINALES = {
     EstadoLead.SIN_CONTACTO,
     EstadoLead.NO_VENDIBLE,
@@ -84,75 +85,75 @@ ESTADOS_TERMINALES = {
 
 
 class Diagnostico(StrEnum):
-    """Qué le encontramos. Ordenado de mejor a peor oportunidad comercial."""
+    """What we found. Ordered from best to worst sales opportunity."""
 
-    SOLO_REDES = "SOLO_REDES"  # su "web" es un Instagram/Facebook: el mejor lead
-    SIN_WEB = "SIN_WEB"  # no tiene nada
-    WEB_CAIDA = "WEB_CAIDA"  # tiene dominio pero no responde / 4xx / 5xx
-    WEB_DEFICIENTE = "WEB_DEFICIENTE"  # anda, pero con problemas medibles
-    # Anda bien y no tiene nada roto, pero está hecha hace más de una década:
-    # Flash, tablas de maquetación, jQuery 1, un footer que dice © 2011. No es
-    # lead del producto de hoy —ya tiene web— sino del de remodelación. Las
-    # señales y el umbral están en `auditoria/antiguedad.py`.
+    SOLO_REDES = "SOLO_REDES"  # its "website" is an Instagram/Facebook: the best lead
+    SIN_WEB = "SIN_WEB"  # has nothing
+    WEB_CAIDA = "WEB_CAIDA"  # has a domain but does not respond / 4xx / 5xx
+    WEB_DEFICIENTE = "WEB_DEFICIENTE"  # works, but with measurable problems
+    # Works fine and nothing is broken, but it was built more than a decade ago:
+    # Flash, layout tables, jQuery 1, a footer that says © 2011. It is not a lead
+    # for today's product —it already has a website— but for the redesign one.
+    # The signals and the threshold are in `auditoria/antiguedad.py`.
     WEB_VIEJA = "WEB_VIEJA"
-    WEB_OK = "WEB_OK"  # no es lead
+    WEB_OK = "WEB_OK"  # not a lead
 
 
-# Cuanto más bajo el número, mejor la oportunidad. Sirve para priorizar la cola.
+# The lower the number, the better the opportunity. Used to prioritize the queue.
 PRIORIDAD_DIAGNOSTICO: dict[Diagnostico, int] = {
     Diagnostico.SOLO_REDES: 0,
     Diagnostico.SIN_WEB: 1,
     Diagnostico.WEB_CAIDA: 2,
     Diagnostico.WEB_DEFICIENTE: 3,
-    # Abajo de todos los vendibles y arriba de WEB_OK. El motivo no es que sea
-    # peor negocio, sino que es OTRO negocio: para el producto que se vende hoy
-    # —hacerle una web a quien no tiene— un WEB_VIEJA es el peor lead posible,
-    # porque ya tiene una y le funciona.
+    # Below all the sellable ones and above WEB_OK. Not because it is a worse
+    # deal, but because it is a DIFFERENT deal: for the product sold today
+    # —building a website for someone who has none— a WEB_VIEJA is the worst
+    # possible lead, because it already has one and it works.
     #
-    # Lo que lo pone por encima de WEB_OK es que es el único segmento del embudo
-    # con vida probada: el servidor contestó y alguien está pagando el hosting.
-    # SOLO_REDES y SIN_WEB, que van primeros, no prueban absolutamente nada
-    # sobre si el negocio sigue abierto (ver el enum `Vitalidad`).
+    # What puts it above WEB_OK is that it is the only funnel segment with
+    # proven life: the server answered and someone is paying for hosting.
+    # SOLO_REDES and SIN_WEB, which go first, prove absolutely nothing about
+    # whether the business is still open (see the `Vitalidad` enum).
     #
-    # Cuando exista la cola del producto de remodelación, este número no va a
-    # servir para ordenarla: ahí WEB_VIEJA es el 0 y el resto no entra. Son dos
-    # colas distintas sobre la misma base, no una sola con otro orden.
+    # When the redesign product's queue exists, this number will not work for
+    # ordering it: there WEB_VIEJA is 0 and the rest does not get in. They are
+    # two different queues over the same database, not one with another order.
     Diagnostico.WEB_VIEJA: 4,
     Diagnostico.WEB_OK: 99,
 }
 
 
 class Vitalidad(StrEnum):
-    """Cuánta prueba tenemos de que el negocio todavía existe.
+    """How much proof we have that the business still exists.
 
-    Es un eje distinto de `Diagnostico`, y además está inversamente correlacionado
-    con él: los dos diagnósticos que el sistema manda primero (SOLO_REDES, SIN_WEB)
-    son justamente los que no prueban nada, y WEB_DEFICIENTE —el peor rankeado de
-    los vendibles— es el único donde el servidor contestó.
+    It is a separate axis from `Diagnostico`, and inversely correlated with it as
+    well: the two diagnoses the system puts first (SOLO_REDES, SIN_WEB) are exactly
+    the ones that prove nothing, and WEB_DEFICIENTE —the lowest ranked of the
+    sellable ones— is the only one where the server answered.
 
-    Una sola columna ordenada, y no dos booleanos, por dos motivos:
+    A single ordered column, and not two booleans, for two reasons:
 
-    1. El consumidor hace una sola pregunta: "¿a éste ya sé que está vivo?".
-       Con booleanos esa pregunta es un OR que hay que repetir en cada query.
-    2. El `businessStatus` de Google no es un tercer booleano: su respuesta
-       puede ser *negativa* (CLOSED_PERMANENTLY), y un OR de booleanos
-       no puede expresar "sabemos que está cerrado". Un enum sí.
+    1. The consumer asks a single question: "do I already know this one is alive?".
+       With booleans that question is an OR to repeat in every query.
+    2. Google's `businessStatus` is not a third boolean: its answer can be
+       *negative* (CLOSED_PERMANENTLY), and an OR of booleans cannot express
+       "we know it is closed". An enum can.
 
-    Ordenado de menos a más evidencia. Los dos valores de Google salen del
-    `businessStatus` que devuelve Places al prospectar.
+    Ordered from less to more evidence. The two Google values come from the
+    `businessStatus` that Places returns while prospecting.
     """
 
-    DESCONOCIDA = "DESCONOCIDA"  # todavía no se auditó: no miramos nada
-    SIN_SENIAL = "SIN_SENIAL"  # se auditó y no hubo ninguna prueba de vida
-    # El servidor contestó, así que alguien está pagando el hosting. Es prueba
-    # positiva, pero la más débil de las dos: un dominio parkeado o con
-    # renovación automática también contesta.
+    DESCONOCIDA = "DESCONOCIDA"  # not audited yet: we have not looked at anything
+    SIN_SENIAL = "SIN_SENIAL"  # audited, and there was no sign of life
+    # The server answered, so someone is paying for hosting. It is positive
+    # proof, but the weaker of the two: a parked or auto-renewing domain answers
+    # too.
     WEB_RESPONDE = "WEB_RESPONDE"
-    # Hay un link wa.me publicado en la web. Prueba las dos cosas a la vez —el
-    # sitio respondió *y* el canal por el que vamos a escribir está publicado—,
-    # por eso va arriba de WEB_RESPONDE.
+    # There is a wa.me link published on the website. It proves both things at
+    # once —the site answered *and* the channel we will write through is
+    # published—, which is why it ranks above WEB_RESPONDE.
     WHATSAPP_PUBLICADO = "WHATSAPP_PUBLICADO"
-    # --- Estado del local según Google Places (`businessStatus`) ---
+    # --- Business status according to Google Places (`businessStatus`) ---
     # Open, but nothing recent proves it: Google marks OPERATIONAL anything not
     # reported closed (1,422 of 1,496 leads in San Pedro), so on its own it is
     # weaker than a website that answers.
@@ -181,8 +182,8 @@ ESCALA_VITALIDAD = [
 ]
 
 
-# Vitalidad que ya cuenta como "probada": hay evidencia positiva de que el
-# negocio sigue abierto.
+# Vitality that already counts as "proven": there is positive evidence that the
+# business is still open.
 VITALIDAD_PROBADA = {
     Vitalidad.WEB_RESPONDE,
     Vitalidad.WHATSAPP_PUBLICADO,
@@ -191,14 +192,14 @@ VITALIDAD_PROBADA = {
 }
 
 
-# Los diagnósticos que son oportunidad para el producto de hoy (hacerle una web
-# a quien no tiene o la tiene rota). Todo lo que queda afuera se conserva entero
-# en `leads` con estado NO_VENDIBLE. Ver `auditoria/proceso.py`.
+# The diagnoses that are an opportunity for today's product (building a website
+# for someone who has none or has a broken one). Everything left out is kept
+# whole in `leads` with state NO_VENDIBLE. See `auditoria/proceso.py`.
 #
-# WEB_VIEJA queda AFUERA a propósito, y no por ser mal lead: es el único con
-# vida probada, pero es el mercado de otro producto (remodelación). Es un
-# segmento identificado y consultable (`leadhunter leads --diagnostico
-# WEB_VIEJA`, y el filtro del panel).
+# WEB_VIEJA is left OUT on purpose, and not for being a bad lead: it is the only
+# one with proven life, but it is the market for another product (redesign). It
+# is an identified, queryable segment (`leadhunter leads --diagnostico
+# WEB_VIEJA`, and the panel filter).
 DIAGNOSTICOS_VENDIBLES = {
     Diagnostico.SOLO_REDES,
     Diagnostico.SIN_WEB,
@@ -208,11 +209,11 @@ DIAGNOSTICOS_VENDIBLES = {
 
 
 def _enum_col(enum_cls: type[StrEnum]):
-    """Enum guardado como VARCHAR sin CHECK constraint.
+    """Enum stored as VARCHAR with no CHECK constraint.
 
-    Da la ergonomía del enum en Python sin que agregar un estado nuevo requiera
-    migrar un constraint. En un proyecto que recién arranca los estados cambian
-    seguido.
+    Gives the ergonomics of a Python enum without adding a new state requiring a
+    constraint migration. In a project that is just starting, states change
+    often.
     """
     return SAEnum(
         enum_cls,
@@ -224,21 +225,21 @@ def _enum_col(enum_cls: type[StrEnum]):
 
 
 class Contacto(Base):
-    """Un número de teléfono. Uno solo, aunque lo compartan varios locales.
+    """A phone number. Just one, even if several shops share it.
 
-    Varios leads con el mismo número apuntan a la misma fila: así se ve que son
-    el mismo dueño sin perder ninguno de los locales.
+    Several leads with the same number point to the same row: that shows they
+    have the same owner without losing any of the shops.
     """
 
     __tablename__ = "contactos"
 
     id: Mapped[int] = mapped_column(primary_key=True)
 
-    # E.164 normalizado: +5491123456789
+    # Normalized E.164: +5491123456789
     telefono_e164: Mapped[str] = mapped_column(String(20), unique=True, index=True)
     es_movil: Mapped[bool] = mapped_column(Boolean, default=False)
 
-    # De dónde sacamos el número: "google", "wa_link_web", "html_web", "osm"
+    # Where we got the number from: "google", "wa_link_web", "html_web", "osm"
     origen: Mapped[str] = mapped_column(String(30), default="desconocido")
 
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
@@ -247,21 +248,21 @@ class Contacto(Base):
 
     @property
     def ambiguo(self) -> bool:
-        """No sabemos si es celular o línea fija. Ver `telefono.es_ambiguo_ar`."""
+        """We do not know whether it is a mobile or a landline. See `telefono.es_ambiguo_ar`."""
         from .auditoria.telefono import es_ambiguo_ar
 
         return not self.es_movil and es_ambiguo_ar(self.telefono_e164)
 
     @property
     def telefono_para_whatsapp(self) -> str:
-        """Ante la duda, la variante móvil: es la que tiene chance de funcionar."""
+        """When in doubt, the mobile variant: it is the one that has a chance of working."""
         from .auditoria.telefono import variante_whatsapp
 
         return variante_whatsapp(self.telefono_e164)
 
     @property
     def link_whatsapp_base(self) -> str:
-        """wa.me quiere el número sin el '+'."""
+        """wa.me wants the number without the '+'."""
         return f"https://wa.me/{self.telefono_para_whatsapp.lstrip('+')}"
 
     def __repr__(self) -> str:
@@ -269,9 +270,9 @@ class Contacto(Base):
 
 
 class ContactoEmail(Base):
-    """Una dirección de email. Igual que `Contacto` pero para el email.
+    """An email address. Same as `Contacto` but for email.
 
-    Una sola fila por dirección, aunque la publiquen varios locales.
+    A single row per address, even if several shops publish it.
     """
 
     __tablename__ = "contactos_email"
@@ -289,22 +290,22 @@ class ContactoEmail(Base):
 
 
 class Lead(Base):
-    """Un negocio prospectado.
+    """A prospected business.
 
-    Ojo con la retención: los campos marcados como "dato del proveedor" vienen de
-    Google y sus términos sólo permiten cachear lat/lng hasta 30 días (el place_id
-    es la excepción explícita, ese se puede guardar para siempre).
-    `datos_refrescados_en` dice cuándo llegaron. Borrarlos a tiempo queda a cargo
-    de cada usuario: `leadhunter purgar-google` (`retencion.py`) los borra
-    cuando lo corre. Un lead de Google con esa fecha y el nombre en NULL es uno ya
-    purgado (ver `retencion.condicion_purgado`). Nuestro
-    diagnóstico y el estado del lead son datos propios.
+    Mind retention: the fields marked as "provider data" come from Google, and
+    its terms only allow caching lat/lng for up to 30 days (place_id is the
+    explicit exception; it can be kept forever). `datos_refrescados_en` says when
+    they arrived. Deleting them in time is up to each user: `leadhunter
+    purgar-google` (`retencion.py`) deletes them when run. A Google lead with that
+    date and a NULL name is one already purged (see
+    `retencion.condicion_purgado`). Our diagnosis and the lead's state are our
+    own data.
     """
 
     __tablename__ = "leads"
     __table_args__ = (
-        # El anti-duplicados de verdad. place_id es estable; el nombre no
-        # ("Gimnasio Olimpo" / "Gym Olimpo" / "Olimpo Fitness" son el mismo local).
+        # The real duplicate guard. place_id is stable; the name is not
+        # ("Gimnasio Olimpo" / "Gym Olimpo" / "Olimpo Fitness" are the same shop).
         UniqueConstraint("fuente", "place_id", name="uq_lead_fuente_place"),
         Index("ix_lead_estado_prioridad", "estado", "prioridad"),
         Index("ix_lead_rubro_ciudad", "rubro", "ciudad"),
@@ -312,11 +313,11 @@ class Lead(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
 
-    # --- Identidad (permanente, no caduca) ---
+    # --- Identity (permanent, does not expire) ---
     fuente: Mapped[Fuente] = mapped_column(_enum_col(Fuente))
     place_id: Mapped[str] = mapped_column(String(255), index=True)
 
-    # --- Datos del proveedor (si fuente=google, sus términos limitan guardarlos) ---
+    # --- Provider data (if fuente=google, its terms limit storing it) ---
     nombre: Mapped[str | None] = mapped_column(String(300))
     direccion: Mapped[str | None] = mapped_column(String(500))
     telefono_original: Mapped[str | None] = mapped_column(String(50))
@@ -325,11 +326,11 @@ class Lead(Base):
         DateTime(timezone=True), default=ahora
     )
 
-    # --- Ficha completa de Google Places (dato del proveedor: caduca a los 30
-    # días como el resto). Una columna por valor de la respuesta; ver `FICHA`
-    # en `prospeccion/google_places.py`, que dice de dónde sale cada una, y
-    # `COLUMNAS_FICHA_GOOGLE` abajo. Los booleanos son NULL cuando Google no
-    # lo informa: "no sabemos" no es "no".
+    # --- Full Google Places listing (provider data: expires after 30 days like
+    # the rest). One column per response value; see `FICHA` in
+    # `prospeccion/google_places.py`, which says where each one comes from, and
+    # `COLUMNAS_FICHA_GOOGLE` below. Booleans are NULL when Google does not
+    # report them: "we do not know" is not "no".
     # Pro
     direccion_corta: Mapped[str | None] = mapped_column(Text, default=None)
     codigo_postal: Mapped[str | None] = mapped_column(String(20), default=None)
@@ -397,21 +398,21 @@ class Lead(Base):
     estacionamiento_valet: Mapped[bool | None] = mapped_column(Boolean, default=None)
     cochera_gratis: Mapped[bool | None] = mapped_column(Boolean, default=None)
     cochera_paga: Mapped[bool | None] = mapped_column(Boolean, default=None)
-    # La respuesta entera de Google para este lugar, tal cual: el respaldo de
-    # lo que hoy no tiene columna.
+    # Google's whole response for this place, as is: the backup for whatever
+    # has no column today.
     datos_google: Mapped[dict | None] = mapped_column(JSONNulable, default=None)
 
-    # Una fila por reseña. Se reemplazan enteras en cada barrido y se borran
-    # con el lead.
+    # One row per review. They are replaced wholesale on every sweep and deleted
+    # with the lead.
     resenas: Mapped[list["Resena"]] = relationship(
         back_populates="lead", cascade="all, delete-orphan"
     )
 
-    # --- Nuestra clasificación (permanente) ---
+    # --- Our classification (permanent) ---
     rubro: Mapped[str] = mapped_column(String(100), index=True)
     ciudad: Mapped[str] = mapped_column(String(120), index=True)
-    # La ubicación la da el proveedor: en un lead de Google, `purgar-google` la
-    # borra con el resto de la ficha (ver `retencion.py`).
+    # The location comes from the provider: on a Google lead, `purgar-google`
+    # deletes it along with the rest of the listing (see `retencion.py`).
     lat: Mapped[float | None] = mapped_column(Float)
     lon: Mapped[float | None] = mapped_column(Float)
 
@@ -420,72 +421,73 @@ class Lead(Base):
     )
     diagnostico: Mapped[Diagnostico | None] = mapped_column(_enum_col(Diagnostico), default=None)
 
-    # Señales medibles que justifican el diagnóstico.
-    # Ej: {"sin_viewport": true, "segundos_carga": 12.4, "https": false}
+    # Measurable signals that justify the diagnosis.
+    # E.g.: {"sin_viewport": true, "segundos_carga": 12.4, "https": false}
     detalle_diagnostico: Mapped[dict | None] = mapped_column(JSONFlexible, default=None)
 
-    # `prioridad` es el eje "oportunidad": qué tan vendible es lo que le
-    # encontramos. Es lo único que ordenaba la cola hasta ahora.
+    # `prioridad` is the "opportunity" axis: how sellable what we found is. It
+    # was the only thing ordering the queue until now.
     prioridad: Mapped[int] = mapped_column(Integer, default=99, index=True)
 
-    # --- Eje "calidad de ficha": qué tan completa y confiable es la entrada ---
+    # --- "Listing quality" axis: how complete and reliable the entry is ---
     #
-    # Va aparte de `prioridad` a propósito, sin mezclarse en un solo número. Son
-    # dos preguntas distintas ("¿le puedo vender algo?" y "¿la ficha es
-    # confiable?") y colapsarlas hace imposible explicar por qué un lead está
-    # donde está. El orden de las colas es `prioridad ASC, puntaje_ficha DESC`:
-    # el diagnóstico manda, el puntaje desempata.
+    # Kept apart from `prioridad` on purpose, not blended into a single number.
+    # They are two different questions ("can I sell them something?" and "is the
+    # listing reliable?") and collapsing them makes it impossible to explain why a
+    # lead is where it is. Queue order is `prioridad ASC, puntaje_ficha DESC`: the
+    # diagnosis rules, the score breaks ties.
 
-    # `confidence` de Overture, tal cual viene. Medido sobre 14.266 lugares de La
-    # Plata: siempre poblado, rango 0,0156-0,9994, mediana 0,604. Los otros
-    # proveedores (Overpass, Google) no lo tienen y queda en None.
+    # Overture's `confidence`, as it comes. Measured over 14,266 places in La
+    # Plata: always populated, range 0.0156-0.9994, median 0.604. The other
+    # providers (Overpass, Google) do not have it and it stays None.
     confianza: Mapped[float | None] = mapped_column(Float, default=None)
 
-    # La fecha más reciente entre las fuentes REALES de Overture. Ojo: `sources`
-    # trae siempre dos entradas y la segunda es un artefacto sintético
-    # (dataset='Overture', resource='confidence_calculation') que documenta cómo
-    # se calculó `confidence` — no es una fuente y se filtra en la consulta.
+    # The most recent date among Overture's REAL sources. Careful: `sources`
+    # always has two entries and the second is a synthetic artifact
+    # (dataset='Overture', resource='confidence_calculation') documenting how
+    # `confidence` was computed — it is not a source and is filtered in the query.
     fuente_actualizada_en: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), default=None
     )
 
-    # 0-100. Ver `leadhunter/puntaje.py`: mide calidad de ficha, NO vitalidad.
-    # Arranca en 0 y no en NULL para que los leads anteriores a esta columna
-    # queden al fondo de su prioridad en vez de arriba (en Postgres los NULL van
-    # primeros en un ORDER BY ... DESC).
+    # 0-100. See `leadhunter/puntaje.py`: it measures listing quality, NOT vitality.
+    # It starts at 0 and not NULL so leads older than this column sink to the
+    # bottom of their priority instead of the top (in Postgres NULLs come first
+    # in an ORDER BY ... DESC).
     puntaje_ficha: Mapped[int] = mapped_column(Integer, default=0, index=True)
 
-    # Columna propia y no una clave dentro de `detalle_diagnostico` porque se usa
-    # en el ORDER BY de la cola de auditoría, y ordenar por una clave de JSON hay
-    # que escribirlo distinto en SQLite y en Postgres. Ver `auditoria/proceso.py`.
+    # Its own column and not a key inside `detalle_diagnostico` because it is used
+    # in the audit queue's ORDER BY, and ordering by a JSON key has to be written
+    # differently in SQLite and in Postgres. See `auditoria/proceso.py`.
     tiene_instagram: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
 
-    # --- Eje "vitalidad": prueba de que el negocio todavía existe ---
+    # --- "Vitality" axis: proof that the business still exists ---
     vitalidad: Mapped[Vitalidad] = mapped_column(
         _enum_col(Vitalidad), default=Vitalidad.DESCONOCIDA, index=True
     )
 
-    # Sucursal de una franquicia o cadena. Es una marca, no un descarte: el lead
-    # se queda en la base y se puede filtrar.
+    # Branch of a franchise or chain. It is a flag, not a discard: the lead stays
+    # in the database and can be filtered.
     es_cadena: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
 
-    # --- Contacto (permanente) ---
+    # --- Contact (permanent) ---
     contacto_id: Mapped[int | None] = mapped_column(ForeignKey("contactos.id"), default=None)
     contacto: Mapped[Contacto | None] = relationship(back_populates="leads")
 
-    # --- Email publicado por el negocio ---
+    # --- Email published by the business ---
     contacto_email_id: Mapped[int | None] = mapped_column(
         ForeignKey("contactos_email.id"), default=None
     )
     contacto_email: Mapped[ContactoEmail | None] = relationship(back_populates="leads")
     # --- What the owner did with the lead (set from the panel, never by the agent) ---
-    # CONTACTADO or DESCARTADO (see `web.app.CambioMarca`), None while untouched. The panel hides marked leads by
-    # default so the list stops repeating the ones already handled.
+    # CONTACTADO or DESCARTADO (see `web.app.CambioMarca`), None while untouched.
+    # The panel hides marked leads by default so the list stops repeating the
+    # ones already handled.
     marca: Mapped[str | None] = mapped_column(String(20), default=None, index=True)
     nota: Mapped[str | None] = mapped_column(Text, default=None)
     marcado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
 
-    # --- Auditoría del propio pipeline ---
+    # --- Bookkeeping for the pipeline itself ---
     intentos_auditoria: Mapped[int] = mapped_column(Integer, default=0)
     ultimo_error: Mapped[str | None] = mapped_column(Text, default=None)
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
@@ -497,10 +499,9 @@ class Lead(Base):
         return f"<Lead {self.id} {self.nombre!r} {self.estado} {self.diagnostico}>"
 
 
-# Las columnas de `Lead` que salen de la ficha de Google Places, además de las
-# de siempre (nombre, dirección, teléfono, sitio). Cada barrido las vuelve
-# a escribir. `datos_google` (la respuesta cruda) va
-# acá también.
+# The `Lead` columns that come from the Google Places listing, besides the usual
+# ones (name, address, phone, website). Every sweep writes them again.
+# `datos_google` (the raw response) goes here too.
 COLUMNAS_FICHA_GOOGLE = (
     "direccion_corta",
     "codigo_postal",
@@ -570,9 +571,9 @@ COLUMNAS_FICHA_GOOGLE = (
 
 
 class Resena(Base):
-    """Una reseña de Google de un lead (hasta 5 por lugar, las que elige Google).
+    """A Google review of a lead (up to 5 per place, the ones Google picks).
 
-    Dato del proveedor: caduca a los 30 días con el resto de la ficha.
+    Provider data: it expires after 30 days with the rest of the listing.
     """
 
     __tablename__ = "resenas"
@@ -583,12 +584,12 @@ class Resena(Base):
 
     autor: Mapped[str | None] = mapped_column(Text, default=None)
     calificacion: Mapped[int | None] = mapped_column(Integer, default=None)
-    # `text` de Google (puede venir traducido al idioma pedido) y el original.
+    # Google's `text` (may come translated into the requested language) and the original.
     texto: Mapped[str | None] = mapped_column(Text, default=None)
     texto_original: Mapped[str | None] = mapped_column(Text, default=None)
     idioma_original: Mapped[str | None] = mapped_column(String(10), default=None)
     publicada_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
-    # "hace un mes", tal como lo escribe Google.
+    # "hace un mes" ("a month ago"), just as Google writes it.
     hace_cuanto: Mapped[str | None] = mapped_column(Text, default=None)
 
     def __repr__(self) -> str:
@@ -596,13 +597,13 @@ class Resena(Base):
 
 
 class MotivoDescarte(StrEnum):
-    """Por qué un negocio dejó de ser candidato."""
+    """Why a business stopped being a candidate."""
 
-    WEB_OK = "WEB_OK"  # tiene web y funciona: no hay nada que venderle
-    SIN_CONTACTO = "SIN_CONTACTO"  # sin teléfono, email ni perfil verificable
-    ERROR = "ERROR"  # falló la auditoría demasiadas veces
-    # Ya no se escriben, pero quedan filas viejas en `vistos` con estos motivos y
-    # la columna se lee con este enum: sacarlos rompería la lectura de esas filas.
+    WEB_OK = "WEB_OK"  # has a working website: nothing to sell them
+    SIN_CONTACTO = "SIN_CONTACTO"  # no phone, email or verifiable profile
+    ERROR = "ERROR"  # the audit failed too many times
+    # No longer written, but old rows in `vistos` still have these reasons and
+    # the column is read with this enum: removing them would break reading those rows.
     CADENA = "CADENA"
     NUMERO_YA_USADO = "NUMERO_YA_USADO"
     SIN_WHATSAPP = "SIN_WHATSAPP"
@@ -611,17 +612,17 @@ class MotivoDescarte(StrEnum):
 
 
 class Visto(Base):
-    """Registro liviano de negocios que ya miramos y NO son leads.
+    """Lightweight record of businesses we already looked at that are NOT leads.
 
-    La tabla `leads` queda entonces con leads de verdad y nada más.
+    That way the `leads` table holds real leads and nothing else.
 
-    La pregunta natural es por qué guardarlos si no sirven. La respuesta es que
-    el `place_id` es lo único que evita volver a procesarlos: sin este registro,
-    cada corrida los redescubre, les pega otra vez al sitio para auditarlos y los
-    vuelve a descartar. Para siempre, cada vez.
+    The natural question is why keep them if they are useless. The answer is that
+    the `place_id` is the only thing that avoids processing them again: without
+    this record, every run rediscovers them, hits their site again to audit them
+    and discards them again. Forever, every time.
 
-    Por eso se guarda el mínimo indispensable — unos 60 bytes por fila contra los
-    ~2KB de un lead completo. Un millón de negocios descartados entran en 60MB.
+    That is why only the bare minimum is kept — about 60 bytes per row against the
+    ~2KB of a full lead. A million discarded businesses fit in 60MB.
     """
 
     __tablename__ = "vistos"
@@ -635,7 +636,7 @@ class Visto(Base):
     place_id: Mapped[str] = mapped_column(String(255), index=True)
     motivo: Mapped[MotivoDescarte] = mapped_column(_enum_col(MotivoDescarte), index=True)
 
-    # Se conservan sólo para poder medir rendimiento por nicho.
+    # Kept only so performance can be measured per niche.
     rubro: Mapped[str] = mapped_column(String(100))
     ciudad: Mapped[str] = mapped_column(String(120))
 
@@ -646,11 +647,11 @@ class Visto(Base):
 
 
 class Ajuste(Base):
-    """Configuración que se cambia en caliente desde el panel.
+    """Configuration changed live from the panel.
 
-    Separada del `.env` a propósito: el `.env` son credenciales y decisiones de
-    despliegue, esto son perillas de operación (¿el agente está encendido?) que
-    tienen que poder cambiarse sin reiniciar y sobrevivir a un reinicio.
+    Kept apart from `.env` on purpose: `.env` holds credentials and deployment
+    decisions, while these are operating knobs (is the agent on?) that must be
+    changeable without a restart and survive one.
     """
 
     __tablename__ = "ajustes"
@@ -666,10 +667,10 @@ class Ajuste(Base):
 
 
 class UsoApi(Base):
-    """Contador diario de requests por proveedor.
+    """Daily request counter per provider.
 
-    Es el cortafuegos contra la factura sorpresa de Google: antes de cada request
-    el motor consulta acá y si llegó a la cuota, corta.
+    It is the firewall against a surprise Google bill: before every request the
+    engine checks here, and if the quota is reached, it stops.
     """
 
     __tablename__ = "uso_api"

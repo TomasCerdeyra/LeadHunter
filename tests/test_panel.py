@@ -1,7 +1,7 @@
-"""Tests del panel web.
+"""Web panel tests.
 
-Se prueba contra SQLite en memoria y un objetivos.json temporal: sin red, sin
-tocar Supabase y sin depender de qué corridas hizo el usuario.
+Tested against in-memory SQLite and a temporary objetivos.json: no network, no
+touching Supabase, and no depending on which runs the user did.
 """
 
 import pytest
@@ -28,9 +28,10 @@ from leadhunter.web import crear_app
 
 @pytest.fixture
 def cliente(tmp_path, monkeypatch):
-    # StaticPool + check_same_thread: TestClient corre la app en otro hilo, y una
-    # base SQLite en memoria es una base distinta por conexión. Sin esto, el hilo
-    # de la app abre su propia base vacía y todo falla con "no such table".
+    # StaticPool + check_same_thread: TestClient runs the app in another thread,
+    # and an in-memory SQLite base is a different base per connection. Without
+    # this, the app's thread opens its own empty base and everything fails with
+    # "no such table".
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
@@ -43,7 +44,7 @@ def cliente(tmp_path, monkeypatch):
     monkeypatch.setattr(objetivos_mod, "ARCHIVO", tmp_path / "objetivos.json")
     objetivos_mod.guardar([Objetivo(ciudad="La Plata")])
 
-    # `pg_database_size` no existe en SQLite; el resumen tiene que tolerarlo.
+    # `pg_database_size` does not exist in SQLite; the summary has to tolerate it.
     with TestClient(crear_app()) as c:
         yield c
 
@@ -63,11 +64,11 @@ def _lead(s, **kw) -> Lead:
     return lead
 
 
-# --- Interruptor del agente ----------------------------------------------
+# --- Agent switch --------------------------------------------------------
 
 
 def test_el_agente_arranca_encendido(cliente):
-    """Si nunca se tocó el interruptor, el agente trabaja."""
+    """If the switch was never touched, the agent works."""
     assert cliente.get("/api/resumen").json()["agente"]["encendido"] is True
 
 
@@ -80,10 +81,10 @@ def test_se_puede_apagar_y_prender_el_agente(cliente):
 
 @pytest.mark.asyncio
 async def test_el_trabajo_no_corre_con_el_agente_apagado(cliente):
-    """El interruptor tiene que frenar el trabajo de verdad, no sólo la pantalla.
+    """The switch has to really stop the work, not just the screen.
 
-    Antes esto se probaba contra POST /api/ciclo. Ese endpoint ya no existe: el
-    trabajo lo hace el bucle continuo, así que se prueba contra el bucle.
+    This used to be tested against POST /api/ciclo. That endpoint no longer
+    exists: the continuous loop does the work, so it is tested against the loop.
     """
     from leadhunter.orquestador import un_paso
 
@@ -95,7 +96,7 @@ async def test_el_trabajo_no_corre_con_el_agente_apagado(cliente):
     assert not paso.hubo_trabajo
 
 
-# --- Objetivos ------------------------------------------------------------
+# --- Objectives -----------------------------------------------------------
 
 
 def test_listar_objetivos(cliente):
@@ -118,7 +119,7 @@ def test_no_se_puede_agregar_dos_veces_el_mismo(cliente):
 
 
 def test_una_ciudad_vacia_se_rechaza(cliente):
-    """Un objetivo es una ciudad; sin ciudad no hay nada que barrer."""
+    """An objective is a city; without a city there is nothing to sweep."""
     r = cliente.post("/api/objetivos", json={"ciudad": "   "})
     assert r.status_code == 400
 
@@ -144,7 +145,7 @@ def test_borrar_algo_que_no_existe_da_404(cliente):
     assert r.status_code == 404
 
 
-# --- Datos que muestra el panel -------------------------------------------
+# --- Data the panel shows -------------------------------------------------
 
 
 def test_el_resumen_trae_el_embudo(cliente):
@@ -200,11 +201,11 @@ def test_las_sugerencias_de_ciudad_son_las_ya_barridas(cliente):
 
 
 def test_el_catalogo_de_rubros_no_toca_la_base(cliente):
-    """Configuración lo muestra, y tiene que verse con la base caída.
+    """Configuración shows it, and it has to be visible with the base down.
 
-    Volvió después de un tiempo sin pantalla que lo pidiera: es parte de "qué
-    sabe hacer el agente", que es lo que Configuración contesta cuando lo que
-    sale de la base no se puede mostrar.
+    It came back after a while with no screen asking for it: it is part of "what
+    the agent can do", which is what Configuración answers when what comes from
+    the base cannot be shown.
     """
     rubros = cliente.get("/api/rubros").json()
     assert len(rubros) > 10
@@ -217,17 +218,17 @@ def test_el_panel_se_sirve(cliente):
     assert "LeadHunter" in r.text
 
 
-# --- Informe de brecha digital --------------------------------------------
+# --- Digital gap report ---------------------------------------------------
 
 
 def test_el_informe_devuelve_los_porcentajes_por_rubro(cliente):
-    """El número con el que se golpea la puerta: "el 67 % de los almacenes de tu
-    ciudad no tiene web". Sale de `exportacion.informe_ciudad` y no de una
-    consulta escrita en el panel, porque el denominador es la parte delicada."""
+    """The number you knock on the door with: "67 % of the grocery stores in your
+    city have no website". It comes from `exportacion.informe_ciudad` and not from
+    a query written in the panel, because the denominator is the delicate part."""
     with db.sesion() as s:
         for i, diag in enumerate([Diagnostico.SIN_WEB, Diagnostico.SOLO_REDES, Diagnostico.WEB_OK]):
             _lead(s, place_id=f"a{i}", rubro="almacen", diagnostico=diag)
-        # Sin auditar: no cuenta en el denominador, así que no diluye el 67 %.
+        # Not audited: left out of the denominator, so it does not dilute the 67 %.
         _lead(s, place_id="a9", rubro="almacen", diagnostico=None)
 
     d = cliente.get("/api/informe", params={"ciudad": "La Plata", "minimo": 1}).json()
@@ -248,9 +249,9 @@ def test_el_informe_de_una_ciudad_sin_nada_no_rompe(cliente):
 
 
 def test_el_informe_cuenta_todas_las_fuentes(cliente):
-    """Al revés que el export: un agregado es un Produced Work y no una base
-    derivada, así que acá sí entran Overpass y Google. Y tienen que entrar: el
-    número que se le muestra al dueño es "cuántos negocios de tu ciudad"."""
+    """The opposite of the export: an aggregate is a Produced Work, not a derived
+    database, so Overpass and Google do go in here. And they must: the number shown
+    to the owner is "how many businesses in your city"."""
     with db.sesion() as s:
         _lead(s, place_id="o1", fuente=Fuente.OVERPASS, diagnostico=Diagnostico.SIN_WEB)
         _lead(s, place_id="g1", fuente=Fuente.GOOGLE, diagnostico=Diagnostico.SIN_WEB)
@@ -265,9 +266,9 @@ def test_el_informe_cuenta_todas_las_fuentes(cliente):
 
 
 def test_el_export_del_panel_sale_por_el_modulo_de_exportacion(cliente, monkeypatch):
-    """El filtro de licencia (`FUENTES_EXPORTABLES`) y la lista de `COLUMNAS`
-    viven en `exportacion.py`. Si el panel serializara por su cuenta, el filtro
-    dejaría de aplicarse justo en el archivo que se le pasa a un tercero."""
+    """The license filter (`FUENTES_EXPORTABLES`) and the `COLUMNAS` list live in
+    `exportacion.py`. If the panel serialized on its own, the filter would stop
+    applying exactly in the file that is handed to a third party."""
     from leadhunter import exportacion
 
     llamadas = []
@@ -290,9 +291,9 @@ def test_el_export_del_panel_sale_por_el_modulo_de_exportacion(cliente, monkeypa
 
 
 def test_el_export_no_incluye_leads_de_overpass_ni_de_google(cliente):
-    """Overpass es ODbL share-alike —re-empaquetarlo obliga a liberar la base
-    combinada— y los ToS de Google prohíben armar un directorio con su contenido.
-    Ninguna de las dos puede salir en el archivo que baja del panel."""
+    """Overpass is ODbL share-alike —repackaging it forces releasing the combined
+    base— and Google's ToS forbid building a directory with its content. Neither
+    may go out in the file downloaded from the panel."""
     import json
 
     with db.sesion() as s:
@@ -308,8 +309,8 @@ def test_el_export_no_incluye_leads_de_overpass_ni_de_google(cliente):
 
 
 def test_el_csv_baja_con_la_atribucion_al_lado(cliente):
-    """Las licencias de Overture exigen que el aviso viaje con los datos, y un
-    CSV no admite una cabecera de texto sin romper el parseo: van en un ZIP."""
+    """Overture's licenses require the notice to travel with the data, and a CSV
+    cannot hold a text header without breaking parsing: they go in a ZIP."""
     import io
     import zipfile
 
@@ -322,8 +323,8 @@ def test_el_csv_baja_con_la_atribucion_al_lado(cliente):
     z = zipfile.ZipFile(io.BytesIO(r.content))
     assert sorted(n.split("-")[0] for n in z.namelist()) == ["ATRIBUCION.txt", "leads"]
     csv = z.read([n for n in z.namelist() if n.endswith(".csv")][0]).decode()
-    # Las columnas son una lista explícita en `exportacion.py`: nada de volcar
-    # el modelo. Que no aparezca ninguna de las que quedaron afuera a propósito.
+    # The columns are an explicit list in `exportacion.py`: no dumping the
+    # model. None of the ones left out on purpose may show up.
     assert "vitalidad" not in csv and "contacto_id" not in csv
 
 
@@ -333,13 +334,13 @@ def test_exportar_sin_resultados_avisa_y_no_baja_un_archivo_vacio(cliente):
 
     assert cliente.get("/api/exportar").status_code == 404
     assert cliente.get("/api/exportar", params={"formato": "xml"}).status_code == 400
-    # Un diagnóstico mal escrito devolvería cero filas sin fallar, y eso se lee
-    # como "no tengo leads de esos" en vez de "escribiste mal el filtro".
+    # A misspelled diagnosis would return zero rows without failing, and that
+    # reads as "I have no leads like that" instead of "you misspelled the filter".
     assert cliente.get("/api/exportar", params={"diagnostico": "sin_wev"}).status_code == 400
     assert cliente.get("/api/exportar", params={"diagnostico": "sin_web"}).status_code == 404
 
 
-# --- Datos de contacto y estancamiento ------------------------------------
+# --- Contact data and stalls ----------------------------------------------
 
 
 def test_el_resumen_cuenta_los_leads_con_email_y_los_que_solo_tienen_email(cliente):
@@ -367,8 +368,8 @@ def test_el_resumen_no_trae_nada_de_mensajeria(cliente):
 
 
 def test_el_panel_muestra_las_etapas_estancadas(cliente, monkeypatch):
-    """Si una etapa viene fallando hace rato, el panel lo tiene que poder decir:
-    el log solo no lo mira nadie."""
+    """If a stage has been failing for a while, the panel must be able to say so:
+    nobody reads the log on its own."""
     from leadhunter.orquestador import RachaDeFallos
     from leadhunter.web import app as modulo_web
 
@@ -383,23 +384,23 @@ def test_el_panel_muestra_las_etapas_estancadas(cliente, monkeypatch):
 
 
 def test_sin_servicio_corriendo_no_hay_estancamiento_que_mostrar(cliente):
-    """El panel puede correr solo (`leadhunter panel`): ahí no hay bucle y por
-    lo tanto tampoco racha, y eso no es una falla."""
+    """The panel can run alone (`leadhunter panel`): there is no loop there, so
+    no streak either, and that is not a failure."""
     assert cliente.get("/api/resumen").json()["estancado"] == []
 
 
-# --- El panel no apunta a nada que ya no exista ----------------------------
+# --- The panel points at nothing that no longer exists ---------------------
 
 
 def test_el_panel_no_quedo_apuntando_a_nada_que_se_saco(cliente):
-    """Sacar una tarjeta del HTML y dejar el JS que la pintaba no rompe nada
-    ruidosamente: la pantalla queda a medio dibujar y no hay error visible."""
+    """Removing a card from the HTML and leaving the JS that drew it breaks nothing
+    loudly: the screen is left half drawn and there is no visible error."""
     import re
 
     html = cliente.get("/").text
 
-    # `/api/rubros` volvió: Configuración lo muestra, y es de lo poco que se
-    # puede seguir mirando con la base caída.
+    # `/api/rubros` came back: Configuración shows it, and it is one of the few
+    # things still visible with the base down.
     for muerto in (
         "/api/salud",
         "d.diagnosticos",
@@ -407,16 +408,16 @@ def test_el_panel_no_quedo_apuntando_a_nada_que_se_saco(cliente):
     ):
         assert muerto not in html, f"el panel todavía usa {muerto}, que se sacó"
 
-    # Sólo los selectores literales: `$('#cfg_' + campo)` se arma en tiempo de
-    # ejecución y no se puede verificar mirando el texto.
+    # Only literal selectors: `$('#cfg_' + campo)` is built at runtime and
+    # cannot be checked by reading the text.
     ids = set(re.findall(r'id="([A-Za-z_]+)"', html))
     for buscado in set(re.findall(r"\$\('#([A-Za-z_]+)'\)", html)):
         assert buscado in ids, f"el JS busca #{buscado} y no existe en el marcado"
 
 
 def test_el_panel_marca_los_web_vieja_como_remodelacion(cliente):
-    """WEB_VIEJA se puede filtrar, y se marca como el segmento de remodelación:
-    sin la marca se lee como un lead más del producto de hoy."""
+    """WEB_VIEJA can be filtered, and it is marked as the remodeling segment:
+    without the mark it reads as just another lead for today's product."""
     html = cliente.get("/").text
 
     assert 'value="WEB_VIEJA"' in html, "tiene que poder filtrarse"
@@ -425,11 +426,11 @@ def test_el_panel_marca_los_web_vieja_como_remodelacion(cliente):
 
 
 def test_cada_pagina_de_la_navegacion_tiene_su_seccion(cliente):
-    """El menú se arma en JS desde `PAGINAS`; las secciones están en el marcado.
+    """The menu is built in JS from `PAGINAS`; the sections are in the markup.
 
-    Si se agrega una página al menú y no la sección, el link no muestra nada y
-    no hay error visible: la pantalla queda en blanco, que es exactamente la
-    forma de fallar que este panel dejó de tener permitida.
+    If a page is added to the menu but not its section, the link shows nothing and
+    there is no visible error: the screen stays blank, which is exactly the way of
+    failing this panel is no longer allowed.
     """
     import re
 
@@ -443,13 +444,13 @@ def test_cada_pagina_de_la_navegacion_tiene_su_seccion(cliente):
 
 
 def test_el_cartel_de_base_caida_es_uno_solo(cliente):
-    """Uno arriba de todo, no uno por tarjeta: ocho carteles rojos diciendo lo
-    mismo son la otra forma de no decir nada."""
+    """One at the very top, not one per card: eight red notices saying the same
+    thing are the other way of saying nothing."""
     html = cliente.get("/").text
     assert html.count('id="cartelBase"') == 1
 
 
-# --- Panel nuevo: celulares y rubros en castellano --------------------------
+# --- New panel: mobiles and rubros in Spanish -------------------------------
 
 
 def test_los_leads_se_pueden_filtrar_por_celular(cliente):

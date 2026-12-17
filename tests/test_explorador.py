@@ -1,9 +1,9 @@
-"""El explorador de leads del panel: filtros, paginado y ficha.
+"""The panel's lead explorer: filters, pagination and the detail card.
 
-Con 2.000 leads y 182 rubros, devolverlos todos hacía que Supabase mandara
-megas para una pantalla de veinte filas. Lo que se cuida acá es que los filtros
-se combinen bien, que el total sea el total (y no el de la página) y que los
-números de los desplegables no puedan contradecir a la tabla.
+With 2,000 leads and 182 rubros, returning them all made Supabase send megabytes
+for a screen of twenty rows. What is guarded here is that the filters combine
+correctly, that the total is the total (not the page's) and that the dropdown
+counts cannot contradict the table.
 """
 
 import pytest
@@ -43,7 +43,7 @@ def cliente(tmp_path, monkeypatch):
 
 
 def _sembrar(**kw):
-    """Un lead con valores por defecto sensatos; se pisa lo que interese."""
+    """A lead with sensible defaults; override whatever matters."""
     base = dict(
         fuente=Fuente.OVERTURE,
         nombre="Negocio",
@@ -82,7 +82,7 @@ def datos(cliente):
     return cliente
 
 
-# ---------------------------------------------------------------- filtros
+# ---------------------------------------------------------------- filters
 
 
 def test_sin_filtros_los_trae_a_todos(datos):
@@ -106,7 +106,7 @@ def test_filtrar_por_rubro(datos):
 
 
 def test_los_filtros_se_combinan(datos):
-    """Ciudad Y rubro, no ciudad O rubro."""
+    """City AND rubro, not city OR rubro."""
     d = datos.get(
         "/api/leads", params={"ciudad": "Baradero, Buenos Aires", "rubro": "gimnasio"}
     ).json()
@@ -133,7 +133,7 @@ def test_buscar_por_nombre_no_distingue_mayusculas(datos):
 
 
 def test_buscar_es_por_pedazo_de_nombre(datos):
-    """Nadie se acuerda del nombre exacto de un negocio que vio una vez."""
+    """Nobody remembers the exact name of a business they saw once."""
     d = datos.get("/api/leads", params={"busca": "don pepe"}).json()
 
     assert d["total"] == 1
@@ -154,8 +154,8 @@ def test_filtrar_por_los_que_tienen_whatsapp(cliente):
 
 
 def test_filtrar_los_que_solo_se_alcanzan_por_mail(cliente):
-    """Los que tienen email pero no teléfono: sin ese filtro no hay forma de
-    verlos en el panel."""
+    """Those with an email but no phone: without this filter there is no way to
+    see them in the panel."""
     with db.sesion() as s:
         correo = ContactoEmail(email="dueño@gmail.com", origen="proveedor")
         contacto = Contacto(telefono_e164="+5492211234567", es_movil=True, origen="t")
@@ -174,7 +174,7 @@ def test_filtrar_los_que_solo_se_alcanzan_por_mail(cliente):
     assert [l["nombre"] for l in d["items"]] == ["Solo mail"]
 
 
-# --------------------------------------------------------------- paginado
+# ------------------------------------------------------------- pagination
 
 
 @pytest.fixture
@@ -187,12 +187,12 @@ def muchos(cliente):
 
 
 def test_el_total_es_el_total_y_no_el_de_la_pagina(muchos):
-    """Si `total` contara sólo la página, el paginador diría "1 de 1" siempre."""
+    """If `total` counted only the page, the paginator would always say "1 de 1"."""
     d = muchos.get("/api/leads", params={"por_pagina": 20}).json()
 
     assert d["total"] == 45
     assert len(d["items"]) == 20
-    assert d["paginas"] == 3  # 45 en páginas de 20 son 3, no 2
+    assert d["paginas"] == 3  # 45 in pages of 20 is 3, not 2
 
 
 def test_la_segunda_pagina_no_repite_la_primera(muchos):
@@ -212,11 +212,11 @@ def test_una_pagina_pasada_del_final_no_rompe(muchos):
     d = muchos.get("/api/leads", params={"por_pagina": 20, "pagina": 99}).json()
 
     assert d["items"] == []
-    assert d["total"] == 0  # sin filas no hay de dónde sacar el total
+    assert d["total"] == 0  # with no rows there is nowhere to take the total from
 
 
 def test_no_se_puede_pedir_una_pagina_gigante(muchos):
-    """`por_pagina=100000` sería traerse la base entera de un saque."""
+    """`por_pagina=100000` would pull the whole base in one go."""
     d = muchos.get("/api/leads", params={"por_pagina": 100000}).json()
 
     assert d["por_pagina"] == 100
@@ -240,11 +240,11 @@ def test_se_puede_ordenar_por_nombre(muchos):
 
 
 def test_un_orden_inventado_no_rompe(muchos):
-    """Un parámetro raro en la URL no puede tirar el panel abajo."""
+    """An odd parameter in the URL cannot bring the panel down."""
     assert muchos.get("/api/leads", params={"orden": "por_color"}).status_code == 200
 
 
-# ---------------------------------------------------------------- facetas
+# ----------------------------------------------------------------- facets
 
 
 def test_las_facetas_dicen_cuantos_hay_de_cada_uno(datos):
@@ -261,8 +261,8 @@ def test_las_ciudades_vienen_de_mayor_a_menor(datos):
 
 
 def test_los_rubros_se_filtran_por_la_ciudad_elegida(datos):
-    """Son 182 rubros: ofrecer los de otra provincia en el desplegable de
-    Baradero sólo estorba."""
+    """There are 182 rubros: offering another province's in Baradero's dropdown
+    only gets in the way."""
     d = datos.get("/api/facetas", params={"ciudad": "La Plata"}).json()
 
     assert [r["valor"] for r in d["rubros"]] == ["gimnasio"]
@@ -277,8 +277,8 @@ def test_los_rubros_del_catalogo_traen_su_nombre_en_castellano(datos):
 
 
 def test_un_rubro_salido_del_barrido_se_muestra_tal_cual(cliente):
-    """Inventarle una traducción a `tattoo_parlor` sería adivinar; se muestra
-    la categoría real y se marca que no es del catálogo."""
+    """Inventing a translation for `tattoo_parlor` would be guessing; the real
+    category is shown and marked as not in the catalog."""
     with db.sesion() as s:
         s.add(_sembrar(place_id="a", rubro="tattoo_parlor"))
 
@@ -289,14 +289,14 @@ def test_un_rubro_salido_del_barrido_se_muestra_tal_cual(cliente):
 
 
 def test_las_facetas_coinciden_con_lo_que_devuelve_la_lista(datos):
-    """Si el desplegable dice "Baradero (3)" tiene que haber 3 en la tabla."""
+    """If the dropdown says "Baradero (3)" there must be 3 in the table."""
     facetas = datos.get("/api/facetas").json()
     for c in facetas["ciudades"]:
         total = datos.get("/api/leads", params={"ciudad": c["valor"]}).json()["total"]
         assert total == c["n"], f"{c['valor']} dice {c['n']} pero la lista trae {total}"
 
 
-# ------------------------------------------------------------------ ficha
+# ------------------------------------------------------------ detail card
 
 
 def test_la_ficha_trae_los_datos_de_contacto_y_ningun_mensaje(cliente):
@@ -323,12 +323,12 @@ def test_la_ficha_trae_los_datos_de_contacto_y_ningun_mensaje(cliente):
     assert "mensaje" not in l
 
 
-# ------------------------------------------- puntaje de ficha y vitalidad
+# ------------------------------------------------ card score and vitality
 
 
 def test_filtrar_por_puntaje_minimo(cliente):
-    """Los dos ejes son distintos: éste recorta por calidad de ficha, no por
-    diagnóstico. Ver `leadhunter/puntaje.py`."""
+    """The two axes are different: this one cuts by card quality, not by
+    diagnosis. See `leadhunter/puntaje.py`."""
     with db.sesion() as s:
         s.add_all(
             [
@@ -344,10 +344,10 @@ def test_filtrar_por_puntaje_minimo(cliente):
 
 
 def test_filtrar_por_vitalidad_es_de_ahi_para_arriba(cliente):
-    """La pregunta es "¿de éste ya sé que está vivo?", y eso lo contestan varios
-    valores del enum a la vez: pedir WEB_RESPONDE trae también los de más arriba.
-    "Abierto" de Google sin reseñas recientes queda abajo: Google marca abierto
-    todo lo que nadie reportó cerrado. Una reseña del último año queda arriba."""
+    """The question is "do I already know this one is alive?", and several enum
+    values answer it at once: asking for WEB_RESPONDE also brings the higher ones.
+    Google's "open" with no recent reviews stays below: Google marks as open
+    everything nobody reported closed. A review from the last year stays above."""
     with db.sesion() as s:
         s.add_all(
             [
@@ -371,8 +371,8 @@ def test_filtrar_por_vitalidad_es_de_ahi_para_arriba(cliente):
 
 
 def test_ordenar_por_puntaje_ignora_el_diagnostico(cliente):
-    """El orden "mejores" pone el diagnóstico primero; éste es para la otra
-    pregunta —qué fichas son confiables— y tiene que dar vuelta el resultado."""
+    """The "mejores" order puts the diagnosis first; this one answers the other
+    question —which cards are reliable— and has to flip the result."""
     with db.sesion() as s:
         s.add_all(
             [
@@ -389,8 +389,8 @@ def test_ordenar_por_puntaje_ignora_el_diagnostico(cliente):
 
 
 def test_la_ficha_trae_la_evidencia_del_diagnostico(cliente):
-    """Un SOLO_REDES sin Instagram es un lead cuya única "web" es una URL de
-    Facebook que nadie verificó: en la tabla se ve igual que uno bueno."""
+    """A SOLO_REDES without Instagram is a lead whose only "website" is a Facebook
+    URL nobody verified: in the table it looks just like a good one."""
     with db.sesion() as s:
         s.add(
             _sembrar(

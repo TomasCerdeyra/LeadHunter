@@ -149,7 +149,7 @@ def base(monkeypatch):
     return engine
 
 
-# ------------------------------------------------------------- el orden real
+# ------------------------------------------------------------ the real order
 
 
 def _lead_auditado(s, pid: str, prioridad: int, puntaje: int) -> int:
@@ -174,11 +174,11 @@ def _lead_auditado(s, pid: str, prioridad: int, puntaje: int) -> int:
 
 
 def test_el_explorador_del_panel_usa_los_dos_ejes(base, tmp_path, monkeypatch):
-    """`ORDENES["mejores"]`: manda el diagnóstico, desempata la ficha.
+    """`ORDENES["mejores"]`: the diagnosis leads, the card score breaks ties.
 
-    El lead de prioridad peor pero puntaje altísimo NO se adelanta: si se colara
-    primero, el puntaje estaría pisando al diagnóstico y el orden dejaría de ser
-    explicable.
+    A lead with a worse priority but a very high score does NOT jump ahead: if it
+    slipped in first, the score would be overriding the diagnosis and the order
+    would stop being explainable.
     """
     from fastapi.testclient import TestClient
 

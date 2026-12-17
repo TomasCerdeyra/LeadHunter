@@ -1,7 +1,7 @@
-"""Logging único para todo el proyecto: lindo en consola, plano en archivo.
+"""Single logging setup for the whole project: pretty in the console, plain in a file.
 
-El archivo importa porque el orquestador puede correr desatendido como
-servicio en segundo plano, y ahí la consola no la ve nadie.
+The file matters because the orchestrator can run unattended as a background
+service, and there nobody is looking at the console.
 """
 
 import logging
@@ -32,7 +32,7 @@ def configurar_logging(nivel: int = logging.INFO) -> None:
 
     logging.basicConfig(level=nivel, handlers=[consola, archivo], force=True)
 
-    # Estas librerías loguean cada request y tapan todo lo demás.
+    # These libraries log every request and drown out everything else.
     for ruidosa in ("httpx", "httpcore", "urllib3"):
         logging.getLogger(ruidosa).setLevel(logging.WARNING)
 

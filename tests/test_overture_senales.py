@@ -1,15 +1,15 @@
-"""Lo que la consulta a Overture bajaba y tiraba: `confidence` y la fecha de la fuente.
+"""What the Overture query fetched and dropped: `confidence` and the source date.
 
-Sin estos dos campos no se puede puntuar nada, y los dos ya venían en el Parquet
-que se descarga igual. El único que tiene truco es la fecha: `sources` es una
-lista de structs y siempre trae DOS entradas, pero la segunda es un artefacto
-sintético de Overture (`dataset='Overture'`, `resource='confidence_calculation'`)
-que documenta cómo se calculó `confidence`. Sin filtrarla, la "última
-actualización" de todos los lugares sería la de la release y la penalidad por
-fuente vieja no encontraría a nadie.
+Without these two fields nothing can be scored, and both already came in the
+Parquet that gets downloaded anyway. The only tricky one is the date: `sources`
+is a list of structs and always carries TWO entries, but the second is a
+synthetic Overture artifact (`dataset='Overture'`,
+`resource='confidence_calculation'`) that documents how `confidence` was
+computed. Without filtering it out, every place's "last update" would be the
+release's and the stale-source penalty would find no one.
 
-Sin red: la expresión de DuckDB se corre contra una tabla armada a mano con la
-misma forma que el Parquet.
+No network: the DuckDB expression runs against a hand-built table with the same
+shape as the Parquet.
 """
 
 from datetime import UTC, datetime
@@ -22,7 +22,7 @@ from leadhunter.prospeccion.overture import ProveedorOverture, _a_fecha
 
 ZONA = Zona(nombre="La Plata", lat_min=-35.0, lon_min=-58.1, lat_max=-34.8, lon_max=-57.8)
 
-# Un lugar con la forma real de `sources`: la fuente de verdad y el artefacto.
+# A place with the real shape of `sources`: the source of truth and the artifact.
 FILA_SQL = """
 SELECT [
     {'dataset': 'meta', 'update_time': '2024-03-01T00:00:00.000Z',
@@ -35,7 +35,7 @@ SELECT [
 
 @pytest.fixture
 def proveedor():
-    # Release fija: `ultimo_release()` sale a S3 y acá no hay red.
+    # Fixed release: `ultimo_release()` goes out to S3 and there is no network here.
     return ProveedorOverture(release="2026-08-19.0")
 
 
@@ -43,17 +43,17 @@ def test_la_consulta_pide_la_confianza_y_la_fecha_de_la_fuente(proveedor):
     sql = proveedor._consulta(None, ZONA)
     assert "confidence," in sql
     assert "AS fuente_actualizada" in sql
-    # Y sigue filtrando por el umbral, que es lo que corta la basura en el origen.
+    # And it still filters by the threshold, which cuts the junk at the source.
     assert "confidence >= 0.6" in sql
 
 
 def test_la_consulta_descarta_el_artefacto_sintetico_de_overture(proveedor):
-    """Si esta línea desaparece, todos los lugares quedan fechados en la release."""
+    """If this line disappears, every place ends up dated at the release."""
     assert "s.dataset != 'Overture'" in proveedor._consulta(None, ZONA)
 
 
 def test_duckdb_saca_la_fecha_de_la_fuente_real_y_no_la_del_artefacto():
-    """La expresión de la consulta, corrida de verdad contra la forma del Parquet."""
+    """The query's expression, run for real against the Parquet's shape."""
     con = duckdb.connect()
     con.execute("SET enable_progress_bar=false;")
     (fecha,) = con.execute(
@@ -72,7 +72,7 @@ def test_duckdb_saca_la_fecha_de_la_fuente_real_y_no_la_del_artefacto():
 
 
 def test_el_negocio_crudo_se_lleva_las_dos_senales(proveedor):
-    """El viaje entero: la fila del Parquet hasta el `NegocioCrudo` que ve el motor."""
+    """The whole trip: from the Parquet row to the `NegocioCrudo` the engine sees."""
     fila = (
         "08f2e5d1",  # id
         "Panadería La Esquina",  # nombre
@@ -99,10 +99,10 @@ def test_el_negocio_crudo_se_lleva_las_dos_senales(proveedor):
     [
         ("2024-03-01T00:00:00.000Z", datetime(2024, 3, 1, tzinfo=UTC)),
         ("2024-03-01T00:00:00+00:00", datetime(2024, 3, 1, tzinfo=UTC)),
-        # DuckDB puede devolverlo ya tipado como TIMESTAMP, sin zona.
+        # DuckDB may return it already typed as TIMESTAMP, with no time zone.
         (datetime(2024, 3, 1), datetime(2024, 3, 1, tzinfo=UTC)),
         (None, None),
-        # Basura: se ignora en vez de romper la corrida entera de prospección.
+        # Junk: it is ignored instead of breaking the whole prospecting run.
         ("cuando quieras", None),
     ],
 )
@@ -111,7 +111,7 @@ def test_la_fecha_de_la_fuente_se_normaliza_a_utc(crudo, esperado):
 
 
 def test_un_proveedor_sin_estas_senales_las_deja_en_none():
-    """Overpass y Google no publican nada equivalente; el puntaje lo tolera."""
+    """Overpass and Google publish nothing equivalent; the score tolerates it."""
     from leadhunter.prospeccion.base import NegocioCrudo
 
     n = NegocioCrudo(place_id="p1", nombre="Kiosco", telefono="+542211234567")

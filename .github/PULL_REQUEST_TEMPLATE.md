@@ -1,20 +1,20 @@
-<!-- Los pull requests van contra `develop`, no contra `main`. Guía completa: CONTRIBUTING.md -->
+<!-- Pull requests go against `develop`, not `main`. Full guide: CONTRIBUTING.md. You can write in English or Spanish / Podés escribir en español. -->
 
-## Qué cambia y por qué
+## What changes and why
 
 
 
-## Cómo lo probaste
+## How you tested it
 
 
 
 Closes #
 
-## Antes de pedir revisión
+## Before asking for a review
 
-- [ ] Va contra `develop`.
-- [ ] `uv run pytest -q` pasa y el cambio tiene su prueba.
-- [ ] `uvx ruff check .` y `uvx ruff format --check .` pasan.
-- [ ] Los commits siguen el formato `tipo(área): descripción`, en inglés.
-- [ ] Si cambia algo que se ve o se usa, el README o `docs/` están al día.
-- [ ] No hay claves, `.env`, `leadhunter.db` ni datos de negocios reales.
+- [ ] It targets `develop`.
+- [ ] `uv run pytest -q` passes and the change has its test.
+- [ ] `uvx ruff check .` and `uvx ruff format --check .` pass.
+- [ ] Commits follow the `type(part): description` format, in English.
+- [ ] If it changes something people see or use, the README or `docs/` are up to date, in both languages.
+- [ ] No keys, `.env`, `leadhunter.db` or real business data.

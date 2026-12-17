@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Preguntas y charlas
+  - name: Questions and discussions
     url: https://github.com/TomasCerdeyra/LeadHunter/discussions
-    about: Para dudas de uso, ideas sueltas o mostrar lo que encontraste.
-  - name: Reportar una falla de seguridad
+    about: For usage questions, loose ideas or showing what you found. English or Spanish.
+  - name: Report a security vulnerability
     url: https://github.com/TomasCerdeyra/LeadHunter/security/advisories/new
-    about: En privado, sin abrir un issue público.
+    about: Privately, without opening a public issue.

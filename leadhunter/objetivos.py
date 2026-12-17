@@ -22,6 +22,7 @@ from datetime import datetime
 from pathlib import Path
 
 from .config import RAIZ
+from .i18n import ErrorConClave, mensaje
 from .logging_setup import get_logger
 
 log = get_logger(__name__)
@@ -180,16 +181,13 @@ async def motivo_por_el_que_no_sirve(ciudad: str) -> str | None:
 
     limpio = ciudad.strip().lower()
     if not limpio:
-        return "Falta la ciudad"
+        return mensaje("error.falta_ciudad")
 
     # Sólo la primera parte: "Baradero, Buenos Aires" tiene que pasar.
     primera = limpio.split(",")[0].strip()
     for rubro in RUBROS.values():
         if primera in {rubro.clave, rubro.etiqueta.lower(), *rubro.sinonimos}:
-            return (
-                f"{ciudad!r} es un rubro, no una ciudad. Los objetivos son "
-                "ciudades: se barren enteras y el rubro se asigna solo."
-            )
+            return mensaje("objetivos.es_rubro", ciudad=repr(ciudad))
 
     from .pais import pais_de_busqueda
     from .prospeccion.geo import geocodificar
@@ -197,7 +195,7 @@ async def motivo_por_el_que_no_sirve(ciudad: str) -> str | None:
     try:
         await geocodificar(ciudad, pais_de_busqueda())
     except ValueError:
-        return f"No se encontró {ciudad!r} como lugar. Revisá cómo está escrito."
+        return mensaje("objetivos.no_encontrado", ciudad=repr(ciudad))
     except Exception as e:  # noqa: BLE001 - Nominatim caído no debe bloquear la carga
         log.warning("No se pudo verificar %r contra Nominatim: %s", ciudad, e)
     return None
@@ -316,7 +314,7 @@ def reiniciar_progreso(ciudad: str) -> None:
     objetivos = cargar()
     objetivo = buscar(objetivos, ciudad)
     if objetivo is None:
-        raise ValueError(f"No existe {ciudad!r} entre las ciudades barridas")
+        raise ErrorConClave("objetivos.no_barrida", ciudad=repr(ciudad))
     objetivo.rubros_completos = []
     objetivo.en_curso = {}
     objetivo.zona_pendiente = None

@@ -1,4 +1,4 @@
-"""Spanish names for rubros, for the panel.
+"""Spanish (and English) names for rubros, for the panel.
 
 Catalog rubros (`rubros.py`) already have one. The zone sweep stores Google's
 own place type for everything else (`locksmith`, `auto_parts_store`), which is
@@ -6,6 +6,7 @@ English and reads like code. This table covers the types that show up in real
 sweeps; anything missing falls back to the raw type with spaces.
 """
 
+from ..i18n import Texto, mensaje
 from .rubros import RUBROS
 
 TIPOS_GOOGLE_ES: dict[str, str] = {
@@ -151,11 +152,174 @@ TIPOS_GOOGLE_ES: dict[str, str] = {
     "yoga_studio": "Yoga",
 }
 
+# The same table for the panel in English, in the same style as the Spanish one.
+TIPOS_GOOGLE_EN: dict[str, str] = {
+    "accounting": "Accountants",
+    "amusement_center": "Amusement center",
+    "aquarium": "Aquarium",
+    "argentinian_restaurant": "Grill / restaurant",
+    "art_gallery": "Art gallery",
+    "association_or_organization": "Association",
+    "athletic_field": "Sports field",
+    "auto_parts_store": "Auto parts",
+    "bakery": "Bakery",
+    "banquet_hall": "Party venue",
+    "bar": "Bar",
+    "bar_and_grill": "Bar and grill",
+    "beautician": "Beautician",
+    "beauty_salon": "Beauty salon",
+    "bicycle_store": "Bike shop",
+    "body_art_service": "Tattoos",
+    "book_store": "Bookstore",
+    "brewpub": "Brewpub",
+    "building_materials_store": "Building supplies",
+    "butcher_shop": "Butcher shop",
+    "cafe": "Café",
+    "candy_store": "Candy store",
+    "car_dealer": "Car dealer",
+    "car_repair": "Auto repair",
+    "car_wash": "Car wash",
+    "catering_service": "Catering",
+    "cell_phone_store": "Phone shop",
+    "chauffeur_service": "Chauffeur service",
+    "child_care_agency": "Daycare",
+    "clothing_store": "Clothing",
+    "coffee_shop": "Coffee shop",
+    "community_center": "Community center",
+    "condominium_complex": "Apartment complex",
+    "consultant": "Consulting",
+    "corporate_office": "Corporate office",
+    "cosmetics_store": "Cosmetics",
+    "cottage": "Cabins",
+    "courier_service": "Courier",
+    "deli": "Deli",
+    "dental_clinic": "Dental clinic",
+    "dentist": "Dentist",
+    "dessert_shop": "Desserts",
+    "doctor": "Doctor",
+    "drugstore": "Drugstore",
+    "electrician": "Electrician",
+    "electronics_store": "Electronics",
+    "event_venue": "Event venue",
+    "farm": "Farm",
+    "farmstay": "Farm stay",
+    "fast_food_restaurant": "Fast food",
+    "finance": "Finance",
+    "fitness_center": "Gym",
+    "florist": "Florist",
+    "food": "Food",
+    "food_court": "Food court",
+    "food_store": "Food store",
+    "furniture_store": "Furniture store",
+    "garden": "Garden",
+    "garden_center": "Garden center",
+    "gastropub": "Gastropub",
+    "general_contractor": "Construction",
+    "general_store": "General store",
+    "gift_shop": "Gift shop",
+    "government_office": "Government office",
+    "grocery_store": "Grocery store",
+    "gym": "Gym",
+    "hair_salon": "Hair salon",
+    "hamburger_restaurant": "Burger place",
+    "hardware_store": "Hardware store",
+    "health": "Health",
+    "historical_place": "Historic site",
+    "home_goods_store": "Home goods",
+    "home_improvement_store": "Paint / home improvement",
+    "ice_cream_shop": "Ice cream shop",
+    "insurance_agency": "Insurance",
+    "internet_cafe": "Internet café",
+    "jewelry_store": "Jewelry store",
+    "laundry": "Laundry",
+    "lawyer": "Lawyer",
+    "liquor_store": "Wine / liquor store",
+    "locksmith": "Locksmiths",
+    "lodging": "Lodging",
+    "lounge_bar": "Lounge bar",
+    "manufacturer": "Factory",
+    "marina": "Marina",
+    "market": "Market",
+    "marketing_consultant": "Marketing",
+    "massage": "Massage",
+    "massage_spa": "Spa and massage",
+    "meal_delivery": "Food delivery",
+    "meal_takeaway": "Takeaway",
+    "medical_clinic": "Clinic",
+    "medical_lab": "Medical lab",
+    "moving_company": "Movers",
+    "night_club": "Nightclub",
+    "otro": "Other",
+    "performing_arts_theater": "Theater",
+    "pet_care": "Pet care",
+    "pet_store": "Pet shop",
+    "pharmacy": "Pharmacy",
+    "pizza_delivery": "Pizza delivery",
+    "pizza_restaurant": "Pizzeria",
+    "plumber": "Plumber",
+    "point_of_interest": "Uncategorized",
+    "psychic": "Tarot",
+    "race_course": "Racetrack",
+    "real_estate_agency": "Real estate agency",
+    "research_institute": "Research institute",
+    "restaurant": "Restaurant",
+    "sandwich_shop": "Sandwich shop",
+    "school": "School",
+    "service": "Services",
+    "shipping_service": "Shipping",
+    "shoe_store": "Shoe store",
+    "shopping_mall": "Shopping arcade",
+    "snack_bar": "Snack bar",
+    "sporting_goods_store": "Sporting goods",
+    "sports_activity_location": "Sports activity",
+    "sports_coaching": "Sports coaching",
+    "sports_complex": "Sports complex",
+    "sportswear_store": "Sportswear",
+    "storage": "Storage",
+    "store": "Shop",
+    "supermarket": "Supermarket",
+    "supplier": "Supplier",
+    "tailor": "Tailor / dressmaker",
+    "taxi_service": "Taxi",
+    "telecommunications_service_provider": "Telecommunications",
+    "television_studio": "TV station",
+    "tire_shop": "Tire shop",
+    "tour_agency": "Tours",
+    "tourist_information_center": "Tourist information",
+    "toy_store": "Toy store",
+    "travel_agency": "Travel agency",
+    "truck_dealer": "Trucks",
+    "veterinary_care": "Vet",
+    "visitor_center": "Visitor center",
+    "wellness_center": "Wellness center",
+    "wholesaler": "Wholesaler",
+    "yoga_studio": "Yoga",
+}
+
+
+# The total row of the city report (`exportacion.informe_ciudad`).
+TOTAL_INFORME = "TODOS"
+
 
 def etiqueta_rubro(clave: str | None) -> str:
-    """The Spanish name of a rubro: the catalog's, the table's, or the raw type."""
+    """The name of a rubro: the catalog's, the table's, or the raw type.
+
+    A `Texto`: Spanish as a string, English for the panel. The raw-type
+    fallback reads as "tattoo parlor" in Spanish (as always) and "Tattoo
+    parlor" in English, where Google's own type is already the right words.
+    """
     if not clave:
         return ""
     if clave in RUBROS:
-        return RUBROS[clave].etiqueta
-    return TIPOS_GOOGLE_ES.get(clave, clave.replace("_", " "))
+        r = RUBROS[clave]
+        return Texto(r.etiqueta, r.etiqueta_en or r.etiqueta)
+    if clave == TOTAL_INFORME:
+        return mensaje("informe.todos")
+    crudo = clave.replace("_", " ")
+    return Texto(TIPOS_GOOGLE_ES.get(clave, crudo), TIPOS_GOOGLE_EN.get(clave, crudo.capitalize()))
+
+
+def dolor_rubro(clave: str) -> str:
+    """Why a catalog rubro needs a website, in Spanish and English."""
+    r = RUBROS[clave]
+    return Texto(r.dolor, r.dolor_en or r.dolor)

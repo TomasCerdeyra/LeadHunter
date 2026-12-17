@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from .. import objetivos as objetivos_mod
 from ..config import Proveedor as ProveedorConfig
 from ..config import get_config
+from ..i18n import ErrorConClave, Texto, mensaje
 from ..logging_setup import get_logger
 from . import motor
 from . import rubros as catalogo
@@ -47,7 +48,7 @@ def normalizar_rubros(rubros: list[str] | None) -> list[str]:
     elegidos = [r.strip() for r in (rubros or []) if r and r.strip()]
     desconocidos = [r for r in elegidos if r not in catalogo.RUBROS]
     if desconocidos:
-        raise ValueError(f"No existe el rubro {', '.join(desconocidos)} en el catálogo")
+        raise ErrorConClave("barrido.rubro_inexistente", rubros=", ".join(desconocidos))
     return [clave for clave in catalogo.RUBROS if clave in elegidos]
 
 
@@ -65,15 +66,12 @@ def normalizar_parametros(
     """
     if calificacion_minima is not None:
         if not 0 <= calificacion_minima <= 5 or (calificacion_minima * 2) % 1:
-            raise ValueError(
-                "La calificación mínima tiene que ir de 0 a 5, de a medio punto "
-                f"(llegó {calificacion_minima:g})."
-            )
+            raise ErrorConClave("barrido.calificacion", valor=f"{calificacion_minima:g}")
         calificacion_minima = float(calificacion_minima)
     elegidos = [n.strip() for n in (niveles_precio or []) if n and n.strip()]
     desconocidos = [n for n in elegidos if n not in NIVELES_PRECIO]
     if desconocidos:
-        raise ValueError(f"No existe el nivel de precio {', '.join(desconocidos)}")
+        raise ErrorConClave("barrido.nivel_precio_inexistente", niveles=", ".join(desconocidos))
     niveles = tuple(n for n in NIVELES_PRECIO if n in elegidos)
     parametros = ParametrosBusqueda(
         incluir_sin_local=bool(incluir_sin_local),
@@ -96,15 +94,9 @@ def presupuesto_efectivo(pedido: int) -> tuple[int, str | None]:
     """How many requests this sweep may really spend, and why it is zero if so."""
     uso = uso_de_google()
     if uso["mes"]["quedan"] <= 0:
-        return 0, (
-            f"Ya se usaron los {uso['mes']['tope']} pedidos de Google de este mes. "
-            "Se puede volver a barrer el mes que viene."
-        )
+        return 0, mensaje("barrido.sin_pedidos_mes", tope=uso["mes"]["tope"])
     if uso["hoy"]["quedan"] <= 0:
-        return 0, (
-            f"Ya se usaron los {uso['hoy']['tope']} pedidos de Google de hoy. "
-            "Se puede seguir mañana."
-        )
+        return 0, mensaje("barrido.sin_pedidos_hoy", tope=uso["hoy"]["tope"])
     return max(0, min(pedido, uso["hoy"]["quedan"], uso["mes"]["quedan"])), None
 
 
@@ -138,8 +130,16 @@ def zona_terminada(ciudad: str) -> bool:
 
 
 def _etiqueta(clave: str) -> str:
-    rubro = catalogo.RUBROS.get(clave)
-    return rubro.etiqueta if rubro else clave
+    from .etiquetas import etiqueta_rubro
+
+    return etiqueta_rubro(clave) if clave in catalogo.RUBROS else clave
+
+
+def _con_punto(corte) -> str:
+    """`" {corte}."` without doubling the period, in both languages."""
+    if isinstance(corte, Texto):
+        return Texto(f" {str.__str__(corte).rstrip('.')}.", f" {corte.en.rstrip('.')}.")
+    return f" {corte.rstrip('.')}."
 
 
 async def barrer_ciudad(
@@ -158,10 +158,10 @@ async def barrer_ciudad(
     no filters.
     """
     if modo not in MODOS:
-        raise ValueError(f"No existe el modo de barrido {modo!r}")
+        raise ErrorConClave("barrido.modo_desconocido", modo=repr(modo))
     if modo == "zona":
         if rubros or parametros:
-            raise ValueError(MENSAJE_ZONA_SIN_FILTROS)
+            raise ErrorConClave("barrido.zona_sin_filtros")
         return await _barrer_por_zona(ciudad, presupuesto, informar)
     seleccion = normalizar_rubros(rubros)
     resultado = ResultadoBarrido(ciudad=ciudad)
@@ -169,25 +169,19 @@ async def barrer_ciudad(
     pendientes = pendientes_de(ciudad, seleccion)
     if not pendientes:
         resultado.completo = True
-        resultado.mensaje = (
-            f"Los rubros elegidos ya están barridos en {ciudad}: no se mandó ningún pedido. "
-            "Para barrerla otra vez de cero, usá «reiniciar»."
-        )
+        resultado.mensaje = mensaje("barrido.rubros_ya_barridos", ciudad=ciudad)
         return resultado
 
     tope, motivo = presupuesto_efectivo(presupuesto)
     if tope <= 0:
         resultado.pendientes = pendientes
-        resultado.mensaje = motivo or "El presupuesto tiene que ser de al menos un pedido."
+        resultado.mensaje = motivo or mensaje("barrido.presupuesto_minimo")
         return resultado
 
     frenar, porcentaje = base_llena()
     if frenar:
         resultado.pendientes = pendientes
-        resultado.mensaje = (
-            f"La base está al {porcentaje:.0f}%: no se barre para no llenarla. "
-            "Liberá espacio en tu base de datos y probá de nuevo."
-        )
+        resultado.mensaje = mensaje("barrido.base_llena", porcentaje=f"{porcentaje:.0f}")
         return resultado
 
     objetivo = objetivos_mod.asegurar(ciudad)
@@ -233,32 +227,39 @@ async def barrer_ciudad(
     resultado.completo = not resultado.pendientes
 
     if resultado.completo:
-        resultado.mensaje = (
-            f"{objetivo.ciudad}: barrido terminado con {resultado.requests} pedidos, "
-            f"{resultado.nuevos} negocios nuevos."
+        resultado.mensaje = mensaje(
+            "barrido.terminado",
+            ciudad=objetivo.ciudad,
+            pedidos=resultado.requests,
+            nuevos=resultado.nuevos,
         )
     else:
         donde = ""
         if prospeccion.avance:
             a = prospeccion.avance
-            donde = (
-                f" Quedó en {_etiqueta(a['rubro'])}, celda {a['celda'] + 1}"
-                f"/{a.get('celdas') or '?'}."
+            donde = mensaje(
+                "barrido.parcial_donde",
+                rubro=_etiqueta(a["rubro"]),
+                celda=a["celda"] + 1,
+                celdas=a.get("celdas") or "?",
             )
-        motivo = f" ({prospeccion.corte})" if prospeccion.corte else ""
-        resultado.mensaje = (
-            f"{objetivo.ciudad}: se usaron {resultado.requests} pedidos y entraron "
-            f"{resultado.nuevos} negocios nuevos{motivo}.{donde} "
-            f"Faltan {len(resultado.pendientes)} rubros; se puede retomar cuando quieras."
+        motivo = (
+            mensaje("barrido.parcial_motivo", corte=prospeccion.corte) if prospeccion.corte else ""
+        )
+        resultado.mensaje = mensaje(
+            "barrido.parcial",
+            ciudad=objetivo.ciudad,
+            pedidos=resultado.requests,
+            nuevos=resultado.nuevos,
+            motivo=motivo,
+            donde=donde,
+            faltan=len(resultado.pendientes),
         )
     log.info(resultado.mensaje)
     return resultado
 
 
-MENSAJE_ZONA_SIN_FILTROS = (
-    "El barrido por zona trae todo y se filtra después en la base: no lleva rubros "
-    "ni filtros de búsqueda. Para elegirlos, usá el barrido por rubros."
-)
+MENSAJE_ZONA_SIN_FILTROS = mensaje("barrido.zona_sin_filtros")
 
 
 async def _barrer_por_zona(
@@ -268,23 +269,17 @@ async def _barrer_por_zona(
     resultado = ResultadoBarrido(ciudad=ciudad)
     if zona_terminada(ciudad):
         resultado.completo = True
-        resultado.mensaje = (
-            f"La zona de {ciudad} ya está barrida entera: no se mandó ningún pedido. "
-            "Para barrerla otra vez de cero, usá «reiniciar»."
-        )
+        resultado.mensaje = mensaje("barrido.zona_ya_barrida", ciudad=ciudad)
         return resultado
 
     tope, motivo = presupuesto_efectivo(presupuesto)
     if tope <= 0:
-        resultado.mensaje = motivo or "El presupuesto tiene que ser de al menos un pedido."
+        resultado.mensaje = motivo or mensaje("barrido.presupuesto_minimo")
         return resultado
 
     frenar, porcentaje = base_llena()
     if frenar:
-        resultado.mensaje = (
-            f"La base está al {porcentaje:.0f}%: no se barre para no llenarla. "
-            "Liberá espacio en tu base de datos y probá de nuevo."
-        )
+        resultado.mensaje = mensaje("barrido.base_llena", porcentaje=f"{porcentaje:.0f}")
         return resultado
 
     objetivo = objetivos_mod.asegurar(ciudad)
@@ -322,16 +317,21 @@ async def _barrer_por_zona(
     resultado.nuevos = prospeccion.nuevos
     resultado.completo = not pendiente
     if resultado.completo:
-        resultado.mensaje = (
-            f"{objetivo.ciudad}: zona barrida entera con {resultado.requests} pedidos, "
-            f"{resultado.nuevos} negocios nuevos."
+        resultado.mensaje = mensaje(
+            "barrido.zona_terminada",
+            ciudad=objetivo.ciudad,
+            pedidos=resultado.requests,
+            nuevos=resultado.nuevos,
         )
     else:
-        motivo = f" {prospeccion.corte.rstrip('.')}." if prospeccion.corte else ""
-        resultado.mensaje = (
-            f"{objetivo.ciudad}: se usaron {resultado.requests} pedidos y entraron "
-            f"{resultado.nuevos} negocios nuevos.{motivo} Quedan {len(pendiente)} zonas "
-            "por barrer; se puede retomar cuando quieras."
+        motivo = _con_punto(prospeccion.corte) if prospeccion.corte else ""
+        resultado.mensaje = mensaje(
+            "barrido.zona_parcial",
+            ciudad=objetivo.ciudad,
+            pedidos=resultado.requests,
+            nuevos=resultado.nuevos,
+            motivo=motivo,
+            zonas=len(pendiente),
         )
     log.info(resultado.mensaje)
     return resultado

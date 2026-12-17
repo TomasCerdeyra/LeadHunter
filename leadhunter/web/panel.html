@@ -59,6 +59,12 @@
   .engranaje { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center;
                color: var(--tenue); font-size: 19px; border: 0; background: none; cursor: pointer; padding: 0; }
   .engranaje:hover, .engranaje.activa { background: var(--panel2); color: var(--texto); text-decoration: none; }
+  .idiomas { display: flex; flex: none; border: 1px solid var(--borde); border-radius: 10px; overflow: hidden; }
+  .idiomas button { min-height: 30px; padding: 4px 9px; border: 0; border-radius: 0; background: none;
+                    color: var(--tenue); font-size: 12px; font-weight: 700; }
+  .idiomas button.activa { background: var(--panel2); color: var(--texto); }
+  /* Hidden until the translations load, so no raw key or wrong language flashes. */
+  html.traduciendo body { visibility: hidden; }
 
   main { max-width: 1200px; margin: 0 auto; padding: 28px 24px 64px; }
   .pagina { display: none; }
@@ -175,6 +181,7 @@
   .uso-mapa { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--tenue); }
   .uso-mapa[hidden] { display: none; }
   .uso-mapa .barra { flex: 0 0 120px; height: 4px; margin: 0; }
+  .uso-mapa b, .uso .chico b { color: var(--texto); }
   .mapa-lado { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
   .mapa-lado select { width: 100%; }
   .leyenda-zona { font-size: 12px; display: flex; flex-direction: column; gap: 3px; }
@@ -315,9 +322,11 @@
     nav a { padding: 6px 6px; font-size: 13.5px; }
   }
 </style>
+<script src="/static/vendor/i18next.min.js"></script>
 <script>
   // Set the theme before the body paints, so a light choice never flashes dark.
   if (localStorage.getItem('tema') === 'claro') document.documentElement.dataset.tema = 'claro';
+  document.documentElement.classList.add('traduciendo');
 </script>
 </head>
 <body>
@@ -326,8 +335,12 @@
     <div class="marca"><svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#0d1014"/> <g id="icon"> <circle cx="120" cy="313" r="26" fill="#5b6573"/> <circle cx="188" cy="313" r="26" fill="#5b6573"/> <circle cx="256" cy="313" r="26" fill="#5b6573"/> <circle cx="392" cy="313" r="26" fill="#5b6573"/> <circle cx="324" cy="213" r="40" fill="#34d399"/> </g></svg><span>LeadHunter</span></div>
     <nav id="nav"></nav>
     <div class="estado" id="estadoAgente"><i class="punto"></i><span>…</span></div>
+    <div class="idiomas" id="botonIdioma" role="group" data-i18n-aria-label="header.language">
+      <button data-idioma="es" onclick="cambiarIdioma('es')" lang="es">ES</button>
+      <button data-idioma="en" onclick="cambiarIdioma('en')" lang="en">EN</button>
+    </div>
     <button class="engranaje" id="botonTema" onclick="cambiarTema()"></button>
-    <button class="engranaje" onclick="abrirConfig()" title="Configuración" aria-label="Configuración">⚙</button>
+    <button class="engranaje" onclick="abrirConfig()" data-i18n-title="header.settings" data-i18n-aria-label="header.settings">⚙</button>
   </div>
 </header>
 
@@ -338,54 +351,54 @@
   <section class="pagina" id="pg-prospectos">
     <div id="actividad"></div>
     <div class="kpis">
-      <div class="kpi destacado"><b id="kListos">—</b><span>prospectos listos</span></div>
-      <div class="kpi"><b id="kCelular">—</b><span>con celular</span></div>
-      <div class="kpi"><b id="kMejores">—</b><span>puntaje 80 o más</span></div>
-      <div class="kpi"><b id="kPedidos">—</b><span>pedidos de Google este mes</span></div>
+      <div class="kpi destacado"><b id="kListos">—</b><span data-i18n="leads.kpi.ready"></span></div>
+      <div class="kpi"><b id="kCelular">—</b><span data-i18n="leads.kpi.mobile"></span></div>
+      <div class="kpi"><b id="kMejores">—</b><span data-i18n="leads.kpi.top"></span></div>
+      <div class="kpi"><b id="kPedidos">—</b><span data-i18n="leads.kpi.requests"></span></div>
     </div>
 
     <div class="filtros">
-      <input type="search" id="fBusca" placeholder="Buscar por nombre…">
-      <select id="fCiudad"><option value="">Todas las ciudades</option></select>
-      <select id="fRubro"><option value="">Todos los rubros</option></select>
+      <input type="search" id="fBusca" data-i18n-placeholder="leads.filters.search">
+      <select id="fCiudad"><option value="" data-i18n="leads.filters.allCities"></option></select>
+      <select id="fRubro"><option value="" data-i18n="leads.filters.allCategories"></option></select>
       <select id="fPuntaje">
-        <option value="">Cualquier puntaje</option>
-        <option value="70">70 o más</option>
-        <option value="80">80 o más</option>
-        <option value="90">90 o más</option>
+        <option value="" data-i18n="common.anyScore"></option>
+        <option value="70" data-i18n="common.score70"></option>
+        <option value="80" data-i18n="common.score80"></option>
+        <option value="90" data-i18n="common.score90"></option>
       </select>
-      <label class="interruptor"><input type="checkbox" id="fCelular"> Solo con celular</label>
-      <label class="interruptor" title="Oculta los que marcaste como contactados o descartados"><input type="checkbox" id="fOcultar" checked> Ocultar contactados</label>
+      <label class="interruptor"><input type="checkbox" id="fCelular"> <span data-i18n="common.mobileOnly"></span></label>
+      <label class="interruptor" data-i18n-title="leads.filters.hideMarkedTitle"><input type="checkbox" id="fOcultar" checked> <span data-i18n="leads.filters.hideMarked"></span></label>
     </div>
     <details class="mas-filtros" id="masFiltros">
-      <summary>Más filtros</summary>
+      <summary data-i18n="leads.filters.more"></summary>
       <div class="fila">
         <select id="fEstado">
-          <option value="AUDITADO">Prospectos</option>
-          <option value="NUEVO">Sin revisar todavía</option>
-          <option value="NO_VENDIBLE">Con web que anda bien</option>
-          <option value="">Todos</option>
+          <option value="AUDITADO" data-i18n="leads.filters.statusLeads"></option>
+          <option value="NUEVO" data-i18n="leads.filters.statusNew"></option>
+          <option value="NO_VENDIBLE" data-i18n="leads.filters.statusNotSellable"></option>
+          <option value="" data-i18n="leads.filters.statusAll"></option>
         </select>
         <select id="fDiagnostico">
-          <option value="">Cualquier situación</option>
-          <option value="SOLO_REDES">Solo redes</option>
-          <option value="SIN_WEB">Sin web</option>
-          <option value="WEB_CAIDA">Web caída</option>
-          <option value="WEB_DEFICIENTE">Web con problemas</option>
-          <option value="WEB_VIEJA">Web vieja (remodelación)</option>
+          <option value="" data-i18n="leads.filters.anySituation"></option>
+          <option value="SOLO_REDES" data-i18n="diagnosis.SOLO_REDES"></option>
+          <option value="SIN_WEB" data-i18n="diagnosis.SIN_WEB"></option>
+          <option value="WEB_CAIDA" data-i18n="diagnosis.WEB_CAIDA"></option>
+          <option value="WEB_DEFICIENTE" data-i18n="diagnosis.WEB_DEFICIENTE"></option>
+          <option value="WEB_VIEJA" data-i18n="leads.filters.oldWebsite"></option>
         </select>
         <select id="fVitalidad">
-          <option value="">Cualquier actividad</option>
-          <option value="GOOGLE_ACTIVO">Reseña en el último año</option>
-          <option value="WHATSAPP_PUBLICADO">WhatsApp publicado o más</option>
-          <option value="WEB_RESPONDE">Web que responde o más</option>
+          <option value="" data-i18n="leads.filters.anyActivity"></option>
+          <option value="GOOGLE_ACTIVO" data-i18n="signal.GOOGLE_ACTIVO"></option>
+          <option value="WHATSAPP_PUBLICADO" data-i18n="leads.filters.whatsappOrBetter"></option>
+          <option value="WEB_RESPONDE" data-i18n="leads.filters.websiteOrBetter"></option>
         </select>
         <select id="fOrden">
-          <option value="mejores">Mejores primero</option>
-          <option value="nuevos">Más nuevos</option>
-          <option value="nombre">Por nombre</option>
+          <option value="mejores" data-i18n="leads.filters.sortBest"></option>
+          <option value="nuevos" data-i18n="leads.filters.sortNewest"></option>
+          <option value="nombre" data-i18n="leads.filters.sortName"></option>
         </select>
-        <button class="mini" id="btnLimpiar">Limpiar filtros</button>
+        <button class="mini" id="btnLimpiar" data-i18n="leads.filters.clear"></button>
       </div>
     </details>
 
@@ -394,9 +407,9 @@
     </div>
     <div class="lista" id="listaLeads"></div>
     <div class="paginado">
-      <button class="mini" id="btnPrev">‹ Anterior</button>
+      <button class="mini" id="btnPrev" data-i18n="leads.prev"></button>
       <span class="tenue chico" id="numPagina"></span>
-      <button class="mini" id="btnNext">Siguiente ›</button>
+      <button class="mini" id="btnNext" data-i18n="leads.next"></button>
     </div>
   </section>
 
@@ -404,23 +417,23 @@
   <section class="pagina" id="pg-mapa">
     <div class="mapa-pagina">
       <aside class="mapa-lado">
-        <label class="campo">Ciudad
+        <label class="campo"><span data-i18n="map.city"></span>
           <select id="mCiudad"></select>
         </label>
         <div class="fila">
           <select id="mPuntaje" style="flex:1">
-            <option value="">Cualquier puntaje</option>
-            <option value="70">70 o más</option>
-            <option value="80">80 o más</option>
-            <option value="90">90 o más</option>
+            <option value="" data-i18n="common.anyScore"></option>
+            <option value="70" data-i18n="common.score70"></option>
+            <option value="80" data-i18n="common.score80"></option>
+            <option value="90" data-i18n="common.score90"></option>
           </select>
-          <label class="interruptor"><input type="checkbox" id="mCelular"> Solo con celular</label>
+          <label class="interruptor"><input type="checkbox" id="mCelular"> <span data-i18n="common.mobileOnly"></span></label>
         </div>
         <div class="tenue chico" id="mCuenta"></div>
         <div class="colores-puntaje tenue">
-          <span><span class="muestra redonda" style="background:var(--acento)"></span>80 o más</span>
-          <span><span class="muestra redonda" style="background:var(--alerta)"></span>60 a 79</span>
-          <span><span class="muestra redonda" style="background:var(--tenue)"></span>menos de 60</span>
+          <span><span class="muestra redonda" style="background:var(--acento)"></span><span data-i18n="common.score80"></span></span>
+          <span><span class="muestra redonda" style="background:var(--alerta)"></span><span data-i18n="map.score60to79"></span></span>
+          <span><span class="muestra redonda" style="background:var(--tenue)"></span><span data-i18n="map.scoreBelow60"></span></span>
         </div>
         <div class="leyenda-zona tenue" id="mZona"></div>
         <div class="mapa-lista" id="mLista"></div>
@@ -435,40 +448,40 @@
 
   <!-- ========================================================== barrido -->
   <section class="pagina" id="pg-barrido">
-    <h1>Barrer una ciudad</h1>
-    <p class="sub">LeadHunter recorre la ciudad en Google Maps y revisa la web de cada negocio nuevo.</p>
+    <h1 data-i18n="sweep.title"></h1>
+    <p class="sub" data-i18n="sweep.subtitle"></p>
 
     <div class="caja">
       <div id="barridoSinKey"></div>
       <div class="form-barrido">
-        <input id="bCiudad" placeholder="Ciudad, por ejemplo: San Pedro, Buenos Aires" list="listaCiudades">
+        <input id="bCiudad" data-i18n-placeholder="sweep.cityPlaceholder" list="listaCiudades">
         <datalist id="listaCiudades"></datalist>
-        <input id="bPresupuesto" type="number" min="1" step="1" value="100" title="Pedidos a Google">
-        <button id="btnBarrer" class="primario">Barrer</button>
+        <input id="bPresupuesto" type="number" min="1" step="1" value="100" data-i18n-title="sweep.budgetTitle">
+        <button id="btnBarrer" class="primario" data-i18n="sweep.go"></button>
       </div>
       <div class="lugares chico" id="bLugares"></div>
-      <div class="chico tenue" style="margin-top:8px">El número es cuántos pedidos a Google gastar. Cada pedido trae hasta 20 negocios.</div>
+      <div class="chico tenue" style="margin-top:8px" data-i18n="sweep.budgetHint"></div>
 
       <details class="avanzadas" id="bAvanzadas">
-        <summary>Opciones avanzadas</summary>
+        <summary data-i18n="sweep.advanced"></summary>
         <div>
           <div class="fila chico">
-            <label><input type="radio" name="bModo" value="zona" checked> Toda la zona (recomendado)</label>
-            <label><input type="radio" name="bModo" value="rubros"> Por rubros</label>
+            <label><input type="radio" name="bModo" value="zona" checked> <span data-i18n="sweep.modeArea"></span></label>
+            <label><input type="radio" name="bModo" value="rubros"> <span data-i18n="sweep.modeCategories"></span></label>
           </div>
           <div id="bRubrosCaja">
             <div class="fila chico" style="margin-bottom:6px">
-              <b>Rubros</b> <span class="tenue" id="bRubrosCuenta">todos</span>
-              <button class="mini" id="btnRubrosNinguno">Ninguno = todos</button>
+              <b data-i18n="sweep.categories"></b> <span class="tenue" id="bRubrosCuenta"></span>
+              <button class="mini" id="btnRubrosNinguno" data-i18n="sweep.categoriesNone"></button>
             </div>
             <div class="rubros-elegir" id="bRubros"></div>
           </div>
           <div id="bFiltrosCaja">
-            <div class="chico" style="margin-bottom:6px"><b>Filtros de la búsqueda</b>
-              <span class="tenue" id="bFiltrosCuenta">ninguno</span></div>
+            <div class="chico" style="margin-bottom:6px"><b data-i18n="sweep.filtersTitle"></b>
+              <span class="tenue" id="bFiltrosCuenta"></span></div>
             <div class="fila chico">
-              <label><input type="checkbox" id="bSinLocal"> Incluir negocios sin local (a domicilio)</label>
-              <label>Calificación mínima
+              <label><input type="checkbox" id="bSinLocal"> <span data-i18n="sweep.noStorefront"></span></label>
+              <label><span data-i18n="sweep.minRating"></span>
                 <select id="bCalificacion">
                   <option value="">—</option>
                   <option value="0.5">0.5</option><option value="1">1</option>
@@ -478,10 +491,10 @@
                   <option value="4.5">4.5</option><option value="5">5</option>
                 </select>
               </label>
-              <label><input type="checkbox" id="bAbierto"> Solo abiertos ahora</label>
-              <label title="Deja afuera negocios cargados en Google como comercio genérico."><input type="checkbox" id="bEstricto"> Solo negocios del tipo exacto del rubro</label>
+              <label><input type="checkbox" id="bAbierto"> <span data-i18n="sweep.openNow"></span></label>
+              <label data-i18n-title="sweep.strictTitle"><input type="checkbox" id="bEstricto"> <span data-i18n="sweep.strict"></span></label>
             </div>
-            <div class="chico" style="margin:8px 0 4px">Precio</div>
+            <div class="chico" style="margin:8px 0 4px" data-i18n="sweep.price"></div>
             <div class="rubros-elegir" id="bPrecios"></div>
           </div>
         </div>
@@ -495,7 +508,7 @@
       <div class="uso" id="usoGoogle"></div>
     </div>
 
-    <h2 style="margin-top:28px">Ciudades</h2>
+    <h2 style="margin-top:28px" data-i18n="sweep.cities"></h2>
     <div class="ciudades" id="listaCiudadesBarridas"></div>
   </section>
 
@@ -503,8 +516,8 @@
   <section class="pagina" id="pg-analisis">
     <div class="fila" style="justify-content:space-between;align-items:flex-end;margin-bottom:6px">
       <div>
-        <h1>Análisis</h1>
-        <p class="sub" style="margin:0">Qué rubros tienen más negocios sin página web.</p>
+        <h1 data-i18n="analysis.title"></h1>
+        <p class="sub" style="margin:0" data-i18n="analysis.subtitle"></p>
       </div>
       <select id="aCiudad"></select>
     </div>
@@ -512,21 +525,21 @@
       <div class="titular" id="aTitular"></div>
       <div class="barras" id="aBarras"></div>
       <details id="aResto" style="margin-top:18px">
-        <summary id="aRestoTitulo">Ver todos los rubros</summary>
+        <summary id="aRestoTitulo" data-i18n="analysis.seeAll"></summary>
         <div style="overflow-x:auto;margin-top:10px"><table id="tablaAnalisis">
-          <thead><tr><th>Rubro</th><th class="num">Negocios</th><th class="num">Sin web</th><th class="num">%</th></tr></thead>
+          <thead><tr><th data-i18n="analysis.colCategory"></th><th class="num" data-i18n="analysis.colBusinesses"></th><th class="num" data-i18n="analysis.colNoWebsite"></th><th class="num">%</th></tr></thead>
           <tbody></tbody>
         </table></div>
       </details>
     </div>
-    <h2 style="margin:28px 0 12px">Estado del programa</h2>
+    <h2 style="margin:28px 0 12px" data-i18n="analysis.programStatus"></h2>
     <div class="grilla-2">
       <div class="caja">
-        <h2>Estado</h2>
+        <h2 data-i18n="analysis.status"></h2>
         <div id="mEstado"></div>
       </div>
       <div class="caja">
-        <h2>Revisión de webs</h2>
+        <h2 data-i18n="analysis.webReview"></h2>
         <div id="mRevision"></div>
       </div>
     </div>
@@ -538,66 +551,143 @@
 <!-- Settings: a dialog over the page, not a page of its own. -->
 <div id="config" class="velo" hidden onclick="if (event.target === this) cerrarConfig()">
   <div class="cartel" role="dialog" aria-modal="true" aria-labelledby="configTitulo">
-    <button class="cerrar" onclick="cerrarConfig()" aria-label="Cerrar">×</button>
-    <h2 id="configTitulo" style="margin-top:0">Pedidos a Google</h2>
-    <p id="cfgInicio" hidden><b>Para empezar</b>, andá a Barrer y escribí tu ciudad. Antes, mirá cuánto se puede gastar:</p>
+    <button class="cerrar" onclick="cerrarConfig()" data-i18n-aria-label="settings.close">×</button>
+    <h2 id="configTitulo" style="margin-top:0" data-i18n="settings.requestsTitle"></h2>
+    <p id="cfgInicio" hidden data-i18n-html="settings.start"></p>
     <div class="importante">
-      <b>⚠ <span>Importante</span></b>
-      <p>Google da <b>1.000 pedidos gratis por mes</b>. Pasado eso, cada pedido se cobra en tu cuenta de Google.</p>
+      <b>⚠ <span data-i18n="common.important"></span></b>
+      <p data-i18n-html="settings.requestsFree"></p>
     </div>
-    <p class="tenue chico">Estos topes cortan el barrido antes de llegar ahí. Podés subirlos, por ejemplo para usar
-      todo lo del mes en un solo día, o para pasarte de lo gratis si estás dispuesto a pagar.</p>
-    <p class="chico ayuda"><span class="pregunta">?</span> <span><b>¿Cuánto rinde?</b> Con 900 pedidos se encuentran
-      unos 2.500 negocios. Depende de la ciudad: donde hay más comercios juntos, cada pedido trae más.</span></p>
+    <p class="tenue chico" data-i18n="settings.capsExplain"></p>
+    <p class="chico ayuda"><span class="pregunta">?</span> <span data-i18n-html="settings.yield"></span></p>
     <div class="fila" style="margin-bottom:12px">
-      <label class="campo">Por día <input id="cfgDiario" type="number" min="1" style="width:110px"></label>
-      <label class="campo">Por mes <input id="cfgMensual" type="number" min="1" style="width:110px" oninput="mostrarCobro()"></label>
+      <label class="campo"><span data-i18n="settings.perDay"></span> <input id="cfgDiario" type="number" min="1" style="width:110px"></label>
+      <label class="campo"><span data-i18n="settings.perMonth"></span> <input id="cfgMensual" type="number" min="1" style="width:110px" oninput="mostrarCobro()"></label>
     </div>
     <label id="cfgCobroFila" class="chico" style="display:none;gap:8px;align-items:center;margin-bottom:12px">
-      <input type="checkbox" id="cfgCobro"> Entiendo que Google me va a cobrar los pedidos que pasen de 1.000 en el mes.</label>
+      <input type="checkbox" id="cfgCobro"> <span data-i18n="settings.requestsAccept"></span></label>
     <div class="fila">
-      <button class="mini primario" onclick="guardarTopes()">Guardar</button>
-      <button class="mini" onclick="topesRecomendados()">Volver a lo recomendado</button>
+      <button class="mini primario" onclick="guardarTopes()" data-i18n="common.save"></button>
+      <button class="mini" onclick="topesRecomendados()" data-i18n="settings.recommended"></button>
       <span id="cfgNota" class="chico tenue"></span>
     </div>
-    <h2 style="margin:22px 0 8px">Cargas del mapa de Google</h2>
+    <h2 style="margin:22px 0 8px" data-i18n="settings.mapTitle"></h2>
     <div class="importante">
-      <b>⚠ <span>Importante</span></b>
-      <p>Google da <b>10.000 cargas del mapa gratis por mes</b>. Abrir la página Mapa gasta una; cambiar de
-        pestaña no, recargar la página sí. Pasado eso, cada carga se cobra en tu cuenta de Google.</p>
+      <b>⚠ <span data-i18n="common.important"></span></b>
+      <p data-i18n-html="settings.mapFree"></p>
     </div>
-    <p class="tenue chico">Al llegar al tope, la página Mapa muestra un aviso en lugar del mapa. Los negocios
-      siguen en su lista y en Prospectos.</p>
+    <p class="tenue chico" data-i18n="settings.mapCapExplain"></p>
     <p class="chico" id="cfgMapaUso"></p>
     <div class="fila" style="margin-bottom:12px">
-      <label class="campo">Por día <input id="cfgMapaDiario" type="number" min="1" style="width:110px"></label>
-      <label class="campo">Por mes <input id="cfgMapaMensual" type="number" min="1" style="width:110px" oninput="mostrarCobro('mapa')"></label>
+      <label class="campo"><span data-i18n="settings.perDay"></span> <input id="cfgMapaDiario" type="number" min="1" style="width:110px"></label>
+      <label class="campo"><span data-i18n="settings.perMonth"></span> <input id="cfgMapaMensual" type="number" min="1" style="width:110px" oninput="mostrarCobro('mapa')"></label>
     </div>
     <label id="cfgMapaCobroFila" class="chico" style="display:none;gap:8px;align-items:center;margin-bottom:12px">
-      <input type="checkbox" id="cfgMapaCobro"> Entiendo que Google me va a cobrar las cargas del mapa que pasen de 10.000 en el mes.</label>
+      <input type="checkbox" id="cfgMapaCobro"> <span data-i18n="settings.mapAccept"></span></label>
     <div class="fila">
-      <button class="mini primario" onclick="guardarTopes('mapa')">Guardar</button>
-      <button class="mini" onclick="topesRecomendados('mapa')">Volver a lo recomendado</button>
+      <button class="mini primario" onclick="guardarTopes('mapa')" data-i18n="common.save"></button>
+      <button class="mini" onclick="topesRecomendados('mapa')" data-i18n="settings.recommended"></button>
       <span id="cfgMapaNota" class="chico tenue"></span>
     </div>
-    <h2 style="margin:22px 0 8px">País donde buscás</h2>
-    <select id="cfgPais" onchange="guardarPais()" aria-label="País donde buscás">
-      <option value="">Todos los países</option>
+    <h2 style="margin:22px 0 8px" data-i18n="settings.countryTitle"></h2>
+    <select id="cfgPais" onchange="guardarPais()" data-i18n-aria-label="settings.countryTitle">
+      <option value="" data-i18n="settings.allCountries"></option>
     </select>
-    <p class="tenue chico">Con un país, las ciudades se buscan solo ahí y las opciones aparecen
-      más rápido. Con «Todos los países» te mostramos las de cada país y elegís.</p>
-    <button class="primario" onclick="cerrarConfig()" style="width:100%">Entendido</button>
+    <p class="tenue chico" data-i18n="settings.countryExplain"></p>
+    <button class="primario" onclick="cerrarConfig()" style="width:100%" data-i18n="settings.gotIt"></button>
   </div>
 </div>
 
 <div id="toast"></div>
 
 <script>
+// ------------------------------------------------------------------ idioma
+
+// The panel's texts live in static/locales/{es,en}.json and go through i18next.
+// Spanish is the fallback: a key missing in English still reads in Spanish.
+const IDIOMAS = ['es', 'en'];
+const t = (clave, opciones) => i18next.t(clave, opciones);
+const idioma = () => (IDIOMAS.includes(i18next.language) ? i18next.language : 'es');
+const localeNumeros = () => (idioma() === 'en' ? 'en-US' : 'es-AR');
+
+// The saved choice wins; on the first visit, the browser's language decides.
+function idiomaInicial() {
+  try {
+    const guardado = localStorage.getItem('idioma');
+    if (IDIOMAS.includes(guardado)) return guardado;
+  } catch { /* storage blocked: decide from the browser */ }
+  return (navigator.language || '').toLowerCase().startsWith('es') ? 'es' : 'en';
+}
+
+async function leerTraducciones(lang) {
+  const r = await fetch(`/static/locales/${lang}.json`);
+  if (!r.ok) throw new Error(`/static/locales/${lang}.json → ${r.status}`);
+  return r.json();
+}
+
+async function iniciarIdioma() {
+  const lang = idiomaInicial();
+  const recursos = {};
+  await Promise.all([...new Set([lang, 'es'])].map(async l => {
+    recursos[l] = { translation: await leerTraducciones(l) };
+  }));
+  // Values are escaped where they go into HTML (`esc`), not by i18next: many
+  // texts go to textContent, where an escaped "&amp;" would show as is.
+  await i18next.init({
+    lng: lang, fallbackLng: 'es', supportedLngs: IDIOMAS, resources: recursos,
+    interpolation: { escapeValue: false },
+  });
+}
+
+// Static texts carry their key in the markup: data-i18n (text), data-i18n-html
+// (text with markup, from our own files), and one attribute per translated
+// HTML attribute.
+function traducirPagina() {
+  for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
+  for (const el of document.querySelectorAll('[data-i18n-html]')) el.innerHTML = t(el.dataset.i18nHtml);
+  for (const el of document.querySelectorAll('[data-i18n-placeholder]')) el.placeholder = t(el.dataset.i18nPlaceholder);
+  for (const el of document.querySelectorAll('[data-i18n-title]')) el.title = t(el.dataset.i18nTitle);
+  for (const el of document.querySelectorAll('[data-i18n-aria-label]')) el.setAttribute('aria-label', t(el.dataset.i18nAriaLabel));
+  document.documentElement.lang = idioma();
+  for (const b of document.querySelectorAll('#botonIdioma button')) b.classList.toggle('activa', b.dataset.idioma === idioma());
+  pintarNav();
+  pintarBotonTema();
+  contarFiltros();
+  contarRubros();
+}
+
+// Switching keeps the page as it is: the code-built texts are painted again,
+// and what came from the server is asked again, since it answers in the
+// language each request carries.
+async function cambiarIdioma(lang) {
+  if (!IDIOMAS.includes(lang) || lang === idioma()) return;
+  try {
+    if (!i18next.hasResourceBundle(lang, 'translation')) {
+      i18next.addResourceBundle(lang, 'translation', await leerTraducciones(lang));
+    }
+    await i18next.changeLanguage(lang);
+  } catch (e) { return alFallar(e); }
+  try { localStorage.setItem('idioma', lang); } catch { /* the choice lasts this visit */ }
+  traducirPagina();
+  $('#cartelBase').dataset.detalle = '';
+  if (ultimoUsoMapa) pintarUsoMapa(ultimoUsoMapa);
+  if (vista && !vista.google) {
+    // The cap notices and the panel's own reasons are ours; any other reason is
+    // the server's, so the map is asked again.
+    if (vista.r.motivoClave || ['tope_mes', 'tope_dia'].includes(vista.r.causa)) $('#mSinMapa').innerHTML = cartelSinMapa(vista.r);
+    else reintentarMapa();
+  }
+  if ($('#bCiudad').value.trim() === lugares.texto && !lugares.buscando) pintarLugares();
+  if (paginaActual() === 'mapa' && ultimoResumen) cargarResumen().catch(alFallar);
+  cargarPagina();
+  if (!$('#config').hidden) refrescarConfig();
+}
+
 function pintarBotonTema() {
   const claro = document.documentElement.dataset.tema === 'claro';
   const b = document.getElementById('botonTema');
   b.textContent = claro ? '☾' : '☀';
-  b.title = b.ariaLabel = claro ? 'Modo oscuro' : 'Modo claro';
+  b.title = b.ariaLabel = claro ? t('header.themeDark') : t('header.themeLight');
 }
 function cambiarTema() {
   const claro = document.documentElement.dataset.tema !== 'claro';
@@ -606,23 +696,27 @@ function cambiarTema() {
   localStorage.setItem('tema', claro ? 'claro' : 'oscuro');
   pintarBotonTema();
 }
-pintarBotonTema();
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const num = n => (n ?? 0).toLocaleString('es-AR');
+const num = n => (n ?? 0).toLocaleString(localeNumeros());
 const JSON_POST = cuerpo => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
+// One number in a translated text, with its plural form: t(key, cuenta(n)).
+const cuenta = n => ({ count: n ?? 0, n: num(n) });
 
 // ------------------------------------------------------------------ páginas
 
 const PAGINAS = {
-  prospectos: { nombre: 'Prospectos', cargar: () => cargarProspectos() },
-  mapa: { nombre: 'Mapa', cargar: () => cargarPaginaMapa() },
-  barrido: { nombre: 'Barrer', cargar: () => cargarBarrido() },
-  analisis: { nombre: 'Análisis', cargar: () => Promise.all([cargarAnalisis(), cargarMantenimiento()]) },
+  prospectos: { nombre: 'header.nav.leads', cargar: () => cargarProspectos() },
+  mapa: { nombre: 'header.nav.map', cargar: () => cargarPaginaMapa() },
+  barrido: { nombre: 'header.nav.sweep', cargar: () => cargarBarrido() },
+  analisis: { nombre: 'header.nav.analysis', cargar: () => Promise.all([cargarAnalisis(), cargarMantenimiento()]) },
 };
 
-$('#nav').innerHTML = Object.entries(PAGINAS)
-  .map(([clave, p]) => `<a id="nav-${clave}" href="#${clave}">${p.nombre}</a>`).join('');
+function pintarNav() {
+  const actual = paginaActual();
+  $('#nav').innerHTML = Object.entries(PAGINAS)
+    .map(([clave, p]) => `<a id="nav-${clave}" href="#${clave}"${clave === actual ? ' class="activa"' : ''}>${esc(t(p.nombre))}</a>`).join('');
+}
 
 function paginaActual() {
   const h = location.hash.slice(1);
@@ -646,16 +740,16 @@ window.addEventListener('hashchange', cargarPagina);
 
 let toastTimer = null;
 function avisar(texto, tipo = '') {
-  const t = $('#toast');
-  t.textContent = texto;
-  t.className = `ver ${tipo}`;
+  const caja = $('#toast');
+  caja.textContent = texto;
+  caja.className = `ver ${tipo}`;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.className = ''; }, 4000);
+  toastTimer = setTimeout(() => { caja.className = ''; }, 4000);
 }
 
 function alFallar(e) {
   if (e instanceof BaseNoResponde) return;
-  avisar(typeof e === 'string' ? e : (e && e.message) || 'Algo falló', 'error');
+  avisar(typeof e === 'string' ? e : (e && e.message) || t('common.somethingFailed'), 'error');
 }
 
 // The server answers 503 with `error: base_caida` when the database does not
@@ -668,8 +762,10 @@ class BaseNoResponde extends Error {
 const SIN_BASE = ['/api/objetivos', '/api/rubros', '/api/acciones/estado',
                   '/api/barrido/estado'];
 
-async function api(u, o) {
-  const r = await fetch(u, o);
+// Every request says the panel's language: the server answers its own texts
+// (errors, labels, results) in it.
+async function api(u, o = {}) {
+  const r = await fetch(u, { ...o, headers: { ...(o.headers || {}), 'Accept-Language': idioma() } });
   let cuerpo = null;
   try { cuerpo = await r.json(); } catch (_) { /* not JSON */ }
   if (r.status === 503 && cuerpo && cuerpo.error === 'base_caida') {
@@ -689,9 +785,9 @@ function pintarCartelBase(info) {
   if (el.dataset.detalle === info.detalle) return;
   el.dataset.detalle = info.detalle;
   el.innerHTML = `<h3>${esc(info.titulo)}</h3>
-    <div>La base de datos no responde, así que no se pueden mostrar los negocios.</div>
+    <div>${esc(t('dbDown.body'))}</div>
     <ol>${(info.que_hacer || []).map(p => `<li>${esc(p)}</li>`).join('')}</ol>
-    <div class="fila" style="margin-top:12px"><button class="mini" onclick="cargarPagina()">Reintentar</button>
+    <div class="fila" style="margin-top:12px"><button class="mini" onclick="cargarPagina()">${esc(t('common.retry'))}</button>
       <span class="chico tenue">${esc(info.detalle)}</span></div>`;
 }
 
@@ -706,7 +802,8 @@ async function cargarResumen() {
   const base = d.base && d.base.disponible !== false;
   const enc = d.agente && d.agente.encendido;
   const act = d.actividad || {};
-  const texto = !base ? 'base sin conexión' : act.ocupado ? (act.tarea || 'trabajando') : enc ? 'al día' : 'apagado';
+  const texto = !base ? t('header.status.dbOffline') : act.ocupado ? (act.tarea || t('header.status.working'))
+    : enc ? t('header.status.upToDate') : t('header.status.off');
   el.innerHTML = `<i class="punto ${!base ? 'off' : enc ? 'on' : ''}"></i><span>${esc(texto)}</span>`;
   return d;
 }
@@ -733,14 +830,22 @@ function telefonoLegible(e164) {
 
 // --------------------------------------------------------------- prospectos
 
+// Code -> [translation key, chip colour].
 const DIAGNOSTICOS = {
-  SOLO_REDES: ['Solo redes', 'verde'], SIN_WEB: ['Sin web', 'verde'], WEB_CAIDA: ['Web caída', 'amarillo'],
-  WEB_DEFICIENTE: ['Web con problemas', 'amarillo'], WEB_VIEJA: ['Web vieja', ''], WEB_OK: ['Web OK', ''],
+  SOLO_REDES: ['diagnosis.SOLO_REDES', 'verde'], SIN_WEB: ['diagnosis.SIN_WEB', 'verde'],
+  WEB_CAIDA: ['diagnosis.WEB_CAIDA', 'amarillo'], WEB_DEFICIENTE: ['diagnosis.WEB_DEFICIENTE', 'amarillo'],
+  WEB_VIEJA: ['diagnosis.WEB_VIEJA', ''], WEB_OK: ['diagnosis.WEB_OK', ''],
 };
+// The chip of a lead's diagnosis: [text, colour].
+function chipDiagnostico(codigo) {
+  const [clave, color] = DIAGNOSTICOS[codigo] || ['common.notReviewed', ''];
+  return [esc(t(clave)), color];
+}
+// Code -> translation key.
 const VITALIDAD = {
-  GOOGLE_ACTIVO: 'Reseña en el último año', WHATSAPP_PUBLICADO: 'WhatsApp publicado en su web',
-  WEB_RESPONDE: 'Su web responde', GOOGLE_ABIERTO: 'Abierto según Google', SIN_SENIAL: 'Sin señales',
-  DESCONOCIDA: 'Sin datos', GOOGLE_CERRADO: 'Cerrado según Google',
+  GOOGLE_ACTIVO: 'signal.GOOGLE_ACTIVO', WHATSAPP_PUBLICADO: 'signal.WHATSAPP_PUBLICADO',
+  WEB_RESPONDE: 'signal.WEB_RESPONDE', GOOGLE_ABIERTO: 'signal.GOOGLE_ABIERTO', SIN_SENIAL: 'signal.SIN_SENIAL',
+  DESCONOCIDA: 'signal.DESCONOCIDA', GOOGLE_CERRADO: 'signal.GOOGLE_CERRADO',
 };
 const ICONOS = {
   wa: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.3-.5 0-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8 0-1.4.7-2 1-2.3.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.3.5-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.2 1.4Z"/></svg>',
@@ -786,7 +891,7 @@ async function cargarKpis() {
   $('#kMejores').textContent = num(mejores);
   $('#kPedidos').textContent = barrido && barrido.uso ? `${num(barrido.uso.mes.quedan)}` : '—';
   $('#kPedidos').nextElementSibling.textContent = barrido && barrido.uso
-    ? `pedidos de Google quedan este mes (de ${num(barrido.uso.mes.tope)})` : 'pedidos de Google este mes';
+    ? t('leads.kpi.requestsLeft', { total: num(barrido.uso.mes.tope) }) : t('leads.kpi.requests');
 }
 
 let facetasCargadas = false;
@@ -794,13 +899,13 @@ async function cargarFacetas() {
   const d = await api(`/api/facetas?${new URLSearchParams({ ciudad: $('#fCiudad').value })}`);
   const ciudad = $('#fCiudad').value, rubro = $('#fRubro').value;
   if (!facetasCargadas) {
-    $('#fCiudad').innerHTML = '<option value="">Todas las ciudades</option>' +
+    $('#fCiudad').innerHTML = `<option value="" data-i18n="leads.filters.allCities">${esc(t('leads.filters.allCities'))}</option>` +
       d.ciudades.map(c => `<option value="${esc(c.valor)}">${esc(c.valor.split(',')[0])} (${num(c.n)})</option>`).join('');
     $('#fCiudad').value = ciudad;
     facetasCargadas = true;
   }
-  const rubros = [...d.rubros].sort((a, b) => a.etiqueta.localeCompare(b.etiqueta, 'es'));
-  $('#fRubro').innerHTML = '<option value="">Todos los rubros</option>' +
+  const rubros = [...d.rubros].sort((a, b) => a.etiqueta.localeCompare(b.etiqueta, idioma()));
+  $('#fRubro').innerHTML = `<option value="" data-i18n="leads.filters.allCategories">${esc(t('leads.filters.allCategories'))}</option>` +
     rubros.map(r => `<option value="${esc(r.valor)}">${esc(r.etiqueta)} (${num(r.n)})</option>`).join('');
   if (rubros.some(r => r.valor === rubro)) $('#fRubro').value = rubro;
 }
@@ -810,8 +915,8 @@ function claseP(p) { return p >= 80 ? 'p-alto' : p >= 60 ? 'p-medio' : 'p-bajo';
 function botonesContacto(l) {
   const b = [];
   if (l.telefono) b.push(`<span class="tel">${esc(telefonoLegible(l.telefono))}</span>`);
-  if (l.whatsapp) b.push(`<a class="boton-c wa" href="${esc(l.whatsapp)}" target="_blank" rel="noopener" title="Abrir WhatsApp">${ICONOS.wa}</a>`);
-  else if (l.telefono) b.push(`<a class="boton-c" href="tel:${esc(l.telefono)}" title="Llamar">${ICONOS.tel}</a>`);
+  if (l.whatsapp) b.push(`<a class="boton-c wa" href="${esc(l.whatsapp)}" target="_blank" rel="noopener" title="${esc(t('common.openWhatsApp'))}">${ICONOS.wa}</a>`);
+  else if (l.telefono) b.push(`<a class="boton-c" href="tel:${esc(l.telefono)}" title="${esc(t('common.call'))}">${ICONOS.tel}</a>`);
   if (l.red_instagram) b.push(`<a class="boton-c" href="${esc(l.red_instagram.url)}" target="_blank" rel="noopener" title="Instagram @${esc(l.red_instagram.usuario)}">${ICONOS.ig}</a>`);
   if (l.red_facebook) b.push(`<a class="boton-c" href="${esc(l.red_facebook.url)}" target="_blank" rel="noopener" title="Facebook">${ICONOS.fb}</a>`);
   if (l.email) b.push(`<a class="boton-c" href="mailto:${esc(l.email)}" title="${esc(l.email)}">${ICONOS.mail}</a>`);
@@ -820,31 +925,31 @@ function botonesContacto(l) {
 
 function ficha(l) {
   const mapa = l.google_maps || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.nombre} ${l.direccion || ''} ${l.ciudad || ''}`)}`;
-  const google = `<a href="${esc(mapa)}" target="_blank" rel="noopener">${l.direccion ? 'abrir en Google Maps' : 'buscar en Google Maps'}</a>`;
-  const propio = l.lat != null && l.estado === 'AUDITADO' ? `<a href="#" onclick="verEnMapa(${l.id}); return false">ver en el mapa</a> · ` : '';
+  const google = `<a href="${esc(mapa)}" target="_blank" rel="noopener">${esc(t(l.direccion ? 'leads.card.openInMaps' : 'leads.card.searchInMaps'))}</a>`;
+  const propio = l.lat != null && l.estado === 'AUDITADO' ? `<a href="#" onclick="verEnMapa(${l.id}); return false">${esc(t('leads.card.seeOnMap'))}</a> · ` : '';
   const items = [
-    ['Dirección', `${l.direccion ? `${esc(l.direccion)} · ` : ''}${propio}${google}`],
-    ['Teléfono', l.telefono ? `${esc(telefonoLegible(l.telefono))}${l.ambiguo ? ' <span class="chip">puede ser fijo</span>' : ''}` : '—'],
-    ['Email', l.email ? `<a href="mailto:${esc(l.email)}">${esc(l.email)}</a>` : '—'],
-    ['Web', l.sitio_web ? `<a href="${esc(l.sitio_web)}" target="_blank" rel="noopener">${esc(l.sitio_web.replace(/^https?:\/\/(www\.)?/, ''))}</a>` : 'No tiene'],
+    [t('leads.card.address'), `${l.direccion ? `${esc(l.direccion)} · ` : ''}${propio}${google}`],
+    [t('leads.card.phone'), l.telefono ? `${esc(telefonoLegible(l.telefono))}${l.ambiguo ? ` <span class="chip">${esc(t('leads.card.maybeLandline'))}</span>` : ''}` : '—'],
+    [t('leads.card.email'), l.email ? `<a href="mailto:${esc(l.email)}">${esc(l.email)}</a>` : '—'],
+    [t('leads.card.website'), l.sitio_web ? `<a href="${esc(l.sitio_web)}" target="_blank" rel="noopener">${esc(l.sitio_web.replace(/^https?:\/\/(www\.)?/, ''))}</a>` : esc(t('leads.card.noWebsite'))],
     ['Instagram', l.red_instagram ? `<a href="${esc(l.red_instagram.url)}" target="_blank" rel="noopener">@${esc(l.red_instagram.usuario)}</a>` : '—'],
-    ['Facebook', l.red_facebook ? `<a href="${esc(l.red_facebook.url)}" target="_blank" rel="noopener">${esc(l.red_facebook.usuario || 'ver perfil')}</a>` : '—'],
-    ['Actividad', esc(VITALIDAD[l.vitalidad] || l.vitalidad || '—')],
-    ['Puntaje', `${l.puntaje ?? '—'} de 100`],
+    ['Facebook', l.red_facebook ? `<a href="${esc(l.red_facebook.url)}" target="_blank" rel="noopener">${esc(l.red_facebook.usuario || t('leads.card.seeProfile'))}</a>` : '—'],
+    [t('leads.card.activity'), esc(VITALIDAD[l.vitalidad] ? t(VITALIDAD[l.vitalidad]) : l.vitalidad || '—')],
+    [t('common.score'), esc(t('leads.card.scoreOutOf', { score: l.puntaje ?? '—' }))],
   ];
   if (l.calificacion != null) {
-    const nota = l.calificacion.toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-    const resenas = l.cantidad_resenas ? ` · <a href="${esc(mapa)}" target="_blank" rel="noopener">${num(l.cantidad_resenas)} ${l.cantidad_resenas === 1 ? 'reseña' : 'reseñas'}</a>` : '';
-    items.push(['En Google', `<span class="estrellas">★ ${nota}</span>${resenas}`]);
+    const nota = l.calificacion.toLocaleString(localeNumeros(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const resenas = l.cantidad_resenas ? ` · <a href="${esc(mapa)}" target="_blank" rel="noopener">${esc(t('leads.card.reviews', cuenta(l.cantidad_resenas)))}</a>` : '';
+    items.push([t('leads.card.onGoogle'), `<span class="estrellas">★ ${nota}</span>${resenas}`]);
   }
   const horario = textoHorario(l);
-  if (horario) items.push(['Horario', horario]);
-  if (l.cadena) items.push(['Ojo', 'Parece una cadena o franquicia']);
+  if (horario) items.push([t('leads.card.hours'), horario]);
+  if (l.cadena) items.push([t('leads.card.headsUp'), esc(t('leads.card.chain'))]);
   // Google's terms: its data shown away from a Google map names where it came from.
-  if (l.fuente === 'google') items.push(['Datos de', 'Google Maps']);
-  if (l.advertencia) items.push(['Aviso', esc(l.advertencia)]);
-  if (l.resumen) items.push(['Qué dicen', esc(l.resumen), 'ancho']);
-  const filas = items.map(([k, v, c]) => `<div${c ? ` class="${c}"` : ''}><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+  if (l.fuente === 'google') items.push([t('leads.card.dataFrom'), 'Google Maps']);
+  if (l.advertencia) items.push([t('leads.card.notice'), esc(l.advertencia)]);
+  if (l.resumen) items.push([t('leads.card.whatTheySay'), esc(l.resumen), 'ancho']);
+  const filas = items.map(([k, v, c]) => `<div${c ? ` class="${c}"` : ''}><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('');
   return `<dl class="ficha">${filas}${botonesMarca(l)}</dl>`;
 }
 
@@ -880,31 +985,32 @@ function textoHorario(l) {
   if (!h || (!h.periodos.length && !h.semana.length)) return '';
   const { dia, minuto } = ahoraEn(l.zona_horaria);
   const estado = h.periodos.length
-    ? (estaAbierto(h.periodos, minuto) ? '<span class="chip verde">abierto ahora</span>' : '<span class="chip rojo">cerrado ahora</span>')
+    ? (estaAbierto(h.periodos, minuto) ? `<span class="chip verde">${esc(t('leads.card.openNow'))}</span>` : `<span class="chip rojo">${esc(t('leads.card.closedNow'))}</span>`)
     : '';
   // weekdayDescriptions start on Monday: "lunes: 9:00–18:00".
   const hoy = (h.semana[(dia + 6) % 7] || '').replace(/^[^:]+:\s*/, '');
-  // "cerrado ahora · hoy Cerrado" says it twice.
-  const repetido = estado && /cerrad/i.test(hoy);
+  // "cerrado ahora · hoy Cerrado" says it twice. Google's text is stored in Spanish.
+  const repetido = estado && /cerrad|closed/i.test(hoy);
   const semana = h.semana.join('\n');
-  return `${estado}${hoy && !repetido ? ` <span title="${esc(semana)}">hoy ${esc(hoy)}</span>` : ''}`;
+  return `${estado}${hoy && !repetido ? ` <span title="${esc(semana)}">${esc(t('leads.card.today', { hours: hoy }))}</span>` : ''}`;
 }
 
 // ------------------------------------------------------- marcas
 
+// `css` names the button's style; the rest are translation keys.
 const MARCAS = {
-  CONTACTADO: { boton: '✓ Contactado', chip: 'contactado', clase: 'verde', aviso: 'Marcado como contactado' },
-  DESCARTADO: { boton: '✕ Descartar', chip: 'descartado', clase: 'rojo', aviso: 'Descartado' },
+  CONTACTADO: { css: 'contactado', clase: 'verde', boton: 'leads.marks.contactedButton', chip: 'leads.marks.contactedChip', aviso: 'leads.marks.contactedToast' },
+  DESCARTADO: { css: 'descartado', clase: 'rojo', boton: 'leads.marks.dismissedButton', chip: 'leads.marks.dismissedChip', aviso: 'leads.marks.dismissedToast' },
 };
 
 function botonesMarca(l) {
   const botones = Object.entries(MARCAS).map(([clave, m]) => {
     const activa = l.marca === clave;
-    return `<button class="mini ${m.chip}${activa ? ' activa' : ''}" onclick="marcar(${l.id}, '${clave}')"
-      title="${activa ? 'Tocalo de nuevo para sacar la marca' : ''}">${m.boton}</button>`;
+    return `<button class="mini ${m.css}${activa ? ' activa' : ''}" onclick="marcar(${l.id}, '${clave}')"
+      title="${activa ? esc(t('leads.marks.toggleTitle')) : ''}">${esc(t(m.boton))}</button>`;
   }).join('');
   return `<div class="marcar">${botones}
-    <input type="text" maxlength="500" placeholder="Nota (opcional): llamar el lunes, pidió precio…"
+    <input type="text" maxlength="500" placeholder="${esc(t('leads.note.placeholder'))}"
       value="${esc(l.nota || '')}" onchange="guardarNota(${l.id}, this.value)"
       onkeydown="if (event.key === 'Enter') this.blur()"></div>`;
 }
@@ -918,10 +1024,10 @@ async function marcar(id, clave) {
   if (!r || !l) return;
   // Only the mark: a note typed right before the click is saved by its own request.
   Object.assign(l, { marca: r.marca, marcado_en: r.marcado_en });
-  // The lead stays on screen until the next load, even with "Ocultar contactados":
+  // The lead stays on screen until the next load, even with the hide-contacted filter on:
   // disappearing under the cursor would feel like a mistake.
   pintarLeads({ ...ultimaPagina });
-  avisar(marca ? MARCAS[marca].aviso : 'Marca sacada');
+  avisar(t(marca ? MARCAS[marca].aviso : 'leads.marks.removed'));
 }
 
 async function guardarNota(id, nota) {
@@ -929,7 +1035,7 @@ async function guardarNota(id, nota) {
   const l = leadDeLaPagina(id);
   if (!r || !l) return;
   Object.assign(l, r);
-  avisar(r.nota ? 'Nota guardada' : 'Nota borrada');
+  avisar(t(r.nota ? 'leads.note.saved' : 'leads.note.deleted'));
 }
 
 // ----------------------------------------------- nuevos desde la última visita
@@ -953,32 +1059,32 @@ function esNuevo(l) { return VISITA_ANTERIOR && l.creado_en && Date.parse(l.crea
 
 function pintarLeads(d) {
   leadsActuales = d.items;
-  $('#cuentaLeads').textContent = d.total === 1 ? '1 negocio' : `${num(d.total)} negocios`;
-  $('#numPagina').textContent = d.paginas > 1 ? `Página ${d.pagina} de ${d.paginas}` : '';
+  $('#cuentaLeads').textContent = t('common.businesses', cuenta(d.total));
+  $('#numPagina').textContent = d.paginas > 1 ? t('leads.page', { page: num(d.pagina), pages: num(d.paginas) }) : '';
   $('#btnPrev').disabled = d.pagina <= 1;
   $('#btnNext').disabled = d.pagina >= d.paginas;
   if (!d.items.length) {
     const filtrado = [...filtrosActuales().keys()].some(k => !['estado', 'orden', 'ocultar_marcados'].includes(k));
     $('#listaLeads').innerHTML = filtrado
-      ? '<div class="vacio"><b>Ningún negocio con esos filtros</b>Probá sacando alguno.</div>'
+      ? `<div class="vacio"><b>${esc(t('common.noMatches'))}</b>${esc(t('leads.empty.filteredHint'))}</div>`
       : $('#fOcultar').checked && hayMarcados
-      ? '<div class="vacio"><b>Ya marcaste todos</b>Destildá <b>Ocultar contactados</b> para volver a verlos.</div>'
-      : '<div class="vacio"><b>Todavía no hay prospectos</b><a href="#barrido">Barré una ciudad</a> para empezar.</div>';
+      ? `<div class="vacio"><b>${esc(t('leads.empty.allMarkedTitle'))}</b>${t('leads.empty.allMarkedHint')}</div>`
+      : `<div class="vacio"><b>${esc(t('leads.empty.noneTitle'))}</b>${t('leads.empty.noneHint')}</div>`;
     return;
   }
   $('#listaLeads').innerHTML = d.items.map(l => {
-    const [diag, color] = DIAGNOSTICOS[l.diagnostico] || ['Sin revisar', ''];
+    const [diag, color] = chipDiagnostico(l.diagnostico);
     const marca = MARCAS[l.marca];
     return `<div class="lead${l.marca === 'DESCARTADO' ? ' descartado' : ''}" data-id="${l.id}">
       <div class="lead-fila" onclick="alternarFicha(${l.id})">
-        <div class="puntaje ${claseP(l.puntaje ?? 0)}" title="Puntaje">${l.puntaje ?? '—'}</div>
+        <div class="puntaje ${claseP(l.puntaje ?? 0)}" title="${esc(t('common.score'))}">${l.puntaje ?? '—'}</div>
         <div>
           <div class="lead-nombre">${esc(l.nombre)}</div>
           <div class="lead-meta"><span>${esc(l.rubro_etiqueta || l.rubro)}</span><span>·</span>
             <span>${esc((l.ciudad || '').split(',')[0])}</span><span class="chip ${color}">${diag}</span>
-            ${l.vitalidad === 'GOOGLE_ACTIVO' ? '<span class="chip verde">activo</span>' : ''}
-            ${esNuevo(l) ? '<span class="chip amarillo">nuevo</span>' : ''}
-            ${marca ? `<span class="chip ${marca.clase}" title="${esc(l.nota || '')}">${marca.chip}</span>` : ''}</div>
+            ${l.vitalidad === 'GOOGLE_ACTIVO' ? `<span class="chip verde">${esc(t('leads.chipActive'))}</span>` : ''}
+            ${esNuevo(l) ? `<span class="chip amarillo">${esc(t('leads.chipNew'))}</span>` : ''}
+            ${marca ? `<span class="chip ${marca.clase}" title="${esc(l.nota || '')}">${esc(t(marca.chip))}</span>` : ''}</div>
         </div>
         <div class="contactos" onclick="event.stopPropagation()">${botonesContacto(l)}</div>
       </div>
@@ -1017,9 +1123,11 @@ function pintarActividad() {
   const d = ultimoResumen;
   const act = d && d.actividad;
   const cola = d && d.cola ? d.cola.por_auditar : 0;
-  $('#actividad').innerHTML = act && act.ocupado
-    ? `<div class="actividad"><i class="punto on"></i>${esc(act.tarea || 'Trabajando')}${act.detalle ? ` — ${esc(act.detalle)}` : ''}${cola ? ` · ${num(cola)} por revisar` : ''}</div>`
-    : '';
+  if (!act || !act.ocupado) { $('#actividad').innerHTML = ''; return; }
+  const tarea = act.tarea || t('common.working');
+  let texto = act.detalle ? t('leads.activity.taskDetail', { task: tarea, detail: act.detalle }) : tarea;
+  if (cola) texto = t('leads.activity.withQueue', { status: texto, n: num(cola) });
+  $('#actividad').innerHTML = `<div class="actividad"><i class="punto on"></i>${esc(texto)}</div>`;
 }
 
 function alFiltrar() { pagina = 1; abierto = null; cargarLeads().catch(alFallar); }
@@ -1053,22 +1161,22 @@ function colorPuntaje(p) { return colorVar(p >= 80 ? '--acento' : p >= 60 ? '--a
 
 // The card of a dot: what is needed to decide and to write, nothing else.
 function tarjetaLead(l) {
-  const [diag, color] = DIAGNOSTICOS[l.diagnostico] || ['Sin revisar', ''];
+  const [diag, color] = chipDiagnostico(l.diagnostico);
   const google = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.nombre} ${l.direccion || ''} ${l.ciudad || ''}`)}`;
   const datos = [
     l.direccion ? esc(l.direccion.split(',')[0]) : '',
-    l.vitalidad === 'GOOGLE_ACTIVO' ? 'Reseña en el último año' : '',
-    l.cadena ? 'Parece una cadena' : '',
+    l.vitalidad === 'GOOGLE_ACTIVO' ? esc(t('signal.GOOGLE_ACTIVO')) : '',
+    l.cadena ? esc(t('map.card.chain')) : '',
   ].filter(Boolean);
   return `<div class="tarjeta-mapa">
     <div class="cabeza">
-      <div class="puntaje ${claseP(l.puntaje ?? 0)}" title="Puntaje">${l.puntaje ?? '—'}</div>
+      <div class="puntaje ${claseP(l.puntaje ?? 0)}" title="${esc(t('common.score'))}">${l.puntaje ?? '—'}</div>
       <div><div class="lead-nombre">${esc(l.nombre)}</div>
         <div class="lead-meta"><span>${esc(l.rubro_etiqueta || l.rubro || '')}</span><span class="chip ${color}">${diag}</span></div></div>
     </div>
-    <div class="contactos">${botonesContacto(l) || '<span class="tm-dato">Sin teléfono ni redes</span>'}</div>
+    <div class="contactos">${botonesContacto(l) || `<span class="tm-dato">${esc(t('map.card.noContact'))}</span>`}</div>
     ${datos.map(d => `<div class="tm-dato">${d}</div>`).join('')}
-    <div class="tm-dato" style="margin-top:6px"><a href="${google}" target="_blank" rel="noopener">Abrir en Google Maps</a>${l.sitio_web ? ` · <a href="${esc(l.sitio_web)}" target="_blank" rel="noopener">su web</a>` : ''}</div>
+    <div class="tm-dato" style="margin-top:6px"><a href="${google}" target="_blank" rel="noopener">${esc(t('common.openInMaps'))}</a>${l.sitio_web ? ` · <a href="${esc(l.sitio_web)}" target="_blank" rel="noopener">${esc(t('map.card.theirWebsite'))}</a>` : ''}</div>
   </div>`;
 }
 
@@ -1095,35 +1203,32 @@ let puntos = [];              // the city's businesses, best first (server order
 let marcadores = new Map();   // id -> { abrir }
 let elegido = null;           // id of the business whose card is open
 let irA = null;               // id to show once the page loads ("ver en el mapa")
+let ultimoUsoMapa = null;     // the last loads count, painted again on a language switch
 let ciudadesCargadas = false;
 const TOPE_LISTA = 150;
 
 const GRATIS_MAPA = 10000;
-const MOTIVO_CLAVE_RECHAZADA = 'Google no aceptó la clave del mapa: revisá que la Maps JavaScript API esté habilitada para esa clave.';
 
 // What the map area says when there is no Google map, by the server's `causa`.
+// `motivoClave` is a reason found by the panel itself; `motivo`, the server's.
 function cartelSinMapa(r) {
-  const subir = '<div class="fila" style="margin-top:10px"><button class="mini primario" onclick="abrirConfig()">Subir el tope</button>'
-    + ' <a class="mini" href="#prospectos">Ir a Prospectos</a></div>';
+  const subir = `<div class="fila" style="margin-top:10px"><button class="mini primario" onclick="abrirConfig()">${esc(t('map.noMap.raiseCap'))}</button>`
+    + ` <a class="mini" href="#prospectos">${esc(t('map.noMap.goToLeads'))}</a></div>`;
   if (r.causa === 'tope_mes') {
-    return `<h3>Se terminaron las cargas gratuitas del mapa</h3>
-      <p>Este mes ya se usaron las ${num(r.uso.mes.tope)} cargas del mapa de Google que permite tu tope.
-        Google da ${num(GRATIS_MAPA)} gratis por mes.</p>
-      <p>Si querés seguir viendo el mapa, subí el tope en Configuración. Pasadas las ${num(GRATIS_MAPA)} del mes,
-        la API de Google te cobra cada carga en tu cuenta de Google.</p>
-      <p><b>No es LeadHunter el que cobra:</b> LeadHunter es gratis y no recibe nada. El cobro es de Google.</p>
-      <p class="tenue chico">Si no subís el tope, el mapa vuelve solo el mes que viene. Mientras tanto, los negocios
-        están en la lista y en Prospectos.</p>${subir}`;
+    return `<h3>${esc(t('map.noMap.monthTitle'))}</h3>
+      <p>${esc(t('map.noMap.monthUsed', { cap: num(r.uso.mes.tope), free: num(GRATIS_MAPA) }))}</p>
+      <p>${esc(t('map.noMap.monthRaise', { free: num(GRATIS_MAPA) }))}</p>
+      <p>${t('map.noMap.notUs')}</p>
+      <p class="tenue chico">${esc(t('map.noMap.monthBack'))}</p>${subir}`;
   }
   if (r.causa === 'tope_dia') {
-    return `<h3>Se terminaron las cargas del mapa de hoy</h3>
-      <p>Hoy ya se usaron las ${num(r.uso.hoy.tope)} cargas del mapa que permite tu tope por día.
-        Mañana el mapa vuelve solo, o podés subir el tope por día en Configuración.</p>
-      <p class="tenue chico">Mientras tanto, los negocios están en la lista y en Prospectos.</p>${subir}`;
+    return `<h3>${esc(t('map.noMap.dayTitle'))}</h3>
+      <p>${esc(t('map.noMap.dayUsed', { cap: num(r.uso.hoy.tope) }))}</p>
+      <p class="tenue chico">${esc(t('map.noMap.meanwhile'))}</p>${subir}`;
   }
-  return `<h3>No se puede mostrar el mapa de Google</h3><p>${esc(r.motivo)}</p>
+  return `<h3>${esc(t('map.noMap.title'))}</h3><p>${esc(r.motivoClave ? t(r.motivoClave) : r.motivo)}</p>
     ${claveRechazada && avisoClave ? `<p>${esc(avisoClave)}</p>` : ''}
-    <p class="tenue chico">Los negocios están en la lista y en Prospectos.</p>`;
+    <p class="tenue chico">${esc(t('map.noMap.stillListed'))}</p>`;
 }
 
 // No map: the notice takes the map's place and the list shows every business.
@@ -1133,6 +1238,7 @@ function vistaSinMapa(r) {
   $('#mSinMapa').innerHTML = cartelSinMapa(r);
   return {
     google: false,
+    r,
     medir() {}, limpiar() {}, zona() {}, encuadrar() {}, ir() {},
     punto: () => ({ abrir() {} }),
     enVista: () => true,
@@ -1144,7 +1250,7 @@ function cargarScriptGoogle(clave) {
     window.alCargarGoogle = listo;
     const s = document.createElement('script');
     s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(clave)}`
-      + '&loading=async&callback=alCargarGoogle&language=es&v=weekly';
+      + `&loading=async&callback=alCargarGoogle&language=${idioma()}&v=weekly`;
     s.async = true;
     s.onerror = () => fallo(new Error('script'));
     document.head.append(s);
@@ -1290,10 +1396,11 @@ async function vistaGoogle(clave) {
 // The small bar above the map: loads used this month out of the monthly cap.
 function pintarUsoMapa(uso) {
   if (!uso) return;
+  ultimoUsoMapa = uso;
   const x = uso.mes;
   const p = x.tope ? Math.min(100, x.usados / x.tope * 100) : 0;
   const color = p >= 90 ? 'var(--peligro)' : p >= 70 ? 'var(--alerta)' : 'var(--acento)';
-  $('#mUso').innerHTML = `<span>Cargas del mapa este mes: <b style="color:var(--texto)">${num(x.usados)}</b> de ${num(x.tope)}</span>
+  $('#mUso').innerHTML = `<span>${t('map.usage', { used: num(x.usados), cap: num(x.tope) })}</span>
     <div class="barra"><i style="width:${p}%;background:${color}"></i></div>`;
   $('#mUso').hidden = false;
 }
@@ -1304,7 +1411,7 @@ async function crearVista() {
     r = await api('/api/mapa/carga', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
   } catch (e) {
     if (e instanceof BaseNoResponde) throw e;
-    r = { ok: false, causa: '', motivo: 'No se pudo pedir el mapa de Google.' };
+    r = { ok: false, causa: '', motivoClave: 'map.noMap.requestFailed' };
   }
   pintarUsoMapa(r.uso);
   if (r.ok) {
@@ -1312,7 +1419,7 @@ async function crearVista() {
       avisoClave = r.aviso || '';
       return await vistaGoogle(r.clave);
     } catch (e) {
-      r.motivo = claveRechazada ? MOTIVO_CLAVE_RECHAZADA : 'No se pudo cargar el mapa de Google: revisá la conexión.';
+      r.motivoClave = claveRechazada ? 'map.noMap.keyRejected' : 'map.noMap.loadFailed';
     }
   }
   return vistaSinMapa(r);
@@ -1325,7 +1432,7 @@ async function crearVista() {
 window.gm_authFailure = () => {
   claveRechazada = true;
   if (!vista || !vista.google) return;
-  vista = vistaSinMapa({ causa: '', motivo: MOTIVO_CLAVE_RECHAZADA });
+  vista = vistaSinMapa({ causa: '', motivoClave: 'map.noMap.keyRejected' });
   creandoVista = Promise.resolve(vista);
   cargarPuntos().catch(alFallar);
 };
@@ -1371,11 +1478,11 @@ function leyendaZona(z) {
   const faltan = (z.pendientes || []).length;
   const filas = [];
   if (z.caja) {
-    const fin = z.modo === 'zona' && !faltan ? ': barrida entera' : '';
-    filas.push(`<span><span class="muestra borde"></span>Límite de la ciudad${fin}</span>`);
+    const limite = t(z.modo === 'zona' && !faltan ? 'map.legend.cityLimitDone' : 'map.legend.cityLimit');
+    filas.push(`<span><span class="muestra borde"></span>${esc(limite)}</span>`);
   }
   if (faltan) {
-    filas.push(`<span><span class="muestra gris"></span>${num(faltan)} ${faltan === 1 ? 'zona que falta barrer' : 'zonas que faltan barrer'}: seguí desde Barrer</span>`);
+    filas.push(`<span><span class="muestra gris"></span>${esc(t('map.legend.areasLeft', cuenta(faltan)))}</span>`);
   }
   return filas.join('');
 }
@@ -1386,7 +1493,7 @@ let pedidoMapa = 0;
 async function cargarPuntos() {
   const ciudad = $('#mCiudad').value;
   if (!ciudad) {
-    $('#mCuenta').textContent = 'Todavía no hay negocios. Barré una ciudad para empezar.';
+    $('#mCuenta').textContent = t('map.count.noBusinessesYet');
     return;
   }
   localStorage.setItem('mapaCiudad', ciudad);
@@ -1394,7 +1501,7 @@ async function cargarPuntos() {
   if ($('#mPuntaje').value) p.set('puntaje_minimo', $('#mPuntaje').value);
   if ($('#mCelular').checked) p.set('contacto', 'celular');
   const n = ++pedidoMapa;
-  $('#mCuenta').textContent = 'Cargando…';
+  $('#mCuenta').textContent = t('map.count.loading');
   let d;
   try {
     d = await api(`/api/mapa?${p}`);
@@ -1404,7 +1511,7 @@ async function cargarPuntos() {
     vista.limpiar();
     marcadores = new Map();
     $('#mLista').innerHTML = $('#mZona').innerHTML = '';
-    $('#mCuenta').innerHTML = 'No se pudo cargar el mapa. <a href="#" onclick="cargarPuntos().catch(alFallar); return false">Reintentar</a>';
+    $('#mCuenta').innerHTML = `${esc(t('map.count.loadFailed'))} <a href="#" onclick="cargarPuntos().catch(alFallar); return false">${esc(t('common.retry'))}</a>`;
     return;
   }
   if (n !== pedidoMapa) return;
@@ -1430,17 +1537,24 @@ function pintarListaMapa() {
   if (!vista) return;
   const visibles = puntos.filter(l => vista.enVista(l));
   const fuera = puntos.length - visibles.length;
-  $('#mCuenta').textContent = !puntos.length ? 'Ningún negocio con esos filtros.'
-    : !vista.google ? `${num(puntos.length)} prospectos` + (puntos.length > TOPE_LISTA ? ` · se ven los ${TOPE_LISTA} mejores` : '')
-    : `${num(visibles.length)} prospectos en el mapa` + (fuera ? ` · ${num(fuera)} fuera de la vista` : '')
-      + (visibles.length > TOPE_LISTA ? ` · acercá el mapa para ver todos` : '');
+  let texto;
+  if (!puntos.length) texto = t('map.count.noMatches');
+  else if (!vista.google) {
+    texto = t('map.count.leads', cuenta(puntos.length));
+    if (puntos.length > TOPE_LISTA) texto = t('map.count.showingTop', { text: texto, top: num(TOPE_LISTA) });
+  } else {
+    texto = t('map.count.onMap', cuenta(visibles.length));
+    if (fuera) texto = t('map.count.outOfView', { text: texto, n: num(fuera) });
+    if (visibles.length > TOPE_LISTA) texto = t('map.count.zoomIn', { text: texto });
+  }
+  $('#mCuenta').textContent = texto;
   $('#mLista').innerHTML = visibles.slice(0, TOPE_LISTA).map(l => {
-    const [diag, color] = DIAGNOSTICOS[l.diagnostico] || ['Sin revisar', ''];
+    const [diag, color] = chipDiagnostico(l.diagnostico);
     return `<div class="punto-fila${l.id === elegido ? ' elegido' : ''}" data-id="${l.id}" onclick="enfocar(${l.id})">
       <div class="puntaje ${claseP(l.puntaje ?? 0)}">${l.puntaje ?? '—'}</div>
       <div><div class="lead-nombre">${esc(l.nombre)}</div>
         <div class="lead-meta"><span>${esc(l.rubro_etiqueta || l.rubro || '')}</span><span class="chip ${color}">${diag}</span></div></div>
-      <div class="contactos" onclick="event.stopPropagation()">${l.whatsapp ? `<a class="boton-c wa" href="${esc(l.whatsapp)}" target="_blank" rel="noopener" title="Abrir WhatsApp">${ICONOS.wa}</a>` : ''}</div>
+      <div class="contactos" onclick="event.stopPropagation()">${l.whatsapp ? `<a class="boton-c wa" href="${esc(l.whatsapp)}" target="_blank" rel="noopener" title="${esc(t('common.openWhatsApp'))}">${ICONOS.wa}</a>` : ''}</div>
     </div>`;
   }).join('');
 }
@@ -1458,7 +1572,7 @@ function marcarEnLista(id) {
 function enfocar(id) {
   if (!vista.google) return;
   const m = marcadores.get(id);
-  if (!m) return avisar('Ese negocio no está en el mapa con estos filtros');
+  if (!m) return avisar(t('map.notOnMap'));
   // On a phone the list is under the map: bring the map back into view.
   if (window.matchMedia('(max-width: 860px)').matches) $('#mapaGrande').scrollIntoView({ behavior: 'smooth', block: 'start' });
   vista.ir(puntos.find(l => l.id === id), m.abrir);
@@ -1509,21 +1623,21 @@ async function cargarBarrido() {
 
 function pintarUsoGoogle(d) {
   const u = d.uso;
-  if (!u) { $('#usoGoogle').innerHTML = '<span class="tenue">Sin datos de uso.</span>'; return; }
+  if (!u) { $('#usoGoogle').innerHTML = `<span class="tenue">${esc(t('sweep.usage.none'))}</span>`; return; }
   const linea = (titulo, x) => {
     const p = x.tope ? Math.min(100, x.usados / x.tope * 100) : 0;
     const color = p >= 90 ? 'var(--peligro)' : p >= 70 ? 'var(--alerta)' : 'var(--acento)';
-    return `<div><div class="fila" style="justify-content:space-between"><b>${titulo}</b>
-      <span class="chico tenue">quedan <b style="color:var(--texto)">${num(x.quedan)}</b> de ${num(x.tope)}</span></div>
+    return `<div><div class="fila" style="justify-content:space-between"><b>${esc(titulo)}</b>
+      <span class="chico tenue">${t('sweep.usage.left', { left: num(x.quedan), cap: num(x.tope) })}</span></div>
       <div class="barra"><i style="width:${p}%;background:${color}"></i></div></div>`;
   };
-  $('#usoGoogle').innerHTML = linea('Pedidos este mes', u.mes) + linea('Pedidos hoy', u.hoy);
+  $('#usoGoogle').innerHTML = linea(t('sweep.usage.month'), u.mes) + linea(t('sweep.usage.today'), u.hoy);
 }
 
 function pintarFormularioBarrido(d) {
   const sinKey = !d.google.habilitado;
   $('#barridoSinKey').innerHTML = sinKey
-    ? `<div class="resultado" style="margin:0 0 14px;color:var(--peligro)">No se puede barrer: ${esc(d.google.motivo)}</div>` : '';
+    ? `<div class="resultado" style="margin:0 0 14px;color:var(--peligro)">${esc(t('sweep.cantSweep', { reason: d.google.motivo }))}</div>` : '';
   const max = d.uso ? d.uso.mes.quedan : null;
   const inp = $('#bPresupuesto');
   if (max !== null) inp.max = Math.max(1, max);
@@ -1562,12 +1676,12 @@ function filtrosBarrido() {
 
 function contarFiltros() {
   const n = Object.keys(filtrosBarrido()).length;
-  $('#bFiltrosCuenta').textContent = n ? `· ${n} elegido${n === 1 ? '' : 's'}` : '· ninguno';
+  $('#bFiltrosCuenta').textContent = `· ${n ? t('sweep.chosen', cuenta(n)) : t('sweep.filtersNone')}`;
 }
 
 function contarRubros() {
   const n = rubrosElegidos().length;
-  $('#bRubrosCuenta').textContent = n ? `· ${n} elegidos` : '· todos';
+  $('#bRubrosCuenta').textContent = `· ${n ? t('sweep.chosen', cuenta(n)) : t('sweep.categoriesAll')}`;
 }
 
 function modoBarrido() {
@@ -1584,10 +1698,10 @@ function pintarModoBarrido() {
 function haceCuanto(iso) {
   if (!iso) return '';
   const s = (Date.now() - new Date(iso).getTime()) / 1000;
-  if (s < 60) return 'recién';
-  if (s < 3600) return `hace ${Math.round(s / 60)} min`;
-  if (s < 86400) return `hace ${Math.round(s / 3600)} h`;
-  return `hace ${Math.round(s / 86400)} días`;
+  if (s < 60) return t('common.ago.justNow');
+  if (s < 3600) return t('common.ago.minutes', { count: Math.round(s / 60) });
+  if (s < 86400) return t('common.ago.hours', { count: Math.round(s / 3600) });
+  return t('common.ago.days', { count: Math.round(s / 86400) });
 }
 
 // The zone sweep on a map: done cells green, pending grey, the current one amber.
@@ -1619,23 +1733,22 @@ function pintarZonaEnVivo(z, corriendo) {
   }
   const hechas = z.hechas.length;
   const total = hechas + z.pendientes.length;
-  $('#mapaBarridoPie').textContent = `${z.ciudad.split(',')[0]}: ${num(hechas)} de ${num(total)} zonas miradas en este barrido. `
-    + (z.actual ? 'En amarillo, la que se está buscando ahora; en' : 'En')
-    + ' verde, lo ya barrido; en gris, lo que falta. El mapa se actualiza solo.';
+  $('#mapaBarridoPie').textContent = t(z.actual ? 'sweep.live.withCurrent' : 'sweep.live.withoutCurrent',
+    { city: z.ciudad.split(',')[0], done: num(hechas), total: num(total) });
 }
 
 function pintarCorridaBarrido(c) {
   pintarZonaEnVivo(c.zona_en_vivo, c.corriendo);
   const el = $('#barridoCorrida');
   if (c.corriendo) {
-    el.innerHTML = `<div class="corrida"><div class="fila"><i class="punto on"></i><b>Barriendo…</b>
+    el.innerHTML = `<div class="corrida"><div class="fila"><i class="punto on"></i><b>${esc(t('sweep.run.running'))}</b>
       <span class="chico tenue">${c.segundos}s</span></div>
-      <div class="chico" style="margin-top:6px">${esc(c.detalle || 'arrancando')}</div>
-      <div class="chico tenue" style="margin-top:4px">Podés cerrar esta pestaña: sigue en segundo plano.</div></div>`;
+      <div class="chico" style="margin-top:6px">${esc(c.detalle || t('sweep.run.starting'))}</div>
+      <div class="chico tenue" style="margin-top:4px">${esc(t('sweep.run.closeTab'))}</div></div>`;
     return;
   }
   if (c.error) {
-    el.innerHTML = `<div class="corrida" style="color:var(--peligro)"><b>El barrido falló</b>
+    el.innerHTML = `<div class="corrida" style="color:var(--peligro)"><b>${esc(t('sweep.run.failed'))}</b>
       <div class="chico"><code>${esc(c.error)}</code></div></div>`;
     return;
   }
@@ -1643,7 +1756,7 @@ function pintarCorridaBarrido(c) {
   el.innerHTML = r ? `<div class="corrida"><b>${esc(r.titulo)}</b>
     <span class="chico tenue"> · ${esc(haceCuanto(c.termino_en))}</span>
     ${r.detalle.map(x => `<div class="chico tenue">${esc(x)}</div>`).join('')}
-    <div class="chico" style="margin-top:8px">Para ver los negocios nuevos andá a <a href="#prospectos">Prospectos</a> o a <a href="#mapa">Mapa</a> y elegí la ciudad.</div></div>` : '';
+    <div class="chico" style="margin-top:8px">${t('sweep.run.seeNew')}</div></div>` : '';
 }
 
 function pintarCiudades(d) {
@@ -1652,26 +1765,26 @@ function pintarCiudades(d) {
   $('#listaCiudadesBarridas').innerHTML = d.ciudades.length ? d.ciudades.map((c, i) => {
     let estado, avance = null;
     if (c.ultimo_modo === 'zona' || c.zona.empezada) {
-      estado = c.zona.terminada ? 'Ciudad completa' : `Quedan ${num(c.zona.celdas_pendientes)} zonas por barrer`;
+      estado = c.zona.terminada ? t('sweep.city.complete') : t('sweep.city.areasLeft', cuenta(c.zona.celdas_pendientes));
       avance = c.zona.terminada ? 100 : null;
     } else {
-      estado = `${c.rubros_completos} de ${c.rubros_total} rubros completos`;
+      estado = t('sweep.city.categoriesDone', { done: num(c.rubros_completos), total: num(c.rubros_total) });
       avance = c.rubros_total ? c.rubros_completos / c.rubros_total * 100 : 0;
     }
     const terminada = !c.pendientes;
     return `<div class="ciudad">
       <div class="fila" style="justify-content:space-between"><h3>${esc(c.ciudad.split(',')[0])}</h3>
-        <span class="chip ${terminada ? 'verde' : ''}">${terminada ? 'completa' : 'Faltan zonas por terminar'}</span></div>
-      <div class="chico tenue" style="margin-top:4px">${num(c.leads)} negocios · ${c.ultima_corrida ? `último barrido ${esc(haceCuanto(c.ultima_corrida))}` : 'sin barrer'}</div>
+        <span class="chip ${terminada ? 'verde' : ''}">${esc(t(terminada ? 'sweep.city.chipDone' : 'sweep.city.chipPending'))}</span></div>
+      <div class="chico tenue" style="margin-top:4px">${esc(t('common.businesses', cuenta(c.leads)))} · ${esc(c.ultima_corrida ? t('sweep.city.lastSwept', { when: haceCuanto(c.ultima_corrida) }) : t('sweep.city.notSwept'))}</div>
       <div class="chico" style="margin-top:12px">${esc(estado)}</div>
       ${avance !== null ? `<div class="barra"><i style="width:${avance}%"></i></div>` : ''}
       <div class="acciones-c">
-        ${terminada ? '' : `<input type="number" min="1" id="bRet-${i}" value="${sugerido}" title="Pedidos">
-        <button class="primario mini" onclick="retomar(${i})" ${corriendo || !d.google.habilitado ? 'disabled' : ''}>Seguir</button>`}
-        <button class="mini" onclick="reiniciarCiudad(${i})" ${corriendo ? 'disabled' : ''}>Empezar de cero</button>
+        ${terminada ? '' : `<input type="number" min="1" id="bRet-${i}" value="${sugerido}" title="${esc(t('sweep.city.budgetTitle'))}">
+        <button class="primario mini" onclick="retomar(${i})" ${corriendo || !d.google.habilitado ? 'disabled' : ''}>${esc(t('sweep.city.continue'))}</button>`}
+        <button class="mini" onclick="reiniciarCiudad(${i})" ${corriendo ? 'disabled' : ''}>${esc(t('sweep.city.restart'))}</button>
       </div></div>`;
   }).join('')
-    : '<div class="caja vacio"><b>Todavía no barriste ninguna ciudad</b>Escribí una arriba y apretá Barrer.</div>';
+    : `<div class="caja vacio"><b>${esc(t('sweep.city.noneTitle'))}</b>${esc(t('sweep.city.noneHint'))}</div>`;
 }
 
 // The place to sweep. Searched once the name is written (on change, or when
@@ -1679,8 +1792,8 @@ function pintarCiudades(d) {
 let lugares = { texto: '', opciones: [], elegido: null, buscando: null };
 
 function ciudadGuardada(texto) {
-  const t = texto.trim().toLowerCase();
-  return ultimoBarrido && ultimoBarrido.ciudades.find(c => c.ciudad.toLowerCase() === t);
+  const buscado = texto.trim().toLowerCase();
+  return ultimoBarrido && ultimoBarrido.ciudades.find(c => c.ciudad.toLowerCase() === buscado);
 }
 
 function pintarLugares() {
@@ -1688,15 +1801,15 @@ function pintarLugares() {
   const { opciones, elegido } = lugares;
   if (!lugares.texto) { caja.innerHTML = ''; return; }
   if (ciudadGuardada(lugares.texto)) {
-    caja.innerHTML = '<span class="tenue">Ya la barriste: sigue donde quedó.</span>';
+    caja.innerHTML = `<span class="tenue">${esc(t('sweep.places.alreadySwept'))}</span>`;
     return;
   }
   if (!opciones.length) {
-    caja.innerHTML = `<span style="color:var(--peligro)">No encontramos ninguna ciudad con ese nombre. Escribilo completo, y si hace falta agregale la provincia.</span>`;
+    caja.innerHTML = `<span style="color:var(--peligro)">${esc(t('sweep.places.notFound'))}</span>`;
     return;
   }
-  const titulo = opciones.length > 1 ? '¿Cuál de estos lugares?' : 'Se va a barrer:';
-  caja.innerHTML = `<div class="tenue">${titulo}</div>` + opciones.map((o, i) => `<label>
+  const titulo = t(opciones.length > 1 ? 'sweep.places.whichOne' : 'sweep.places.willSweep');
+  caja.innerHTML = `<div class="tenue">${esc(titulo)}</div>` + opciones.map((o, i) => `<label>
       <input type="radio" name="bLugar" value="${i}" ${o === elegido ? 'checked' : ''}> ${esc(o.nombre)}</label>`).join('');
   for (const r of caja.querySelectorAll('input[name="bLugar"]')) {
     r.onchange = () => { lugares.elegido = opciones[parseInt(r.value, 10)]; };
@@ -1716,7 +1829,7 @@ async function buscarLugares() {
     return lugares.buscando || lugares.opciones;
   }
   lugares = { texto, opciones: [], elegido: null, buscando: null };
-  $('#bLugares').innerHTML = '<span class="tenue">Buscando el lugar…</span>';
+  $('#bLugares').innerHTML = `<span class="tenue">${esc(t('sweep.places.searching'))}</span>`;
   lugares.buscando = api('/api/lugares?q=' + encodeURIComponent(texto))
     .then(d => d.lugares)
     .catch(e => { alFallar(e); return []; });
@@ -1736,7 +1849,7 @@ async function largarBarrido(ciudad, presupuesto, rubros, filtros = {}, modo = '
   try {
     const r = await api('/api/barrido', JSON_POST(cuerpo));
     if (r.lanzado === false) avisar(r.mensaje);
-    else { avisar(`Barriendo ${r.ciudad} (hasta ${num(r.presupuesto)} pedidos)`); barriendoAhora = true; }
+    else { avisar(t('sweep.toast.sweeping', { city: r.ciudad, n: num(r.presupuesto) })); barriendoAhora = true; }
     await cargarBarrido();
     ajustarRefresco();
   } catch (e) { alFallar(e); }
@@ -1746,17 +1859,17 @@ function retomar(i) {
   const c = ultimoBarrido && ultimoBarrido.ciudades[i];
   if (!c) return;
   const presupuesto = parseInt(document.getElementById(`bRet-${i}`).value, 10);
-  if (!(presupuesto >= 1)) return avisar('Poné al menos un pedido', 'error');
+  if (!(presupuesto >= 1)) return avisar(t('sweep.toast.atLeastOne'), 'error');
   largarBarrido(c.ciudad, presupuesto, c.ultimos_rubros, {}, c.ultimo_modo || 'rubros');
 }
 
 async function reiniciarCiudad(i) {
   const c = ultimoBarrido && ultimoBarrido.ciudades[i];
   if (!c) return;
-  if (!confirm(`¿Empezar ${c.ciudad} de cero? El próximo barrido vuelve a buscar todo (y a gastar pedidos). Los negocios ya guardados quedan.`)) return;
+  if (!confirm(t('sweep.toast.restartConfirm', { city: c.ciudad }))) return;
   try {
     await api('/api/barrido/reiniciar', JSON_POST({ ciudad: c.ciudad }));
-    avisar(`${c.ciudad.split(',')[0]} se puede barrer de cero`);
+    avisar(t('sweep.toast.restarted', { city: c.ciudad.split(',')[0] }));
     await cargarBarrido();
   } catch (e) { alFallar(e); }
 }
@@ -1773,16 +1886,16 @@ async function seguirBarrido() {
 
 $('#btnBarrer').onclick = async () => {
   const ciudad = $('#bCiudad').value.trim();
-  if (!ciudad) return avisar('Escribí una ciudad', 'error');
+  if (!ciudad) return avisar(t('sweep.toast.typeCity'), 'error');
   const presupuesto = parseInt($('#bPresupuesto').value, 10);
-  if (!(presupuesto >= 1)) return avisar('Poné al menos un pedido', 'error');
+  if (!(presupuesto >= 1)) return avisar(t('sweep.toast.atLeastOne'), 'error');
   let lugar = null;
   if (!ciudadGuardada(ciudad)) {
     const nuevas = ciudad !== lugares.texto || lugares.buscando;
     const opciones = await buscarLugares();
     if (!opciones || !opciones.length) return;
     // Several places with that name and none picked yet: the owner chooses.
-    if (nuevas && opciones.length > 1) return avisar('Elegí cuál de los lugares querés barrer');
+    if (nuevas && opciones.length > 1) return avisar(t('sweep.toast.pickPlace'));
     lugar = lugares.elegido;
     // The city is saved under the picked name: the field shows it too.
     if (lugar) $('#bCiudad').value = lugar.nombre;
@@ -1803,7 +1916,7 @@ $('#bCiudad').oninput = () => {
   const texto = $('#bCiudad').value.trim();
   if (texto === lugares.texto) return;
   $('#bLugares').innerHTML = texto && !ciudadGuardada(texto)
-    ? '<b class="aviso-enter">↵ Apretá Enter para ver las opciones</b> <span class="tenue">(con el nombre completo de la ciudad)</span>' : '';
+    ? `<b class="aviso-enter">${esc(t('sweep.places.pressEnter'))}</b> <span class="tenue">${esc(t('sweep.places.fullName'))}</span>` : '';
 };
 $('#bCiudad').onkeydown = e => { if (e.key === 'Enter') buscarLugares(); };
 $('#btnRubrosNinguno').onclick = () => {
@@ -1819,7 +1932,7 @@ async function cargarAnalisis() {
     const d = await api('/api/facetas');
     if (!d.ciudades.length) {
       $('#aTitular').innerHTML = '';
-      $('#aBarras').innerHTML = '<div class="vacio"><b>Todavía no hay datos</b><a href="#barrido">Barré una ciudad</a> para ver el análisis.</div>';
+      $('#aBarras').innerHTML = `<div class="vacio"><b>${esc(t('analysis.noDataTitle'))}</b>${t('analysis.noDataHint')}</div>`;
       $('#aResto').style.display = 'none';
       return;
     }
@@ -1827,24 +1940,24 @@ async function cargarAnalisis() {
     sel.onchange = () => cargarAnalisis().catch(alFallar);
   }
   const d = await api(`/api/informe?${new URLSearchParams({ ciudad: sel.value, minimo: 1 })}`);
-  const t = d.total;
+  const total = d.total;
   const nombre = sel.value.split(',')[0];
-  $('#aTitular').innerHTML = t.pct === null
-    ? `${esc(nombre)} todavía no tiene negocios revisados.`
-    : `En ${esc(nombre)}, <b>${Math.round(t.pct)} %</b> de los negocios no tiene página web propia
-       <div class="chico tenue" style="font-weight:400;margin-top:4px">${num(t.sin_web_propia)} de ${num(t.auditados)} negocios revisados</div>`;
+  $('#aTitular').innerHTML = total.pct === null
+    ? esc(t('analysis.headlineNone', { city: nombre }))
+    : `${t('analysis.headline', { city: esc(nombre), pct: num(Math.round(total.pct)) })}
+       <div class="chico tenue" style="font-weight:400;margin-top:4px">${esc(t('analysis.headlineDetail', { n: num(total.sin_web_propia), total: num(total.auditados) }))}</div>`;
   const filas = [...d.filas].sort((a, b) => b.sin_web_propia - a.sin_web_propia);
   const top = filas.slice(0, 10);
   const max = Math.max(1, ...top.map(f => f.sin_web_propia));
   $('#aBarras').innerHTML = top.map(f => `<div class="barra-rubro">
       <div>${esc(f.etiqueta)}</div>
       <div class="pista"><i style="width:${f.sin_web_propia / max * 100}%">${num(f.sin_web_propia)}</i></div>
-      <div class="pct">${f.pct === null ? '—' : `${Math.round(f.pct)} % sin web`}</div></div>`).join('');
+      <div class="pct">${f.pct === null ? '—' : esc(t('analysis.pctNoWebsite', { pct: num(Math.round(f.pct)) }))}</div></div>`).join('');
   $('#aResto').style.display = filas.length > 10 ? '' : 'none';
-  $('#aRestoTitulo').textContent = `Ver todos los rubros (${filas.length})`;
+  $('#aRestoTitulo').textContent = t('analysis.seeAllCount', { n: num(filas.length) });
   $('#tablaAnalisis tbody').innerHTML = filas.map(f => `<tr><td>${esc(f.etiqueta)}</td>
       <td class="num">${num(f.negocios)}</td><td class="num">${num(f.sin_web_propia)}</td>
-      <td class="num">${f.pct === null ? '—' : `${Math.round(f.pct)} %`}</td></tr>`).join('');
+      <td class="num">${f.pct === null ? '—' : esc(t('analysis.pct', { pct: num(Math.round(f.pct)) }))}</td></tr>`).join('');
 }
 
 // ------------------------------------------------------------ mantenimiento
@@ -1862,23 +1975,26 @@ async function cargarMantenimiento() {
 
 // Google's free tier; the server holds the same number and has the last word.
 // Two blocks of caps with the same shape: Places requests and Google map loads.
+// `cobro` is the confirmation that names what Google would charge for.
 const TOPES = {
-  google: { url: '/api/config/google', id: 'cfg', gratis: 1000, unidades: 'pedidos' },
-  mapa: { url: '/api/config/mapa', id: 'cfgMapa', gratis: 10000, unidades: 'cargas del mapa' },
+  google: { url: '/api/config/google', id: 'cfg', gratis: 1000, cobro: 'settings.confirmChargeRequests' },
+  mapa: { url: '/api/config/mapa', id: 'cfgMapa', gratis: 10000, cobro: 'settings.confirmChargeMap' },
 };
 const campoTope = (cual, nombre) => document.getElementById(TOPES[cual].id + nombre);
 
-function pintarTopes(t, cual = 'google') {
-  campoTope(cual, 'Diario').value = t.diario;
-  campoTope(cual, 'Mensual').value = t.mensual;
-  campoTope(cual, 'Cobro').checked = t.paga;
+function pintarTopes(topes, cual = 'google') {
+  campoTope(cual, 'Diario').value = topes.diario;
+  campoTope(cual, 'Mensual').value = topes.mensual;
+  campoTope(cual, 'Cobro').checked = topes.paga;
   mostrarCobro(cual);
-  campoTope(cual, 'Nota').textContent = t.propios ? ''
-    : `Recomendado: ${num(t.recomendado.diario)} por día y ${num(t.recomendado.mensual)} por mes.`;
-  if (t.uso) {
-    campoTope(cual, 'Uso').textContent = `Usadas: ${num(t.uso.hoy.usados)} de ${num(t.uso.hoy.tope)} hoy`
-      + ` · ${num(t.uso.mes.usados)} de ${num(t.uso.mes.tope)} este mes.`;
-    if (cual === 'mapa') pintarUsoMapa(t.uso);
+  campoTope(cual, 'Nota').textContent = topes.propios ? ''
+    : t('settings.recommendedNote', { day: num(topes.recomendado.diario), month: num(topes.recomendado.mensual) });
+  if (topes.uso) {
+    const u = topes.uso;
+    campoTope(cual, 'Uso').textContent = t('settings.used', {
+      today: num(u.hoy.usados), todayCap: num(u.hoy.tope), month: num(u.mes.usados), monthCap: num(u.mes.tope),
+    });
+    if (cual === 'mapa') pintarUsoMapa(topes.uso);
   }
 }
 
@@ -1887,19 +2003,19 @@ function mostrarCobro(cual = 'google') {
 }
 
 async function guardarTopes(cual = 'google') {
-  const { url, gratis, unidades } = TOPES[cual];
+  const { url, gratis, cobro } = TOPES[cual];
   const diario = Number(campoTope(cual, 'Diario').value), mensual = Number(campoTope(cual, 'Mensual').value);
   const acepto = campoTope(cual, 'Cobro').checked;
   if (!Number.isInteger(diario) || !Number.isInteger(mensual) || diario < 1 || mensual < 1) {
-    avisar('Los topes tienen que ser números enteros mayores que cero.', 'error'); return;
+    avisar(t('settings.capsInvalid'), 'error'); return;
   }
   if (mensual > gratis) {
-    if (!acepto) { avisar(`Para pasar de ${num(gratis)} por mes, marcá que entendés que Google lo cobra.`, 'error'); return; }
-    if (!confirm(`Con un tope de ${num(mensual)} por mes, Google te puede cobrar hasta ${num(mensual - gratis)} ${unidades} este mes. ¿Seguro?`)) return;
+    if (!acepto) { avisar(t('settings.mustAccept', { free: num(gratis) }), 'error'); return; }
+    if (!confirm(t(cobro, { cap: num(mensual), n: num(mensual - gratis) }))) return;
   }
   try {
     pintarTopes(await api(url, JSON_POST({ diario, mensual, acepto_cobro: acepto })), cual);
-    avisar('Topes guardados');
+    avisar(t('settings.saved'));
     if (cual === 'google') cerrarConfig();
     else reintentarMapa();
   } catch (e) { alFallar(e); }
@@ -1911,19 +2027,23 @@ const CONFIG_VISTA = 'leadhunter.config-vista';
 async function abrirConfig() {
   $('#cfgInicio').hidden = !!localStorage.getItem(CONFIG_VISTA);
   $('#config').hidden = false;
+  await refrescarConfig();
+}
+
+async function refrescarConfig() {
   try { pintarTopes(await api('/api/config/google')); } catch (e) { alFallar(e); }
   try { pintarTopes(await api('/api/config/mapa'), 'mapa'); } catch (e) { alFallar(e); }
   try { pintarPais(await api('/api/config/pais')); } catch (e) { alFallar(e); }
 }
 
-// Country names in Spanish come from the browser: the server only sends codes.
+// Country names in the panel's language come from the browser: the server only sends codes.
 function pintarPais(d) {
-  const nombres = new Intl.DisplayNames(['es'], { type: 'region' });
+  const nombres = new Intl.DisplayNames([idioma()], { type: 'region' });
   const opciones = d.paises
     .map(c => ({ c, n: nombres.of(c) }))
     .filter(x => x.n && x.n !== x.c)
-    .sort((a, b) => a.n.localeCompare(b.n, 'es'));
-  $('#cfgPais').innerHTML = '<option value="">Todos los países</option>' +
+    .sort((a, b) => a.n.localeCompare(b.n, idioma()));
+  $('#cfgPais').innerHTML = `<option value="" data-i18n="settings.allCountries">${esc(t('settings.allCountries'))}</option>` +
     opciones.map(x => `<option value="${esc(x.c)}">${esc(x.n)}</option>`).join('');
   $('#cfgPais').value = d.pais;
 }
@@ -1932,7 +2052,8 @@ async function guardarPais() {
   try {
     const d = await api('/api/config/pais', JSON_POST({ pais: $('#cfgPais').value }));
     pintarPais(d);
-    avisar(d.pais ? `Las ciudades se buscan en ${new Intl.DisplayNames(['es'], { type: 'region' }).of(d.pais)}` : 'Las ciudades se buscan en todos los países');
+    avisar(d.pais ? t('settings.countryToast', { country: new Intl.DisplayNames([idioma()], { type: 'region' }).of(d.pais) })
+      : t('settings.countryToastAll'));
   } catch (e) { alFallar(e); }
 }
 
@@ -1950,7 +2071,7 @@ async function topesRecomendados(cual = 'google') {
   try {
     pintarTopes(await api(TOPES[cual].url, { method: 'DELETE' }), cual);
     if (cual === 'mapa') reintentarMapa();
-    avisar('Volvieron los topes recomendados');
+    avisar(t('settings.restored'));
   } catch (e) { alFallar(e); }
 }
 
@@ -1958,28 +2079,28 @@ function pintarEstado(r) {
   const b = r.base || {};
   const enc = r.agente && r.agente.encendido;
   const filas = [
-    ['Base de datos', b.disponible === false ? '<span class="chip rojo">sin conexión</span>'
-      : `<span class="chip verde">conectada</span>`],
+    [t('analysis.db'), b.disponible === false ? `<span class="chip rojo">${esc(t('analysis.dbOffline'))}</span>`
+      : `<span class="chip verde">${esc(t('analysis.dbConnected'))}</span>`],
   ];
   if (b.disponible !== false && b.limite_mb) {
     const p = b.porcentaje ?? 0;
-    filas.push(['Espacio usado', `<div style="min-width:180px;text-align:right">${num(Math.round(b.mb))} de ${num(b.limite_mb)} MB
+    filas.push([t('analysis.spaceUsed'), `<div style="min-width:180px;text-align:right">${esc(t('analysis.spaceOf', { used: num(Math.round(b.mb)), cap: num(b.limite_mb) }))}
       <div class="barra"><i style="width:${Math.min(100, p)}%;background:${p >= 80 ? 'var(--alerta)' : 'var(--acento)'}"></i></div></div>`]);
   }
   const prov = (r.agente && r.agente.proveedor) || '—';
-  filas.push(['Fuente de negocios', esc(prov.charAt(0).toUpperCase() + prov.slice(1))]);
-  filas.push(['Agente', `<button class="mini ${enc ? 'peligro' : 'primario'}" onclick="cambiarAgente(${!enc})">${enc ? 'Apagar' : 'Encender'}</button>`]);
-  $('#mEstado').innerHTML = filas.map(([k, v]) => `<div class="dato"><span class="tenue">${k}</span><span>${v}</span></div>`).join('');
+  filas.push([t('analysis.source'), esc(prov.charAt(0).toUpperCase() + prov.slice(1))]);
+  filas.push([t('analysis.agent'), `<button class="mini ${enc ? 'peligro' : 'primario'}" onclick="cambiarAgente(${!enc})">${esc(t(enc ? 'analysis.turnOff' : 'analysis.turnOn'))}</button>`]);
+  $('#mEstado').innerHTML = filas.map(([k, v]) => `<div class="dato"><span class="tenue">${esc(k)}</span><span>${v}</span></div>`).join('');
 }
 
 function pintarRevision(bucle) {
   const etapa = (bucle.etapas || []).find(e => e.clave === 'auditoria');
-  if (!etapa) { $('#mRevision').innerHTML = '<span class="tenue">Sin datos.</span>'; return; }
-  $('#mRevision').innerHTML = `<p class="tenue chico" style="margin-top:0">Después de cada barrido, el agente entra a la web de cada negocio nuevo y le busca el contacto.</p>
-    <div class="dato"><span class="tenue">Por revisar</span><b>${num(etapa.en_cola)}</b></div>
-    <div class="dato"><span class="tenue">Estado</span><span class="fila">
-      <span class="chip ${etapa.pausada ? 'amarillo' : 'verde'}">${etapa.pausada ? 'en pausa' : 'activa'}</span>
-      <button class="mini" onclick="pausarRevision(${!etapa.pausada})">${etapa.pausada ? 'Reanudar' : 'Pausar'}</button></span></div>`;
+  if (!etapa) { $('#mRevision').innerHTML = `<span class="tenue">${esc(t('common.noData'))}</span>`; return; }
+  $('#mRevision').innerHTML = `<p class="tenue chico" style="margin-top:0">${esc(t('analysis.review.explain'))}</p>
+    <div class="dato"><span class="tenue">${esc(t('analysis.review.toReview'))}</span><b>${num(etapa.en_cola)}</b></div>
+    <div class="dato"><span class="tenue">${esc(t('analysis.status'))}</span><span class="fila">
+      <span class="chip ${etapa.pausada ? 'amarillo' : 'verde'}">${esc(t(etapa.pausada ? 'analysis.review.paused' : 'analysis.review.running'))}</span>
+      <button class="mini" onclick="pausarRevision(${!etapa.pausada})">${esc(t(etapa.pausada ? 'analysis.review.resume' : 'analysis.review.pause'))}</button></span></div>`;
 }
 
 function pintarAcciones(d) {
@@ -1991,8 +2112,8 @@ function pintarAcciones(d) {
       <div class="fila" style="margin-bottom:12px">${a.campos.map(c => `<label class="campo">${esc(c.etiqueta)}
         <input id="campo-${esc(a.clave)}-${esc(c.clave)}" type="${c.tipo === 'numero' ? 'number' : 'text'}" value="${esc(c.por_defecto)}" style="width:110px"></label>`).join('')}</div>
       <div class="fila">
-        <button class="mini" onclick="correrAccion('${esc(a.clave)}', true)" ${corriendoAhora || !a.disponible ? 'disabled' : ''}>Probar sin cambiar nada</button>
-        <button class="mini primario" onclick="correrAccion('${esc(a.clave)}', false)" ${corriendoAhora || !a.disponible ? 'disabled' : ''}>Hacerlo</button>
+        <button class="mini" onclick="correrAccion('${esc(a.clave)}', true)" ${corriendoAhora || !a.disponible ? 'disabled' : ''}>${esc(t('analysis.actions.dryRun'))}</button>
+        <button class="mini primario" onclick="correrAccion('${esc(a.clave)}', false)" ${corriendoAhora || !a.disponible ? 'disabled' : ''}>${esc(t('analysis.actions.run'))}</button>
         <span class="chico tenue">${esc(a.tarda)}</span>
       </div>
       <div id="res-${esc(a.clave)}">${d.corrida && d.corrida.clave === a.clave ? resultadoAccion(d.corrida) : ''}</div>
@@ -2000,11 +2121,11 @@ function pintarAcciones(d) {
 }
 
 function resultadoAccion(c) {
-  if (c.corriendo) return `<div class="resultado"><i class="punto on" style="display:inline-block"></i> Trabajando… ${esc(c.detalle || '')}</div>`;
-  if (c.error) return `<div class="resultado" style="color:var(--peligro)">Falló: <code>${esc(c.error)}</code></div>`;
+  if (c.corriendo) return `<div class="resultado"><i class="punto on" style="display:inline-block"></i> ${esc(t('analysis.actions.working', { detail: c.detalle || '' }))}</div>`;
+  if (c.error) return `<div class="resultado" style="color:var(--peligro)">${esc(t('analysis.actions.failed'))} <code>${esc(c.error)}</code></div>`;
   const r = c.resultado;
   if (!r) return '';
-  return `<div class="resultado"><b>${c.simulacro ? 'Prueba: ' : ''}${esc(r.titulo)}</b>
+  return `<div class="resultado"><b>${esc(c.simulacro ? t('analysis.actions.trial', { title: r.titulo }) : r.titulo)}</b>
     ${r.detalle.map(x => `<div class="chico tenue">${esc(x)}</div>`).join('')}
     ${r.nota ? `<div class="chico" style="margin-top:6px">${esc(r.nota)}</div>` : ''}</div>`;
 }
@@ -2014,7 +2135,7 @@ async function correrAccion(clave, simulacro) {
   for (const el of document.querySelectorAll(`[id^="campo-${clave}-"]`)) {
     parametros[el.id.slice(`campo-${clave}-`.length)] = el.value;
   }
-  if (!simulacro && !confirm('¿Hacerlo de verdad? Esto cambia datos de la base.')) return;
+  if (!simulacro && !confirm(t('analysis.actions.confirm'))) return;
   try {
     await api(`/api/acciones/${clave}`, JSON_POST({ simulacro, parametros }));
     corriendoAhora = true;
@@ -2036,10 +2157,10 @@ async function seguirCorrida() {
 }
 
 async function cambiarAgente(encendido) {
-  if (!encendido && !confirm('¿Apagar el agente? Deja de revisar webs hasta que lo vuelvas a encender.')) return;
+  if (!encendido && !confirm(t('analysis.agentOffConfirm'))) return;
   try {
     await api('/api/agente', JSON_POST({ encendido }));
-    avisar(encendido ? 'Agente encendido' : 'Agente apagado');
+    avisar(t(encendido ? 'analysis.agentOn' : 'analysis.agentOff'));
     await cargarMantenimiento();
   } catch (e) { alFallar(e); }
 }
@@ -2047,7 +2168,7 @@ async function cambiarAgente(encendido) {
 async function pausarRevision(pausada) {
   try {
     await api('/api/bucle/etapa', JSON_POST({ etapa: 'auditoria', pausada }));
-    avisar(pausada ? 'Revisión en pausa' : 'Revisión reanudada');
+    avisar(t(pausada ? 'analysis.review.pausedToast' : 'analysis.review.resumedToast'));
     await cargarMantenimiento();
   } catch (e) { alFallar(e); }
 }
@@ -2065,8 +2186,14 @@ function ajustarRefresco() {
   else if (p === 'prospectos') intervalo = setInterval(() => cargarResumen().then(pintarActividad).catch(alFallar), 20000);
 }
 
-cargarPagina();
-if (!localStorage.getItem(CONFIG_VISTA)) abrirConfig();
+// The first paint waits for the translations; if they cannot load, the panel
+// still starts (with keys in place of texts) instead of staying blank.
+iniciarIdioma().catch(e => console.error('LeadHunter: translations not loaded', e)).finally(() => {
+  traducirPagina();
+  document.documentElement.classList.remove('traduciendo');
+  cargarPagina();
+  if (!localStorage.getItem(CONFIG_VISTA)) abrirConfig();
+});
 </script>
 </body>
 </html>

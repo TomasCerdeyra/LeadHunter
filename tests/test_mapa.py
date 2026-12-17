@@ -180,21 +180,29 @@ def test_el_mapa_explica_que_significan_el_recuadro_y_los_cuadros_grises(cliente
     html = cliente.get("/").text
     mapa = re.search(r'<section class="pagina" id="pg-mapa">(.*?)</section>', html, re.S)
 
+    # The Spanish copy lives in es.json (i18n); the panel holds its keys.
+    es = cliente.get("/static/locales/es.json").text
+
     assert 'id="mZona"' in mapa.group(1)
-    assert "faltan barrer" in html and "barrida entera" in html
+    assert "'map.legend.areasLeft'" in html and "'map.legend.cityLimitDone'" in html
+    assert "faltan barrer" in es and "barrida entera" in es
     # S11.8: the parts are "zonas"; the outline is the city's limit.
-    assert "Límite de la ciudad" in html and "Zona de la ciudad" not in html
-    assert "partes que faltan" not in html and "celdas miradas" not in html
+    assert "Límite de la ciudad" in es and "Zona de la ciudad" not in es + html
+    assert "partes que faltan" not in es + html and "celdas miradas" not in es + html
     # S11.6: the dot colours are explained.
-    assert "80 o más" in html and "60 a 79" in html and "menos de 60" in html
+    assert 'data-i18n="map.score60to79"' in mapa.group(1)
+    assert "80 o más" in es and "60 a 79" in es and "menos de 60" in es
 
 
 def test_cada_numero_dice_que_cuenta_y_la_ciudad_sin_terminar_lo_dice(cliente):
     """S11.7 and S11.8."""
     html = cliente.get("/").text
+    # The Spanish copy lives in es.json (i18n); the panel holds its keys.
+    es = cliente.get("/static/locales/es.json").text
 
-    assert "prospectos en el mapa" in html
-    assert "Faltan zonas por terminar" in html and "'en curso'" not in html
+    assert "'map.count.onMap'" in html and "'sweep.city.chipPending'" in html
+    assert "prospectos en el mapa" in es
+    assert "Faltan zonas por terminar" in es and "'en curso'" not in html
 
 
 def test_ver_en_el_mapa_solo_en_prospectos(cliente):
@@ -207,8 +215,11 @@ def test_ver_en_el_mapa_solo_en_prospectos(cliente):
 def test_la_primera_ventana_dice_por_donde_empezar_y_lleva_a_barrer(cliente):
     """S11.9."""
     html = cliente.get("/").text
+    # The Spanish copy lives in es.json (i18n); the panel holds its keys.
+    es = cliente.get("/static/locales/es.json").text
 
-    assert "Para empezar" in html and "Entendido" in html
+    assert 'data-i18n-html="settings.start"' in html and 'data-i18n="settings.gotIt"' in html
+    assert "Para empezar" in es and "Entendido" in es
     assert "location.hash = 'barrido'" in html
 
 
@@ -254,19 +265,25 @@ def test_el_cartel_del_tope_del_mes_dice_que_cobra_google_y_no_leadhunter(client
     """S3 (L11), verbatim intent: free loads used up; to keep seeing the map,
     Google's API charges; the charge is Google's, not ours."""
     html = cliente.get("/").text
+    # The Spanish copy lives in es.json (i18n); the panel holds its keys.
+    es = cliente.get("/static/locales/es.json").text
 
-    assert "Se terminaron las cargas gratuitas del mapa" in html
-    assert "la API de Google te cobra" in html
-    assert "No es LeadHunter el que cobra" in html
-    assert "Se terminaron las cargas del mapa de hoy" in html
+    assert "t('map.noMap.monthTitle')" in html and "t('map.noMap.notUs')" in html
+    assert "Se terminaron las cargas gratuitas del mapa" in es
+    assert "la API de Google te cobra" in es
+    assert "No es LeadHunter el que cobra" in es
+    assert "Se terminaron las cargas del mapa de hoy" in es
     assert "abrirConfig()" in html
 
 
 def test_la_ficha_de_un_negocio_de_google_dice_google_maps(cliente):
     """S3: Places data shown without a Google map carries Google's attribution."""
     html = cliente.get("/").text
+    # The Spanish copy lives in es.json (i18n); the panel holds its keys.
+    es = cliente.get("/static/locales/es.json").text
 
-    assert "l.fuente === 'google'" in html and "['Datos de', 'Google Maps']" in html
+    assert "l.fuente === 'google'" in html and "[t('leads.card.dataFrom'), 'Google Maps']" in html
+    assert '"dataFrom": "Datos de"' in es
 
 
 def test_si_falla_la_primera_vez_el_mapa_se_puede_reintentar(cliente):
@@ -347,6 +364,7 @@ def test_arriba_del_mapa_una_barrita_dice_cuantas_cargas_se_usaron(cliente):
     mapa = re.search(r'<section class="pagina" id="pg-mapa">(.*?)</section>', html, re.S).group(1)
 
     assert mapa.index('id="mUso"') < mapa.index('id="mapaGrande"')
-    assert "Cargas del mapa este mes" in html
+    assert "t('map.usage'" in html
+    assert "Cargas del mapa este mes" in cliente.get("/static/locales/es.json").text
     assert "pintarUsoMapa(r.uso)" in html
-    assert "if (cual === 'mapa') pintarUsoMapa(t.uso)" in html
+    assert "if (cual === 'mapa') pintarUsoMapa(topes.uso)" in html

@@ -123,10 +123,13 @@ def test_la_configuracion_es_un_cartel_que_abre_el_engranaje(cliente):
     assert 'onclick="abrirConfig()"' in html
     assert 'id="cfgDiario"' in html
     assert 'id="cfgMensual"' in html
-    assert "1.000 pedidos gratis por mes" in html
-    assert ">Importante<" in html
+    # The Spanish copy lives in es.json (i18n); the panel holds its keys.
+    es = cliente.get("/static/locales/es.json").text
+    assert 'data-i18n-html="settings.requestsFree"' in html
+    assert "1.000 pedidos gratis por mes" in es
+    assert 'data-i18n="common.important"' in html and '"important": "Importante"' in es
     # A reference from a real base: 768 requests brought 2,179 businesses.
-    assert "unos 2.500 negocios" in html
+    assert "unos 2.500 negocios" in es
     assert "if (!localStorage.getItem(CONFIG_VISTA)) abrirConfig();" in html
     assert "configuracion:" not in html
 

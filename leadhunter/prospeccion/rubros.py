@@ -29,6 +29,9 @@ class Rubro:
     # Why this kind of business needs a website; the panel shows it next to the rubro.
     dolor: str = ""
     sinonimos: list[str] = field(default_factory=list)
+    # The same two texts for the panel in English (see `etiquetas.py`).
+    etiqueta_en: str = ""
+    dolor_en: str = ""
 
 
 RUBROS: dict[str, Rubro] = {
@@ -43,6 +46,10 @@ RUBROS: dict[str, Rubro] = {
             consulta_google="gimnasios",
             dolor="la gente busca gimnasio cerca, compara precios y horarios online antes de ir",
             sinonimos=["gym", "crossfit"],
+            etiqueta_en="Gyms",
+            dolor_en=(
+                "people look for a gym nearby and compare prices and hours online before going"
+            ),
         ),
         Rubro(
             clave="cafeteria",
@@ -52,6 +59,8 @@ RUBROS: dict[str, Rubro] = {
             cats_overture=["cafe", "coffee_shop", "cafeteria"],
             consulta_google="cafeterías de especialidad",
             dolor="dependen de que los descubran por Google Maps y de mostrar la carta",
+            etiqueta_en="Cafés",
+            dolor_en="they depend on being discovered on Google Maps and on showing their menu",
         ),
         Rubro(
             clave="estetica",
@@ -61,6 +70,10 @@ RUBROS: dict[str, Rubro] = {
             cats_overture=["beauty_salon", "beauty_and_spa", "hair_salon", "nail_salon", "spa"],
             consulta_google="centros de estética y peluquerías",
             dolor="viven de los turnos; sin web pierden reservas fuera del horario de atención",
+            etiqueta_en="Beauty salons and hairdressers",
+            dolor_en=(
+                "they live on appointments; without a website they lose bookings outside opening hours"
+            ),
         ),
         Rubro(
             clave="restaurante",
@@ -70,6 +83,8 @@ RUBROS: dict[str, Rubro] = {
             cats_overture=["restaurant", "pizza_restaurant", "parrilla"],
             consulta_google="restaurantes",
             dolor="necesitan mostrar la carta y tomar reservas sin depender del teléfono",
+            etiqueta_en="Restaurants",
+            dolor_en="they need to show their menu and take bookings without relying on the phone",
         ),
         Rubro(
             clave="dentista",
@@ -79,6 +94,8 @@ RUBROS: dict[str, Rubro] = {
             cats_overture=["dentist", "dental_clinic", "orthodontist"],
             consulta_google="consultorios odontológicos",
             dolor="los pacientes eligen por confianza; sin web no hay dónde generarla",
+            etiqueta_en="Dentists",
+            dolor_en="patients choose by trust; without a website there is nowhere to build it",
         ),
         Rubro(
             clave="veterinaria",
@@ -88,6 +105,10 @@ RUBROS: dict[str, Rubro] = {
             cats_overture=["veterinarian", "veterinarians", "pet_services"],
             consulta_google="veterinarias",
             dolor="las urgencias se buscan en el celular; hay que aparecer y ser claro con horarios",
+            etiqueta_en="Vets",
+            dolor_en=(
+                "emergencies are searched on the phone; they need to show up and be clear about hours"
+            ),
         ),
         Rubro(
             clave="inmobiliaria",
@@ -97,6 +118,10 @@ RUBROS: dict[str, Rubro] = {
             cats_overture=["real_estate", "real_estate_agent", "real_estate_service"],
             consulta_google="inmobiliarias",
             dolor="sin web propia dependen enteramente de los portales, que les cobran comisión",
+            etiqueta_en="Real estate agencies",
+            dolor_en=(
+                "without their own website they depend entirely on listing portals, which charge them a commission"
+            ),
         ),
         Rubro(
             clave="taller",
@@ -106,6 +131,10 @@ RUBROS: dict[str, Rubro] = {
             cats_overture=["automotive_repair", "auto_repair", "car_repair"],
             consulta_google="talleres mecánicos",
             dolor="se eligen por cercanía y reputación, y eso hoy se busca online",
+            etiqueta_en="Auto repair shops",
+            dolor_en=(
+                "people pick them by distance and reputation, and both are searched online today"
+            ),
         ),
         Rubro(
             clave="abogado",
@@ -115,6 +144,8 @@ RUBROS: dict[str, Rubro] = {
             cats_overture=["lawyer", "legal_services"],
             consulta_google="estudios jurídicos",
             dolor="es un rubro donde la web es la credencial de seriedad",
+            etiqueta_en="Law firms",
+            dolor_en="in this field the website is the proof of being serious",
         ),
         Rubro(
             clave="panaderia",
@@ -124,6 +155,8 @@ RUBROS: dict[str, Rubro] = {
             cats_overture=["bakery", "pastry_shop", "patisserie"],
             consulta_google="panaderías y pastelerías",
             dolor="los encargos de tortas y catering se pierden sin un canal online",
+            etiqueta_en="Bakeries",
+            dolor_en="cake and catering orders get lost without an online channel",
         ),
         Rubro(
             clave="indumentaria",
@@ -138,6 +171,8 @@ RUBROS: dict[str, Rubro] = {
             ],
             consulta_google="locales de indumentaria",
             dolor="compiten con el e-commerce sin tener catálogo online propio",
+            etiqueta_en="Clothing stores",
+            dolor_en="they compete with online stores without an online catalog of their own",
         ),
         Rubro(
             clave="petshop",
@@ -147,6 +182,8 @@ RUBROS: dict[str, Rubro] = {
             cats_overture=["pet_store", "pet_supplies"],
             consulta_google="pet shops",
             dolor="las compras recurrentes de alimento se van a los que venden online",
+            etiqueta_en="Pet shops",
+            dolor_en="recurring pet food purchases go to whoever sells online",
         ),
         Rubro(
             clave="optica",
@@ -156,6 +193,8 @@ RUBROS: dict[str, Rubro] = {
             cats_overture=["optometrist", "eyewear_and_opticians", "optician"],
             consulta_google="ópticas",
             dolor="dependen de que los encuentren por zona y obra social",
+            etiqueta_en="Opticians",
+            dolor_en="they depend on being found by area and by health plan",
         ),
         Rubro(
             clave="kinesiologia",
@@ -165,6 +204,8 @@ RUBROS: dict[str, Rubro] = {
             cats_overture=["physical_therapy", "physiotherapist", "rehabilitation_center"],
             consulta_google="centros de kinesiología",
             dolor="los turnos se piden por WhatsApp; una web ordenada les saca trabajo administrativo",
+            etiqueta_en="Physiotherapy",
+            dolor_en="appointments are booked over WhatsApp; a tidy website saves them admin work",
         ),
         Rubro(
             clave="ferreteria",
@@ -174,6 +215,8 @@ RUBROS: dict[str, Rubro] = {
             cats_overture=["hardware_store", "home_improvement"],
             consulta_google="ferreterías",
             dolor="pierden ventas frente a cadenas que sí publican stock y precios",
+            etiqueta_en="Hardware stores",
+            dolor_en="they lose sales to chains that do publish stock and prices",
         ),
         # --- Los que aparecieron al barrer la ciudad entera ---
         # No los eligió nadie: salieron de medir qué categorías tienen más
@@ -188,6 +231,8 @@ RUBROS: dict[str, Rubro] = {
             cats_overture=["grocery_store", "convenience_store", "supermarket"],
             consulta_google="almacenes y despensas",
             dolor="el que busca si abren hoy o si tienen delivery no encuentra nada",  # 84% sin web
+            etiqueta_en="Grocery stores",
+            dolor_en="whoever searches whether they're open today or deliver finds nothing",
         ),
         Rubro(
             clave="carniceria",
@@ -197,6 +242,8 @@ RUBROS: dict[str, Rubro] = {
             cats_overture=["butcher_shop", "meat_shop"],
             consulta_google="carnicerías",
             dolor="viven del pedido por WhatsApp y de mostrar precios que cambian todas las semanas",  # 79%
+            etiqueta_en="Butcher shops",
+            dolor_en="they live on WhatsApp orders and on showing prices that change every week",
         ),
         Rubro(
             clave="barberia",
@@ -206,6 +253,10 @@ RUBROS: dict[str, Rubro] = {
             cats_overture=["barber", "barbershop"],
             consulta_google="barberías",
             dolor="se trabaja con turno y sin una web para sacarlo se les llena el WhatsApp",  # 72%
+            etiqueta_en="Barbershops",
+            dolor_en=(
+                "they work by appointment, and without a website to book one their WhatsApp overflows"
+            ),
         ),
         Rubro(
             clave="bar",
@@ -215,6 +266,10 @@ RUBROS: dict[str, Rubro] = {
             cats_overture=["bar", "pub", "brewery", "wine_bar"],
             consulta_google="bares",
             dolor="la gente decide adónde ir mirando el lugar y la carta desde el celular",  # 72%
+            etiqueta_en="Bars",
+            dolor_en=(
+                "people decide where to go by looking at the place and the menu on their phone"
+            ),
         ),
         Rubro(
             clave="dietetica",
@@ -224,6 +279,8 @@ RUBROS: dict[str, Rubro] = {
             cats_overture=["health_food_store", "herbal_shop", "vitamins_supplements"],
             consulta_google="dietéticas",
             dolor="venden productos que la gente busca por nombre en Google antes de comprar",  # 61%
+            etiqueta_en="Health food stores",
+            dolor_en="they sell products people search by name on Google before buying",
         ),
         Rubro(
             clave="heladeria",
@@ -233,6 +290,8 @@ RUBROS: dict[str, Rubro] = {
             cats_overture=["ice_cream_shop", "gelato"],
             consulta_google="heladerías",
             dolor="dependen del delivery y de que se vean los gustos y los precios",  # 55%
+            etiqueta_en="Ice cream shops",
+            dolor_en="they depend on delivery and on showing their flavors and prices",
         ),
         Rubro(
             clave="libreria",
@@ -242,6 +301,10 @@ RUBROS: dict[str, Rubro] = {
             cats_overture=["bookstore", "stationery_store", "office_supplies"],
             consulta_google="librerías",
             dolor="en marzo se define el año y el que no aparece online pierde la lista de útiles",  # 51%
+            etiqueta_en="Bookstores and stationers",
+            dolor_en=(
+                "the school year is decided in March, and whoever isn't online loses the school supply lists"
+            ),
         ),
         Rubro(
             clave="imprenta",
@@ -251,6 +314,10 @@ RUBROS: dict[str, Rubro] = {
             cats_overture=["printing_services", "print_shop", "copy_shop"],
             consulta_google="imprentas",
             dolor="les piden presupuesto por trabajo y sin web tienen que explicar todo cada vez",  # 47%
+            etiqueta_en="Print shops",
+            dolor_en=(
+                "every job needs a quote, and without a website they have to explain everything each time"
+            ),
         ),
         Rubro(
             clave="celulares",
@@ -260,6 +327,8 @@ RUBROS: dict[str, Rubro] = {
             cats_overture=["mobile_phone_store", "electronics_repair"],
             consulta_google="locales de celulares y reparación",
             dolor="compiten con cadenas que sí publican precios y garantía",  # 51%
+            etiqueta_en="Phone shops",
+            dolor_en="they compete with chains that do publish prices and warranty",
         ),
         Rubro(
             clave="muebleria",
@@ -269,6 +338,8 @@ RUBROS: dict[str, Rubro] = {
             cats_overture=["furniture_store", "home_decor"],
             consulta_google="mueblerías",
             dolor="se vende por foto: sin catálogo online la venta no arranca",  # 39%
+            etiqueta_en="Furniture stores",
+            dolor_en="furniture sells by photo: without an online catalog the sale never starts",
         ),
     ]
 }

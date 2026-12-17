@@ -13,17 +13,18 @@ another tab, is rejected instead of spending requests twice. It is a separate
 """
 
 from fastapi import APIRouter, HTTPException
-from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import literal, select
 
 from .. import objetivos as objetivos_mod
 from ..auditoria import proceso as auditoria_proceso
 from ..config import get_config
+from ..i18n import RespuestaTraducida, mensaje
 from ..logging_setup import get_logger
 from ..prospeccion import barrido, en_vivo
 from ..prospeccion import rubros as catalogo
 from ..prospeccion.base import NIVELES_PRECIO
+from ..prospeccion.etiquetas import etiqueta_rubro
 from .acciones import Accion, Contexto, Corridas, Resultado
 from .estado_base import BaseCaida, base, como_dict
 
@@ -86,10 +87,7 @@ class CiudadPedida(BaseModel):
 def _falta_google() -> str | None:
     if get_config().google_habilitado:
         return None
-    return (
-        "Falta GOOGLE_MAPS_API_KEY en el .env: sin key no se puede barrer. Se crea en "
-        "console.cloud.google.com con billing habilitado, y después se reinicia el servicio."
-    )
+    return mensaje("barrido.falta_google")
 
 
 def _fila(o: objetivos_mod.Objetivo) -> dict:
@@ -103,7 +101,7 @@ def _fila(o: objetivos_mod.Objetivo) -> dict:
         "en_curso": [
             {
                 "rubro": rubro,
-                "etiqueta": catalogo.RUBROS[rubro].etiqueta if rubro in catalogo.RUBROS else rubro,
+                "etiqueta": etiqueta_rubro(rubro) if rubro in catalogo.RUBROS else rubro,
                 "celda": celda,
                 "celdas": o.celdas,
             }
@@ -140,7 +138,10 @@ def estado_del_barrido():
         "uso": None,
         "base": {"disponible": True},
         "presupuesto_por_defecto": PRESUPUESTO_POR_DEFECTO,
-        "rubros": [{"clave": r.clave, "etiqueta": r.etiqueta} for r in catalogo.RUBROS.values()],
+        "rubros": [
+            {"clave": r.clave, "etiqueta": etiqueta_rubro(r.clave)}
+            for r in catalogo.RUBROS.values()
+        ],
         "niveles_precio": [{"clave": k, "etiqueta": v} for k, v in NIVELES_PRECIO.items()],
         "ciudades": sorted(
             (_fila(o) for o in objetivos_mod.cargar()),
@@ -175,12 +176,12 @@ async def largar_barrido(pedido: PedidoBarrido):
     if motivo:
         raise HTTPException(400, motivo)
     if pedido.presupuesto < 1:
-        raise HTTPException(400, "El presupuesto tiene que ser de al menos un pedido.")
+        raise HTTPException(400, mensaje("barrido.presupuesto_minimo"))
     ciudad = pedido.ciudad.strip()
     if not ciudad:
-        raise HTTPException(400, "Falta la ciudad")
+        raise HTTPException(400, mensaje("error.falta_ciudad"))
     if pedido.modo not in barrido.MODOS:
-        raise HTTPException(400, f"No existe el modo de barrido «{pedido.modo}».")
+        raise HTTPException(400, mensaje("barrido.modo_inexistente", modo=pedido.modo))
     try:
         seleccion = barrido.normalizar_rubros(pedido.rubros)
         parametros = barrido.normalizar_parametros(
@@ -195,7 +196,7 @@ async def largar_barrido(pedido: PedidoBarrido):
     if pedido.modo == "zona" and (seleccion or parametros):
         raise HTTPException(400, barrido.MENSAJE_ZONA_SIN_FILTROS)
     if BARRIDO.ocupado:
-        raise HTTPException(409, "Ya hay un barrido corriendo. Esperá a que termine.")
+        raise HTTPException(409, mensaje("barrido.ya_corriendo"))
 
     if pedido.lugar is not None:
         ciudad = pedido.lugar.nombre.strip()
@@ -212,23 +213,21 @@ async def largar_barrido(pedido: PedidoBarrido):
         ciudad = existente.ciudad
 
     if pedido.modo == "zona" and barrido.zona_terminada(ciudad):
-        return JSONResponse(
+        return RespuestaTraducida(
             status_code=200,
             content={
                 "ok": True,
                 "lanzado": False,
-                "mensaje": f"La zona de {ciudad} ya está barrida entera: no se mandó "
-                "ningún pedido. Para barrerla otra vez de cero, usá «reiniciar».",
+                "mensaje": mensaje("barrido.zona_ya_barrida", ciudad=ciudad),
             },
         )
     if pedido.modo == "rubros" and not barrido.pendientes_de(ciudad, seleccion):
-        return JSONResponse(
+        return RespuestaTraducida(
             status_code=200,
             content={
                 "ok": True,
                 "lanzado": False,
-                "mensaje": f"Los rubros elegidos ya están barridos en {ciudad}: no se "
-                "mandó ningún pedido. Para barrerla otra vez de cero, usá «reiniciar».",
+                "mensaje": mensaje("barrido.rubros_ya_barridos", ciudad=ciudad),
             },
         )
 
@@ -238,7 +237,7 @@ async def largar_barrido(pedido: PedidoBarrido):
         s.execute(select(literal(1))).scalar()
     tope, por_que = barrido.presupuesto_efectivo(pedido.presupuesto)
     if tope <= 0:
-        raise HTTPException(400, por_que or "No quedan pedidos de Google.")
+        raise HTTPException(400, por_que or mensaje("barrido.sin_pedidos"))
 
     async def correr(ctx: Contexto) -> Resultado:
         # Cleared here, once this sweep owns the lock: the live map must not show
@@ -258,35 +257,39 @@ async def largar_barrido(pedido: PedidoBarrido):
             # The phone, email and social profiles come from reviewing each
             # website: done here so the sweep's leads are ready when it ends,
             # without waiting for `leadhunter servicio`. No Google request.
-            ctx.progreso(f"Revisando las webs de {r.nuevos} negocios nuevos")
+            ctx.progreso(mensaje("barrido.revisando_webs", nuevos=r.nuevos))
             try:
                 revision = await auditoria_proceso.auditar_pendientes(
                     limite=max(r.nuevos, LIMITE_REVISION)
                 )
                 detalle.append(
-                    f"Webs revisadas: {revision.procesados} ({revision.vendibles} para contactar)"
+                    mensaje(
+                        "barrido.webs_revisadas",
+                        procesados=revision.procesados,
+                        vendibles=revision.vendibles,
+                    )
                 )
             except Exception as e:  # noqa: BLE001 - the sweep itself is already saved
                 log.error("Falló la revisión de webs después del barrido: %s", e)
-                detalle.append(
-                    f"No se pudieron revisar las webs ({e}); se puede correr «leadhunter auditar»."
-                )
+                detalle.append(mensaje("barrido.webs_no_revisadas", error=e))
         if r.rubros_terminados:
-            detalle.append("Rubros terminados: " + ", ".join(r.rubros_terminados))
+            detalle.append(
+                mensaje("barrido.rubros_terminados", rubros=", ".join(r.rubros_terminados))
+            )
         if r.pendientes:
-            detalle.append(f"Rubros que faltan: {len(r.pendientes)}")
+            detalle.append(mensaje("barrido.rubros_faltan", n=len(r.pendientes)))
         return Resultado(titulo=r.mensaje, detalle=detalle)
 
     accion = Accion(
         clave="barrido",
-        nombre=f"Barrido de {ciudad}",
+        nombre=mensaje("barrido.nombre", ciudad=ciudad),
         que_hace="",
         consecuencia="",
         correr=correr,
     )
     ctx = Contexto({"ciudad": ciudad}, False, BARRIDO.progreso)
     if not BARRIDO.largar(accion, ctx):
-        raise HTTPException(409, "Ya hay un barrido corriendo. Esperá a que termine.")
+        raise HTTPException(409, mensaje("barrido.ya_corriendo"))
     log.info("Barrido de %s largado desde el panel (hasta %d pedidos)", ciudad, tope)
     return {"ok": True, "lanzado": True, "ciudad": ciudad, "presupuesto": tope}
 
@@ -294,9 +297,10 @@ async def largar_barrido(pedido: PedidoBarrido):
 @router.post("/api/barrido/reiniciar")
 def reiniciar(pedido: CiudadPedida):
     """Forget what was swept in a city so the next sweep starts from scratch."""
-    corrida = BARRIDO.como_dict()
-    if corrida["corriendo"] and corrida["nombre"] == f"Barrido de {pedido.ciudad}":
-        raise HTTPException(409, "Esa ciudad se está barriendo ahora. Esperá a que termine.")
+    # The city the running sweep was launched with, not its display name: that
+    # one is a sentence, in whatever language the panel reads it.
+    if BARRIDO.ocupado and BARRIDO.parametro("ciudad") == pedido.ciudad:
+        raise HTTPException(409, mensaje("barrido.ciudad_en_curso"))
     try:
         objetivos_mod.reiniciar_progreso(pedido.ciudad)
     except ValueError as e:
@@ -319,7 +323,7 @@ async def lugares(q: str = ""):
         encontrados = await buscar_lugares(q)
     except Exception as e:  # noqa: BLE001 - without options the name still works
         log.warning("No se pudo buscar %r en Nominatim: %s", q, e)
-        raise HTTPException(503, "No se pudo buscar el lugar. Probá de nuevo en un rato.") from e
+        raise HTTPException(503, mensaje("barrido.lugar_no_disponible")) from e
     return {
         "lugares": [{"nombre": x.nombre, "pais": x.pais, "caja": list(x.caja)} for x in encontrados]
     }

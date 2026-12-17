@@ -512,7 +512,9 @@ def test_el_campo_de_ciudad_dice_como_ver_las_opciones():
     """The places are searched on Enter or on leaving the field, never while
     typing (Nominatim forbids autocomplete): the field says so."""
     html = (RAIZ / "leadhunter" / "web" / "panel.html").read_text(encoding="utf-8")
-    es = (RAIZ / "leadhunter" / "web" / "static" / "locales" / "es.json").read_text(encoding="utf-8")
+    es = (RAIZ / "leadhunter" / "web" / "static" / "locales" / "es.json").read_text(
+        encoding="utf-8"
+    )
     assert "t('sweep.places.pressEnter')" in html
     assert "Apretá Enter para ver las opciones" in es
     assert "e.key === 'Enter'" in html

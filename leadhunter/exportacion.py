@@ -37,6 +37,7 @@ from pathlib import Path
 from sqlalchemy import select
 
 from .db import get_ajuste, sesion, set_ajuste
+from .i18n import mensaje, unir
 from .logging_setup import get_logger
 from .models import Diagnostico, Fuente, Lead
 
@@ -427,14 +428,14 @@ def nota_de_fuentes(fuentes: dict[str, int]) -> str:
     """
     nombres = {
         Fuente.OVERTURE: "Overture Maps Foundation (overturemaps.org)",
-        Fuente.OVERPASS: "OpenStreetMap, © colaboradores de OSM, ODbL",
+        Fuente.OVERPASS: mensaje("informe.fuente_osm"),
         Fuente.GOOGLE: "Google Places",
-        Fuente.MANUAL: "carga manual",
+        Fuente.MANUAL: mensaje("informe.fuente_manual"),
     }
     presentes = [nombres.get(f, f) for f, n in sorted(fuentes.items()) if n]
     if not presentes:
         return ""
-    return "Datos de: " + "; ".join(presentes) + ". Diagnóstico web: medición propia."
+    return mensaje("informe.fuentes", fuentes=unir("; ", presentes))
 
 
 def informe_ciudad(ciudad: str, minimo: int = 1) -> Informe:

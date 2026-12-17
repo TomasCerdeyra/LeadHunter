@@ -16,6 +16,7 @@ from sqlalchemy import create_engine, event, select, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from .config import get_config
+from .i18n import ErrorConClave
 from .logging_setup import get_logger
 from .models import (
     Ajuste,
@@ -291,7 +292,7 @@ def pausar_etapa(etapa: str, pausada: bool) -> set[str]:
     la etapa está frenada y en realidad volvió a correr sola.
     """
     if etapa not in ETAPAS_DEL_BUCLE:
-        raise ValueError(f"{etapa!r} no es una etapa del bucle")
+        raise ErrorConClave("bucle.etapa_inexistente", etapa=repr(etapa))
     quedan = etapas_en_pausa()
     quedan.add(etapa) if pausada else quedan.discard(etapa)
     set_ajuste(ETAPAS_EN_PAUSA, ",".join(sorted(quedan)))

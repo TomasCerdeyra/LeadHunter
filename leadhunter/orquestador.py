@@ -22,6 +22,7 @@ from sqlalchemy import func, or_, select
 from .actividad import ACTIVIDAD
 from .auditoria.proceso import auditar_pendientes
 from .config import get_config
+from .i18n import mensaje
 from .logging_setup import get_logger
 from .models import EstadoLead, Lead
 
@@ -39,10 +40,14 @@ class ResultadoCiclo:
 
     def __str__(self) -> str:
         if self.error:
-            return f"Ciclo con error en {self.objetivo}: {self.error}"
-        return (
-            f"{self.objetivo}: {self.nuevos} leads nuevos de {self.encontrados} encontrados, "
-            f"{self.auditados} auditados ({self.vendibles} vendibles)"
+            return mensaje("ciclo.error", objetivo=self.objetivo, error=self.error)
+        return mensaje(
+            "ciclo.resultado",
+            objetivo=self.objetivo,
+            nuevos=self.nuevos,
+            encontrados=self.encontrados,
+            auditados=self.auditados,
+            vendibles=self.vendibles,
         )
 
 
@@ -51,17 +56,17 @@ async def ciclo_completo(limite_auditoria: int = 250) -> ResultadoCiclo:
 
     Ya no prospecta: buscar negocios se larga a mano desde el panel.
     """
-    resultado = ResultadoCiclo(objetivo="auditoría")
+    resultado = ResultadoCiclo(objetivo=mensaje("ciclo.auditoria"))
 
     from .db import agente_encendido
 
     if not agente_encendido():
         log.info("Agente apagado desde el panel; se saltea el ciclo")
-        resultado.objetivo = "(agente apagado)"
+        resultado.objetivo = mensaje("ciclo.agente_apagado")
         return resultado
 
     try:
-        ACTIVIDAD.empezar("Revisando sus webs", "ciclo a mano")
+        ACTIVIDAD.empezar(mensaje("actividad.revisando_webs"), mensaje("actividad.ciclo_a_mano"))
         auditoria = await auditar_pendientes(limite=limite_auditoria)
         resultado.auditados = getattr(auditoria, "procesados", 0)
         resultado.vendibles = getattr(auditoria, "vendibles", 0)
@@ -191,8 +196,8 @@ async def un_paso() -> Paso:
     elif por_auditar:
         paso = await _intentar(
             "auditoria",
-            "Revisando sus webs",
-            f"{por_auditar} en cola",
+            mensaje("actividad.revisando_webs"),
+            mensaje("actividad.en_cola", n=por_auditar),
             lambda: auditar_pendientes(limite=c.lote_auditoria),
             fallas,
         )

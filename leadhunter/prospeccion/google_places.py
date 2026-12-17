@@ -31,6 +31,7 @@ import httpx
 
 from ..config import get_config
 from ..cuota import ControlDeCuota, CuotaAgotada, topes_google
+from ..i18n import mensaje
 from ..logging_setup import get_logger
 from ..models import DIAS_ACTIVO, Vitalidad
 from ..pais import pais_de_busqueda
@@ -38,6 +39,7 @@ from . import en_vivo
 from . import rubros as catalogo
 from .base import NegocioCrudo, Proveedor, Zona
 from .clasificador import rubro_de_tipo_google
+from .etiquetas import etiqueta_rubro
 from .geo import METROS_POR_GRADO_LAT, dividir_en_celdas, subdividir
 from .rubros import Rubro
 from .urls import clasificar_url
@@ -585,8 +587,13 @@ class ProveedorGooglePlaces(Proveedor):
                     self.avance_pendiente = {"rubro": r.clave, "celda": i, "celdas": len(celdas)}
                     if self.informar:
                         self.informar(
-                            f"{r.etiqueta} · celda {i + 1}/{len(celdas)} · "
-                            f"{self.requests_hechas} pedidos"
+                            mensaje(
+                                "barrido.progreso_rubro",
+                                rubro=etiqueta_rubro(r.clave),
+                                celda=i + 1,
+                                celdas=len(celdas),
+                                pedidos=self.requests_hechas,
+                            )
                         )
                     await self._buscar_en_celda(r, celdas[i], encontrados, profundidad=0)
                 self.rubros_terminados.append(r.clave)
@@ -604,7 +611,7 @@ class ProveedorGooglePlaces(Proveedor):
                 raise  # a one-off search (`prospectar`, `comparar`) reports it as before
             # Keep what was found and where it stopped: a network hiccup must
             # not throw away the requests already paid for.
-            self.corte = f"Google no respondió: {e}"
+            self.corte = mensaje("barrido.google_no_respondio", error=e)
             log.error(
                 "%s Se guarda lo juntado; se retoma en %s.", self.corte, self.avance_pendiente
             )
@@ -661,8 +668,12 @@ class ProveedorGooglePlaces(Proveedor):
                 publicar(celda)
                 if self.informar:
                     self.informar(
-                        f"Toda la zona · {len(encontrados)} negocios · "
-                        f"{len(pendientes)} celdas por mirar · {self.requests_hechas} pedidos"
+                        mensaje(
+                            "barrido.progreso_zona",
+                            negocios=len(encontrados),
+                            celdas=len(pendientes),
+                            pedidos=self.requests_hechas,
+                        )
                     )
                 lugares = await self._cercanos(celda)
                 pendientes.pop(0)
@@ -685,7 +696,7 @@ class ProveedorGooglePlaces(Proveedor):
             self.corte = str(e)
             log.warning("%s Quedan %d celdas para retomar.", e, len(pendientes))
         except httpx.HTTPError as e:
-            self.corte = f"Google no respondió: {e}"
+            self.corte = mensaje("barrido.google_no_respondio", error=e)
             log.error("%s Se guarda lo juntado; quedan %d celdas.", self.corte, len(pendientes))
 
         publicar(None)

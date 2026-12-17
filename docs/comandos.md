@@ -1,60 +1,64 @@
-← [Volver al README](../README.md)
+**English** • [Español](es/comandos.md)
 
-# Comandos
+← [Back to README](../README.md)
 
-Casi todo se hace desde el panel. La terminal sirve para lo mismo y para algunas cosas más.
+# Commands
 
-Todos se corren con `uv run leadhunter <comando>`. Para ver las opciones de cada uno: `uv run leadhunter <comando> --help`.
+Almost everything is done from the panel. The terminal does the same and a few things more.
 
-## Lo de todos los días
+All of them run with `uv run leadhunter <command>`. To see each one's options: `uv run leadhunter <command> --help`.
 
-| Comando | Para qué |
+The commands, their options and what they print are in Spanish: the terminal hasn't been translated yet.
+
+## Everyday
+
+| Command | What for |
 |---|---|
-| `servicio` | Arranca el panel y el proceso que revisa los negocios nuevos. Queda corriendo |
-| `panel` | Solo el panel (si el servicio ya está corriendo, abre el navegador) |
-| `leads` | Lista los prospectos guardados, los mejores primero |
-| `ver <id>` | La ficha completa de un negocio |
-| `estado` | Cuántos negocios hay en cada etapa |
+| `servicio` | Starts the panel and the process that checks new businesses. It keeps running |
+| `panel` | Just the panel (if the service is already running, it opens the browser) |
+| `leads` | Lists the saved leads, best first |
+| `ver <id>` | A business's full card |
+| `estado` | How many businesses are at each stage |
 
-## Buscar y revisar
+## Finding and checking
 
-| Comando | Para qué |
+| Command | What for |
 |---|---|
-| `prospectar` | Busca un rubro en una ciudad (`--dry-run` para probar sin guardar) |
-| `auditar` | Revisa las webs de los negocios que faltan |
-| `ciclo` | Una sola vuelta de revisión |
-| `rubros` | Los rubros que se pueden buscar |
-| `objetivos` | Las ciudades barridas y cuánto falta de cada una |
+| `prospectar` | Searches one category in a city (`--dry-run` to try it without saving) |
+| `auditar` | Checks the websites of the businesses still pending |
+| `ciclo` | A single round of checks |
+| `rubros` | The categories you can search |
+| `objetivos` | The swept cities and how much is left in each one |
 
-## Analizar
+## Analyzing
 
-| Comando | Para qué |
+| Command | What for |
 |---|---|
-| `informe` | Qué porcentaje de cada rubro no tiene web en una ciudad |
-| `censo` | Los negocios de una ciudad ordenados por dirección, para recorrerla a pie |
-| `rendimiento` | Qué rubro da más prospectos por negocio encontrado |
-| `exportar` | Exporta a CSV o JSON. Solo exporta datos de Overture Maps: los de Google no se pueden redistribuir (ver [aviso legal](aviso-legal.md)) |
+| `informe` | What share of each category has no website in a city |
+| `censo` | A city's businesses sorted by address, to walk through it |
+| `rendimiento` | Which category gives the most leads per business found |
+| `exportar` | Exports to CSV or JSON. It only exports Overture Maps data: Google's can't be redistributed (see the [legal notice](aviso-legal.md)) |
 
-## Mantenimiento
+## Maintenance
 
-| Comando | Para qué |
+| Command | What for |
 |---|---|
-| `config` | Muestra la configuración activa, sin mostrar las claves |
-| `salud` | Cuánto ocupa la base y cuánto espacio queda |
-| `rediagnosticar` | Recalcula los `SOLO_REDES` si cambia el criterio (`--aplicar` para guardar) |
-| `rediagnosticar-web-vieja` | Busca webs viejas entre las que estaban OK (`--aplicar` para guardar) |
-| `reauditar-webs` | Vuelve a revisar las webs de los negocios guardados con el criterio actual (`--aplicar` para guardar; apagá el agente antes) |
-| `comparar` | Compara qué fuente de datos trae más negocios con contacto |
-| `purgar-google` | Borra los datos de Google con más de 30 días (`--simular` para solo contar). LeadHunter no lo corre por su cuenta |
+| `config` | Shows the active settings, without showing the keys |
+| `salud` | How much space the database takes up and how much is left |
+| `rediagnosticar` | Recalculates the `SOLO_REDES` ones if the criteria change (`--aplicar` to save) |
+| `rediagnosticar-web-vieja` | Looks for outdated websites among the ones marked OK (`--aplicar` to save) |
+| `reauditar-webs` | Checks the saved businesses' websites again with the current criteria (`--aplicar` to save; stop the agent first) |
+| `comparar` | Compares which data source brings more businesses with contact details |
+| `purgar-google` | Deletes Google data older than 30 days (`--simular` to only count). LeadHunter doesn't run it on its own |
 
-`rediagnosticar-web-vieja` también tiene su botón en el panel, al final de **Análisis**, con un modo de prueba que no toca nada.
+`rediagnosticar-web-vieja` also has its own button in the panel, at the bottom of **Analysis**, with a trial mode that doesn't touch anything.
 
-## Para desarrollar
+## For development
 
 ```bash
-uv run pytest          # corre los tests (no usan internet)
+uv run pytest          # runs the tests (none of them use the internet)
 ```
 
 ---
 
-← [Volver al README](../README.md)
+← [Back to README](../README.md)

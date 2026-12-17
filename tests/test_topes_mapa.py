@@ -201,12 +201,15 @@ def test_reservas_simultaneas_no_pasan_el_tope(cliente):
 def test_la_configuracion_tiene_los_topes_del_mapa(cliente):
     """S2, S4: same block as the Places caps, with the loads used so far."""
     html = cliente.get("/").text
+    # The Spanish copy lives in es.json (i18n); the panel holds its keys.
+    es = cliente.get("/static/locales/es.json").text
 
-    assert "Cargas del mapa de Google" in html
-    assert "10.000 cargas del mapa gratis por mes" in html
+    assert 'data-i18n="settings.mapTitle"' in html and 'data-i18n-html="settings.mapFree"' in html
+    assert "Cargas del mapa de Google" in es
+    assert "10.000 cargas del mapa gratis por mes" in es
     for campo in ("cfgMapaDiario", "cfgMapaMensual", "cfgMapaCobro", "cfgMapaUso"):
         assert f'id="{campo}"' in html
     assert "guardarTopes('mapa')" in html and "topesRecomendados('mapa')" in html
-    assert "las cargas del mapa que pasen de 10.000 en el mes" in html
+    assert "las cargas del mapa que pasen de 10.000 en el mes" in es
     # The Places block is unchanged.
-    assert "guardarTopes()" in html and "1.000 pedidos gratis por mes" in html
+    assert "guardarTopes()" in html and "1.000 pedidos gratis por mes" in es

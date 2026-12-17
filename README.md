@@ -1,193 +1,195 @@
-<a id="arriba"></a>
+<a id="top"></a>
 <div align="center">
 
-<img src="docs/img/logo.svg" width="110" alt="Logo de LeadHunter: una fila de puntos grises y uno verde que se destaca" />
+<img src="docs/img/logo.svg" width="110" alt="LeadHunter logo: a row of grey dots with one green dot standing out" />
 
 <h1>LeadHunter</h1>
 
-<p><strong>Encontrá los negocios de tu ciudad que todavía no tienen página web.</strong></p>
+<p><strong>Find the businesses in your city that still don't have a website.</strong></p>
+
+<p><strong>English</strong> &bull; <a href="README.es.md">Español</a></p>
 
 <p>
-<a href="https://github.com/TomasCerdeyra/LeadHunter/releases/latest"><img src="https://img.shields.io/github/v/release/TomasCerdeyra/LeadHunter?style=for-the-badge&labelColor=0d1014&color=34d399&label=versi%C3%B3n" alt="Versión"></a>
-<a href="https://github.com/TomasCerdeyra/LeadHunter/stargazers"><img src="https://img.shields.io/github/stars/TomasCerdeyra/LeadHunter?style=for-the-badge&labelColor=0d1014&color=34d399&label=estrellas" alt="Estrellas"></a>
-<img src="https://img.shields.io/badge/Mac%20%C2%B7%20Linux%20%C2%B7%20Windows-10b981?style=for-the-badge&labelColor=0d1014" alt="Mac, Linux y Windows">
-<a href="LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-10b981?style=for-the-badge&labelColor=0d1014" alt="Licencia MIT"></a>
+<a href="https://github.com/TomasCerdeyra/LeadHunter/releases/latest"><img src="https://img.shields.io/github/v/release/TomasCerdeyra/LeadHunter?style=for-the-badge&labelColor=0d1014&color=34d399&label=version" alt="Version"></a>
+<a href="https://github.com/TomasCerdeyra/LeadHunter/stargazers"><img src="https://img.shields.io/github/stars/TomasCerdeyra/LeadHunter?style=for-the-badge&labelColor=0d1014&color=34d399&label=stars" alt="Stars"></a>
+<img src="https://img.shields.io/badge/Mac%20%C2%B7%20Linux%20%C2%B7%20Windows-10b981?style=for-the-badge&labelColor=0d1014" alt="Mac, Linux and Windows">
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-10b981?style=for-the-badge&labelColor=0d1014" alt="MIT license"></a>
 </p>
 
 <p>
-<a href="#instalación"><strong>Instalación</strong></a> &bull;
-<a href="#cómo-se-usa"><strong>Cómo se usa</strong></a> &bull;
-<a href="#documentación"><strong>Documentación</strong></a> &bull;
-<a href="CONTRIBUTING.md"><strong>Contribuir</strong></a>
+<a href="#installation"><strong>Installation</strong></a> &bull;
+<a href="#how-to-use-it"><strong>How to use it</strong></a> &bull;
+<a href="#documentation"><strong>Documentation</strong></a> &bull;
+<a href="CONTRIBUTING.md"><strong>Contributing</strong></a>
 </p>
 
 </div>
 
 > [!NOTE]
-> **Nueva versión v1.3.0:** tus prospectos sobre el **mapa de Google**, con topes para no pasar de las 10.000 cargas gratis por mes y una barrita que muestra cuántas llevás. [Mirá las novedades](https://github.com/TomasCerdeyra/LeadHunter/releases/tag/v1.3.0).
+> **New in v1.4.0:** the panel now speaks **English and Spanish**. Switch with the **ES / EN** button at the top; it remembers your choice. [See what's new](https://github.com/TomasCerdeyra/LeadHunter/releases/tag/v1.4.0).
 
-<sub>**EN:** finds local businesses with no website through Google Places, checks their sites and ranks them as sales leads. Docs in Spanish.</sub>
-
-Le das una ciudad, LeadHunter la recorre con Google Maps, revisa la web de cada negocio y te deja una **lista ordenada de los mejores prospectos** para ofrecerles una página: con teléfono, WhatsApp, email y redes.
+Give it a city: LeadHunter sweeps it with Google Maps, checks each business's website and hands you a **ranked list of the best leads** to offer a website to, with phone, WhatsApp, email and social links.
 
 <div align="center">
 
-![Filtrar los prospectos, abrir una ficha y recorrerlos en el mapa de Google](docs/img/demo.gif)
+![Filtering leads, opening a lead card and browsing them on the Google map](docs/img/en/demo.gif)
 
-<sub>Las capturas usan negocios inventados.</sub>
+<sub>The businesses in the screenshots are made up.</sub>
 
 </div>
 
 ```mermaid
 flowchart LR
-    A["🗺️ Elegís una ciudad"] --> B["🔎 Busca los negocios<br/>en Google Maps"]
-    B --> C["🌐 Revisa la web<br/>de cada uno"]
-    C --> D["📋 Base de prospectos<br/>con teléfono, email y puntaje"]
+    A["🗺️ You pick a city"] --> B["🔎 It finds the businesses<br/>on Google Maps"]
+    B --> C["🌐 It checks<br/>each website"]
+    C --> D["📋 A lead list<br/>with phone, email and score"]
 ```
 
-<sub>⭐ **Si te sirve, dejale una estrella:** ayuda a que lo encuentre más gente.</sub>
+<sub>⭐ **If it helps you, leave a star:** it helps more people find it.</sub>
 
 ---
 
-## Instalación
+## Installation
 
-### Qué necesitás
+### What you need
 
-| | Para qué | Costo |
+| | What for | Cost |
 |---|---|---|
-| **[uv](https://docs.astral.sh/uv/)** | Instalar y correr el programa (baja Python 3.13 solo) | Gratis |
-| Una **clave de Google** | Buscar los negocios y verlos en el mapa | 1.000 búsquedas y 10.000 cargas del mapa por mes gratis |
+| **[uv](https://docs.astral.sh/uv/)** | Installs and runs the app (downloads Python 3.13 for you) | Free |
+| A **Google API key** | Finding businesses and showing them on the map | 1,000 searches and 10,000 map loads free per month |
 
-### En 5 pasos
+### In 5 steps
 
-Los comandos son los mismos en Mac, Linux y Windows, salvo dos que se indican abajo.
+The commands are the same on Mac, Linux and Windows, except two noted below.
 
 ```bash
-git clone https://github.com/TomasCerdeyra/LeadHunter.git   # 1. bajar el proyecto
+git clone https://github.com/TomasCerdeyra/LeadHunter.git   # 1. get the project
 cd LeadHunter
-uv sync                                                      # 2. instalar las dependencias
-cp .env.example .env                                         # 3. crear tu configuración
+uv sync                                                      # 2. install the dependencies
+cp .env.example .env                                         # 3. create your settings file
 ```
 
-4. Abrí `.env` y completá `GOOGLE_MAPS_API_KEY` con tu clave de Google. → **[Cómo sacarla](docs/google.md)**
+4. Open `.env` and set `GOOGLE_MAPS_API_KEY` to your Google key. → **[How to get one](docs/google.md)**
 
    > [!IMPORTANT]
-   > La clave tiene que tener permitidas **dos** APIs: **Places API (New)** para buscar y **Maps JavaScript API** para el mapa.
+   > The key must allow **two** APIs: **Places API (New)** to search and **Maps JavaScript API** for the map.
 
-5. Arrancá:
+5. Start it:
 
    ```bash
    uv run leadhunter servicio
    ```
 
-   Abrí **http://127.0.0.1:8777** en el navegador. La primera vez crea las tablas solo.
+   Open **http://127.0.0.1:8777** in your browser. The first time, it creates its tables by itself.
 
-> **En Windows** usá PowerShell. Instalá uv con
+> **On Windows** use PowerShell. Install uv with
 > `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`,
-> y para el paso 3 escribí `copy .env.example .env`. También necesitás [Git](https://git-scm.com/download/win).
+> and for step 3 type `copy .env.example .env`. You also need [Git](https://git-scm.com/download/win).
 
-La base de datos es un archivo local que se crea solo. Si la preferís en la nube, podés usar [Supabase](docs/supabase.md) (opcional).
+The database is a local file created automatically. If you'd rather have it in the cloud, you can use [Supabase](docs/supabase.md) (optional).
 
-**¿Algo no anda?** La guía completa, con los errores típicos, está en **[Instalación →](docs/instalacion.md)**
+**Something not working?** The full guide, with the usual errors, is in **[Installation →](docs/instalacion.md)**
 
-<div align="right"><a href="#arriba">↑ Volver arriba</a></div>
+<div align="right"><a href="#top">↑ Back to top</a></div>
 
 ---
 
-## Cómo se usa
+## How to use it
 
-### 1. Configurar cuánto gastar — sin facturas sorpresa
+### 1. Set how much to spend, with no surprise bills
 
-La primera vez que abrís el panel aparece este cartel. Después lo abrís cuando quieras con el engranaje ⚙.
+The first time you open the panel this dialog shows up. Later you open it any time with the gear ⚙.
 
-Google da **1.000 búsquedas** y **10.000 cargas del mapa** gratis por mes. LeadHunter frena **antes**:
+> The panel is in English and Spanish: the **ES / EN** button at the top switches the language. The first time, it follows your browser's language.
 
-| | Por día | Por mes |
+Google gives **1,000 searches** and **10,000 map loads** free per month. LeadHunter stops **before** that:
+
+| | Per day | Per month |
 |---|---|---|
-| Pedidos para buscar negocios | 200 | 900 |
-| Cargas del mapa | 300 | 9.000 |
+| Requests to find businesses | 200 | 900 |
+| Map loads | 300 | 9,000 |
 
-Los podés subir ahí mismo; para pasar de lo gratis, el panel te pide confirmar que sabés que Google lo va a cobrar. Como referencia, con 900 pedidos se encuentran unos **2.500 negocios**.
+You can raise them right there; to go past the free tier, the panel asks you to confirm you know Google will charge for it. For reference, 900 requests find about **2,500 businesses**.
 
-En el mismo cartel podés elegir el **país donde buscás** (opcional): las ciudades aparecen más rápido y solo de ese país.
+In the same dialog you can pick the **country you search in** (optional): cities show up faster and only from that country.
 
-![Cartel para configurar los pedidos a Google y las cargas del mapa](docs/img/configuracion.png)
+![Dialog to set the Google requests and map loads](docs/img/en/configuracion.png)
 
-**[Cuánto cuesta y cómo se cuenta →](docs/google.md#cuánto-cuesta)**
+**[What it costs and how it's counted →](docs/google.md#how-much-it-costs)**
 
-### 2. Barrer una ciudad — cualquier pueblo, de cualquier país
+### 2. Sweep a city: any town, in any country
 
-En **Barrer**, escribí la ciudad (por ejemplo `San Pedro`) y elegí la correcta de la lista, con su provincia y su país. Poné cuántos pedidos querés gastar y tocá **Barrer**.
+In **Sweep**, type the city (for example `San Pedro`) and pick the right one from the list, with its province and country. Set how many requests you want to spend and press **Sweep**.
 
-Mientras barre, un mapa muestra la ciudad partida en zonas: **verde** lo ya barrido, **gris** lo que falta y **amarillo** la que está buscando. Cuando termina, LeadHunter revisa solo la web de cada negocio nuevo.
+While it sweeps, a map shows the city split into areas: **green** what's done, **grey** what's left and **yellow** the one it's searching. When it finishes, LeadHunter checks the website of every new business on its own.
 
-Si los pedidos se terminan antes, la ciudad queda **en curso**: **Seguir** continúa desde donde quedó, sin volver a pagar lo ya buscado.
+If the requests run out first, the city stays **in progress**: **Continue** picks up where it stopped, without paying again for what was already searched.
 
-![Página para barrer una ciudad](docs/img/barrido.png)
+![Page to sweep a city](docs/img/en/barrido.png)
 
-**[Cómo barre por dentro →](docs/como-funciona.md)**
+**[How the sweep works inside →](docs/como-funciona.md)**
 
-### 3. Ver los prospectos — los mejores primero
+### 3. See the leads: best first
 
-En **Prospectos** están los negocios ordenados por puntaje: arriba, los que más necesitan una web y son más fáciles de contactar. Cada uno tiene botones para escribirle por WhatsApp o abrir su Instagram.
+**Leads** lists the businesses sorted by score: at the top, the ones that most need a website and are easiest to reach. Each one has buttons to message it on WhatsApp or open its Instagram.
 
-- **Solo con celular** deja los que tienen un número de WhatsApp.
-- **Ocultar contactados** saca de la lista los que ya marcaste.
-- La etiqueta **nuevo** señala los que entraron desde tu última visita.
+- **Mobile numbers only** keeps the ones with a WhatsApp number.
+- **Hide contacted** removes the ones you already marked.
+- The **new** tag flags the ones added since your last visit.
 
-Si lo tocás, se abre su ficha: lo que dice Google (estrellas, reseñas, si está abierto) y los botones **Contactado** o **Descartar**, con una nota para acordarte (por ejemplo, "llamar el lunes").
+Click one to open its card: what Google says (stars, reviews, whether it's open) and the **Contacted** or **Dismiss** buttons, with a note to remember (for example, "call on Monday").
 
-![Lista de prospectos en el panel](docs/img/prospectos.png)
+![Lead list in the panel](docs/img/en/prospectos.png)
 
-> Los términos de Google limitan cuánto tiempo se pueden guardar sus datos, y cumplirlos es responsabilidad de quien usa el programa. Para borrar los de más de 30 días: `uv run leadhunter purgar-google`. → [Aviso legal](docs/aviso-legal.md)
+> Google's terms limit how long its data can be kept, and following them is the responsibility of whoever runs the app. To delete data older than 30 days: `uv run leadhunter purgar-google`. → [Legal notice](docs/aviso-legal.md)
 
-### 4. Recorrer el mapa — de Google, con tus prospectos encima
+### 4. Browse the map: Google's map, with your leads on top
 
-En **Mapa** elegís una ciudad y ves sus prospectos sobre el mapa de Google, con el límite de la ciudad y, en gris, las zonas que faltan barrer.
+In **Map** you pick a city and see its leads on the Google map, with the city boundary and, in grey, the areas still to sweep.
 
-- El color de cada punto es su puntaje: **verde** 80 o más, **amarillo** de 60 a 79, **gris** menos de 60.
-- La lista de la izquierda muestra solo lo que se ve en el mapa: acercate a un barrio y la lista queda en ese barrio.
-- Tocá un negocio de la lista y el mapa va hasta él; tocá un punto y se abre su tarjeta con el teléfono, el WhatsApp y sus redes.
-- Desde la ficha de Prospectos, **ver en el mapa** te lleva directo a ese negocio.
-- Arriba del mapa, una barrita muestra las **cargas usadas este mes** sobre tu tope.
+- Each dot's color is its score: **green** 80 or more, **yellow** 60 to 79, **grey** under 60.
+- The list on the left shows only what's on screen: zoom into a neighborhood and the list follows.
+- Click a business in the list and the map flies to it; click a dot and its card opens with phone, WhatsApp and social links.
+- From a lead's card in Leads, **see on the map** takes you straight to that business.
+- Above the map, a small bar shows the **map loads used this month** against your cap.
 
-Cada vez que abrís la página se gasta una carga del mapa. Si se llega al tope, en lugar del mapa aparece un aviso: pasadas las 10.000 del mes **cobra Google, no LeadHunter**.
+Each time you open the page it uses one map load. When the cap is reached, a notice shows instead of the map: past 10,000 in a month, **Google charges you, not LeadHunter**.
 
-![Mapa de Google con los prospectos de una ciudad y las zonas que faltan barrer](docs/img/mapa.png)
+![Google map with a city's leads and the areas still to sweep](docs/img/en/mapa.png)
 
-**[Cómo se cuentan las cargas del mapa →](docs/google.md#el-mapa)**
+**[How map loads are counted →](docs/google.md#the-map)**
 
-### 5. Ver qué rubros conviene — dónde está la oportunidad
+### 5. See which categories pay off: where the opportunity is
 
-**Análisis** muestra, por ciudad, qué rubros tienen más negocios sin página web. Al final está el estado del programa: la base, el agente y la revisión de webs.
+**Analysis** shows, per city, which business categories have the most businesses without a website. At the bottom is the app's status: the database, the agent and the website review.
 
-![Análisis de rubros sin página web](docs/img/analisis.png)
+![Analysis of categories without a website](docs/img/en/analisis.png)
 
-<div align="right"><a href="#arriba">↑ Volver arriba</a></div>
+<div align="right"><a href="#top">↑ Back to top</a></div>
 
 ---
 
-## Documentación
+## Documentation
 
-| Guía | Qué vas a encontrar |
+| Guide | What you'll find |
 |---|---|
-| **[Clave de Google](docs/google.md)** | Cómo sacarla, cuánto cuesta y cómo no gastar de más |
-| **[Instalación](docs/instalacion.md)** | Paso a paso y solución de problemas |
-| **[Base en la nube](docs/supabase.md)** | Opcional: usar Supabase en vez del archivo local |
-| **[Cómo funciona](docs/como-funciona.md)** | Qué hace por dentro, con diagramas |
-| **[Comandos](docs/comandos.md)** | Lo que se puede hacer desde la terminal |
-| **[Aviso legal](docs/aviso-legal.md)** | **Leelo antes de usarlo** |
+| **[Google API key](docs/google.md)** | How to get it, what it costs and how not to overspend |
+| **[Installation](docs/instalacion.md)** | Step by step and troubleshooting |
+| **[Cloud database](docs/supabase.md)** | Optional: use Supabase instead of the local file |
+| **[How it works](docs/como-funciona.md)** | What it does inside, with diagrams |
+| **[Commands](docs/comandos.md)** | What you can do from the terminal |
+| **[Legal notice](docs/aviso-legal.md)** | **Read it before using the app** |
 
-## Para desarrollar
+## Development
 
-Los pull requests van a la rama **`develop`**, no a `main`. Cómo preparar el proyecto, correr las pruebas y escribir los commits: **[Cómo contribuir →](CONTRIBUTING.md)**
+Pull requests go to the **`develop`** branch, not `main`. How to set up the project, run the tests and write commits: **[Contributing →](CONTRIBUTING.md)** (in Spanish)
 
-## Aviso legal
+## Legal notice
 
-LeadHunter es una herramienta. **Cada persona que la usa es responsable** de cumplir los términos de Google Maps Platform, las leyes de protección de datos y las normas sobre comunicaciones comerciales de su país. El software se entrega "tal cual", sin garantías. → [Aviso legal completo](docs/aviso-legal.md)
+LeadHunter is a tool. **Each person who uses it is responsible** for following the Google Maps Platform terms, data protection laws and the rules on commercial messages in their country. The software is provided "as is", without warranty. → [Full legal notice](docs/aviso-legal.md)
 
-## Licencia
+## License
 
 [MIT](LICENSE).
 
-<div align="right"><a href="#arriba">↑ Volver arriba</a></div>
+<div align="right"><a href="#top">↑ Back to top</a></div>

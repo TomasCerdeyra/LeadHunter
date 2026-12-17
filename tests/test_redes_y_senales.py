@@ -165,10 +165,14 @@ def test_cada_prospecto_tiene_botones_de_instagram_y_facebook(cliente):
 
 def test_el_formulario_de_barrido_ofrece_los_filtros(cliente):
     html = cliente.get("/").text
-    assert "Incluir negocios sin local (a domicilio)" in html
-    assert "Calificación mínima" in html
-    assert "Solo abiertos ahora" in html
-    assert "Solo negocios del tipo exacto del rubro" in html
+    # The Spanish copy lives in es.json (i18n); the panel holds its keys.
+    es = cliente.get("/static/locales/es.json").text
+    for clave in ("sweep.noStorefront", "sweep.minRating", "sweep.openNow", "sweep.strict"):
+        assert f'data-i18n="{clave}"' in html
+    assert "Incluir negocios sin local (a domicilio)" in es
+    assert "Calificación mínima" in es
+    assert "Solo abiertos ahora" in es
+    assert "Solo negocios del tipo exacto del rubro" in es
     for id_ in ("bSinLocal", "bCalificacion", "bPrecios", "bAbierto", "bEstricto"):
         assert f'id="{id_}"' in html
     # The JS sends them in the POST body.

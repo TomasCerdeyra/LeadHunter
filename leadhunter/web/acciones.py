@@ -33,6 +33,7 @@ from sqlalchemy.orm import Session
 
 from ..actividad import Actividad
 from ..config import get_config
+from ..i18n import mensaje
 from ..logging_setup import get_logger
 
 log = get_logger(__name__)
@@ -128,7 +129,7 @@ class Accion:
     # Lo que gasta, con el número. Recibe la sesión abierta cuando hay base.
     costo: Callable[[Session | None], str] | None = None
     # Cuánto tarda, en criollo. Es lo que decide si uno la larga ahora o después.
-    tarda: str = "segundos"
+    tarda: str = mensaje("acciones.tarda.segundos")
 
 
 # --------------------------------------------------------------------------
@@ -151,6 +152,7 @@ class Corridas:
         self._simulacro = True
         self._resultado: Resultado | None = None
         self._error: str | None = None
+        self._parametros: dict = {}
 
     @property
     def ocupado(self) -> bool:
@@ -170,7 +172,11 @@ class Corridas:
             self._simulacro = ctx.simulacro
             self._resultado = None
             self._error = None
-            self._actividad.empezar(accion.nombre, "simulacro" if ctx.simulacro else "en serio")
+            self._parametros = dict(ctx.parametros)
+            self._actividad.empezar(
+                accion.nombre,
+                mensaje("corrida.simulacro" if ctx.simulacro else "corrida.en_serio"),
+            )
 
         hilo = threading.Thread(
             target=self._correr,
@@ -197,6 +203,10 @@ class Corridas:
             return
         self._resultado = resultado
         self._actividad.terminar(resultado.titulo)
+
+    def parametro(self, clave: str):
+        """A parameter of the last run launched, e.g. the city of a sweep."""
+        return self._parametros.get(clave)
 
     def progreso(self, texto: str) -> None:
         """Lo que la acción cuenta mientras trabaja. Sin esto, un `rediagnosticar`
@@ -230,11 +240,11 @@ CORRIDAS = Corridas()
 async def _rediagnosticar(ctx: Contexto) -> Resultado:
     from ..reparar import rediagnosticar_solo_redes
 
-    ctx.progreso("revisando los SOLO_REDES uno por uno")
+    ctx.progreso(mensaje("acciones.progreso_solo_redes"))
     resumen = rediagnosticar_solo_redes(dry_run=ctx.simulacro)
     return Resultado(
         str(resumen),
-        nota="Esto fue un simulacro: no se tocó ningún diagnóstico." if ctx.simulacro else "",
+        nota=mensaje("acciones.nota_simulacro") if ctx.simulacro else "",
     )
 
 
@@ -242,16 +252,19 @@ async def _rediagnosticar_web_vieja(ctx: Contexto) -> Resultado:
     from ..reparar import rediagnosticar_web_vieja
 
     limite = ctx.numero("limite", 200)
-    ctx.progreso(f"bajando el HTML de hasta {limite or 'todos los'} sitios")
+    ctx.progreso(
+        mensaje("acciones.progreso_web_vieja", limite=limite)
+        if limite
+        else mensaje("acciones.progreso_web_vieja_todos")
+    )
     resumen = await rediagnosticar_web_vieja(
         dry_run=ctx.simulacro, limite=limite or None, concurrencia=6
     )
     return Resultado(
         str(resumen),
-        nota="Esto fue un simulacro: no se tocó ningún diagnóstico."
+        nota=mensaje("acciones.nota_simulacro")
         if ctx.simulacro
-        else "Los WEB_VIEJA siguen en NO_VENDIBLE: son el mercado de remodelación, "
-        "no el de hacer una web de cero.",
+        else mensaje("acciones.nota_web_vieja"),
     )
 
 
@@ -401,11 +414,11 @@ async def _salud(ctx: Contexto) -> Resultado:
 def _falta_google() -> str | None:
     if get_config().google_habilitado:
         return None
-    return "Falta GOOGLE_MAPS_API_KEY en el .env: sin key no hay a quién preguntarle."
+    return mensaje("acciones.falta_google")
 
 
 def _costo_comparar(s: Session | None) -> str:
-    return "Gasta requests de Google: las que digas de presupuesto, y ni una más."
+    return mensaje("acciones.costo_comparar")
 
 
 ACCIONES: dict[str, Accion] = {
@@ -413,95 +426,103 @@ ACCIONES: dict[str, Accion] = {
     for a in [
         Accion(
             clave="rediagnosticar",
-            nombre="Recalcular los «sólo redes»",
-            que_hace="Vuelve a mirar los leads marcados SOLO_REDES con el criterio "
-            "nuevo: un Facebook numérico que nadie verificó ya no cuenta como red.",
-            consecuencia="Los que no tenían un perfil de verdad pasan a SIN_WEB.",
+            nombre=mensaje("acciones.rediagnosticar.nombre"),
+            que_hace=mensaje("acciones.rediagnosticar.que_hace"),
+            consecuencia=mensaje("acciones.rediagnosticar.consecuencia"),
             correr=_rediagnosticar,
             escribe=True,
             simulacro=True,
-            tarda="un par de minutos",
+            tarda=mensaje("acciones.tarda.par_de_minutos"),
         ),
         Accion(
             clave="rediagnosticar-web-vieja",
-            nombre="Buscar webs viejas entre las que dimos por buenas",
-            que_hace="Vuelve a bajar el HTML de cada lead con web sana y busca señales "
-            "de que la página es de hace diez años.",
-            consecuencia="Los que dan viejo pasan a WEB_VIEJA y quedan en la base como "
-            "NO_VENDIBLE: son el mercado de remodelación.",
+            nombre=mensaje("acciones.web_vieja.nombre"),
+            que_hace=mensaje("acciones.web_vieja.que_hace"),
+            consecuencia=mensaje("acciones.web_vieja.consecuencia"),
             correr=_rediagnosticar_web_vieja,
             escribe=True,
             simulacro=True,
-            tarda="minutos, y usa red: baja un sitio por lead",
-            campos=(Campo("limite", "Cuántos sitios revisar", "numero", "200", "0 = todos."),),
+            tarda=mensaje("acciones.tarda.minutos_con_red"),
+            campos=(
+                Campo(
+                    "limite",
+                    mensaje("acciones.web_vieja.limite"),
+                    "numero",
+                    "200",
+                    mensaje("acciones.web_vieja.limite_ayuda"),
+                ),
+            ),
         ),
         Accion(
             clave="comparar",
-            nombre="Probar qué proveedor trae más negocios",
-            que_hace="Busca lo mismo en cada proveedor y cuenta cuántos negocios "
-            "CONTACTABLES devuelve cada uno.",
-            consecuencia="No guarda nada: es una medición para decidir con qué "
-            "proveedor conviene barrer.",
+            nombre=mensaje("acciones.comparar.nombre"),
+            que_hace=mensaje("acciones.comparar.que_hace"),
+            consecuencia=mensaje("acciones.comparar.consecuencia"),
             correr=_comparar,
             escribe=False,
             requisito=_falta_google,
             costo=_costo_comparar,
-            tarda="menos de un minuto",
+            tarda=mensaje("acciones.tarda.menos_de_un_minuto"),
             campos=(
-                Campo("rubro", "Rubro", "texto", "", "Del catálogo del agente.", fuente="rubros"),
                 Campo(
-                    "ciudad",
-                    "Ciudad",
+                    "rubro",
+                    mensaje("acciones.campo.rubro"),
                     "texto",
                     "",
-                    "Como figura en los objetivos.",
+                    mensaje("acciones.campo.rubro_ayuda"),
+                    fuente="rubros",
+                ),
+                Campo(
+                    "ciudad",
+                    mensaje("acciones.campo.ciudad"),
+                    "texto",
+                    "",
+                    mensaje("acciones.campo.ciudad_ayuda"),
                     fuente="ciudades",
                 ),
                 Campo(
                     "presupuesto",
-                    "Tope de requests a Google",
+                    mensaje("acciones.comparar.presupuesto"),
                     "numero",
                     "12",
-                    "Es el gasto máximo de esta prueba.",
+                    mensaje("acciones.comparar.presupuesto_ayuda"),
                 ),
             ),
         ),
         Accion(
             clave="censo",
-            nombre="La lista de una ciudad para salir a caminar",
-            que_hace="Todo lo que la base tiene de una ciudad, ordenado por dirección.",
-            consecuencia="No toca nada. Sirve para medir el agujero de cobertura: los "
-            "negocios que ves caminando y no están en la lista no están en ningún dataset.",
+            nombre=mensaje("acciones.censo.nombre"),
+            que_hace=mensaje("acciones.censo.que_hace"),
+            consecuencia=mensaje("acciones.censo.consecuencia"),
             correr=_censo,
             escribe=False,
-            tarda="segundos",
+            tarda=mensaje("acciones.tarda.segundos"),
             campos=(
                 Campo(
                     "ciudad",
-                    "Ciudad",
+                    mensaje("acciones.campo.ciudad"),
                     "texto",
                     "",
-                    "Como figura en los objetivos.",
+                    mensaje("acciones.campo.ciudad_ayuda"),
                     fuente="ciudades",
                 ),
                 Campo(
                     "calle",
-                    "Filtrar por calle",
+                    mensaje("acciones.censo.calle"),
                     "texto",
                     "",
-                    "Un pedazo de la dirección. Conviene: una ciudad entera no se camina.",
+                    mensaje("acciones.censo.calle_ayuda"),
                 ),
             ),
         ),
         Accion(
             clave="salud",
-            nombre="Cuánto pesa la base",
-            que_hace="El tamaño de cada tabla y cuánto margen queda del plan free de Supabase.",
-            consecuencia="No toca nada. El plan free son 500 MB y el agente deja de "
-            "prospectar antes de llenarlo.",
+            nombre=mensaje("acciones.salud.nombre"),
+            que_hace=mensaje("acciones.salud.que_hace"),
+            consecuencia=mensaje("acciones.salud.consecuencia"),
             correr=_salud,
             escribe=False,
-            tarda="segundos",
+            tarda=mensaje("acciones.tarda.segundos"),
         ),
     ]
 }
@@ -517,44 +538,47 @@ ACCIONES: dict[str, Accion] = {
 LO_HACE_EL_BUCLE = [
     {
         "comando": "leadhunter auditar",
-        "nombre": "Revisar sus webs",
-        "por_que": "El bucle audita todo lo que encuentra, sin parar, mientras haya cola.",
+        "nombre": mensaje("acciones.bucle.auditar.nombre"),
+        "por_que": mensaje("acciones.bucle.auditar.por_que"),
     },
     {
         "comando": "leadhunter ciclo",
-        "nombre": "Una vuelta completa",
-        "por_que": "Es una vuelta de auditoría, lo que el bucle hace de corrido. "
-        "Correrlo aparte le pelea la conexión a Supabase al agente que ya está trabajando.",
+        "nombre": mensaje("acciones.bucle.ciclo.nombre"),
+        "por_que": mensaje("acciones.bucle.ciclo.por_que"),
     },
 ]
 
 SOLO_TERMINAL = [
     {
         "comando": "leadhunter servicio",
-        "nombre": "Arrancar el agente",
-        "por_que": "Es el proceso que sostiene todo, este panel incluido. Si lo estás "
-        "viendo, ya está corriendo.",
+        "nombre": mensaje("acciones.terminal.servicio.nombre"),
+        "por_que": mensaje("acciones.terminal.servicio.por_que"),
     },
     {
         "comando": "leadhunter panel",
-        "nombre": "Arrancar sólo el panel",
-        "por_que": "Es esta pantalla.",
+        "nombre": mensaje("acciones.terminal.panel.nombre"),
+        "por_que": mensaje("acciones.terminal.panel.por_que"),
     },
 ]
 
+
+def _en_otra_pagina(comando: str, donde: str) -> dict:
+    return {
+        "comando": f"leadhunter {comando}",
+        "nombre": mensaje(f"acciones.pagina.{comando}"),
+        "donde": donde,
+    }
+
+
 EN_OTRA_PAGINA = [
-    {"comando": "leadhunter informe", "nombre": "El informe de brecha digital", "donde": "informe"},
-    {"comando": "leadhunter exportar", "nombre": "Bajar el dataset", "donde": "leads"},
-    {"comando": "leadhunter leads", "nombre": "Ver los leads", "donde": "leads"},
-    {"comando": "leadhunter ver", "nombre": "La ficha de un lead", "donde": "leads"},
-    {"comando": "leadhunter rendimiento", "nombre": "Qué rubro rinde", "donde": "rendimiento"},
-    {"comando": "leadhunter estado", "nombre": "El embudo", "donde": "inicio"},
-    {
-        "comando": "leadhunter prospectar",
-        "nombre": "Buscar negocios en una ciudad",
-        "donde": "barrido",
-    },
-    {"comando": "leadhunter objetivos", "nombre": "Las ciudades barridas", "donde": "barrido"},
-    {"comando": "leadhunter config", "nombre": "Cómo está armado", "donde": "configuracion"},
-    {"comando": "leadhunter rubros", "nombre": "Los rubros del catálogo", "donde": "configuracion"},
+    _en_otra_pagina("informe", "informe"),
+    _en_otra_pagina("exportar", "leads"),
+    _en_otra_pagina("leads", "leads"),
+    _en_otra_pagina("ver", "leads"),
+    _en_otra_pagina("rendimiento", "rendimiento"),
+    _en_otra_pagina("estado", "inicio"),
+    _en_otra_pagina("prospectar", "barrido"),
+    _en_otra_pagina("objetivos", "barrido"),
+    _en_otra_pagina("config", "configuracion"),
+    _en_otra_pagina("rubros", "configuracion"),
 ]

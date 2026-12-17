@@ -24,6 +24,7 @@ from sqlalchemy.exc import ArgumentError, DBAPIError, DisconnectionError, NoSuch
 from sqlalchemy.orm import Session
 
 from ..db import sesion
+from ..i18n import mensaje
 from ..logging_setup import get_logger
 
 log = get_logger(__name__)
@@ -32,13 +33,9 @@ log = get_logger(__name__)
 # tal cual: un cartel que dice "error de conexión" y nada más deja al dueño en
 # el mismo lugar que la pantalla en blanco.
 QUE_HACER = [
-    "Entrá a supabase.com y fijate que el proyecto no esté pausado. En el plan "
-    "free se pausa solo después de una semana sin uso y el host deja de existir.",
-    "Revisá DATABASE_URL en el .env. Tiene que ser la del pooler "
-    "(…pooler.supabase.com): la directa sólo resuelve por IPv6 y desde una "
-    "conexión hogareña argentina no anda.",
-    "Si recién restauraste el proyecto, esperá un par de minutos y recargá: el "
-    "host tarda en volver a resolver.",
+    mensaje("base.que_hacer.pausado"),
+    mensaje("base.que_hacer.url"),
+    mensaje("base.que_hacer.esperar"),
 ]
 
 # El mensaje de una URL mal escrita la incluye entera, contraseña adentro, y
@@ -105,7 +102,7 @@ def como_dict(e: BaseCaida) -> dict:
     return {
         "disponible": False,
         "error": "base_caida",
-        "titulo": "No me puedo conectar a la base de datos",
+        "titulo": mensaje("base.titulo"),
         "detalle": e.detalle,
         "que_hacer": QUE_HACER,
     }

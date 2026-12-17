@@ -1,147 +1,151 @@
-← [Volver al README](../README.md)
+**English** • [Español](es/como-funciona.md)
 
-# Cómo funciona
+← [Back to README](../README.md)
 
-LeadHunter hace tres cosas, siempre en el mismo orden: **busca** los negocios de una ciudad, **revisa** la web de cada uno y **guarda** el resultado con un puntaje.
+# How it works
+
+LeadHunter does three things, always in the same order: it **finds** a city's businesses, **checks** each one's website and **saves** the result with a score.
 
 ```mermaid
 flowchart LR
-    subgraph P["1 · Buscar"]
-        A["Ciudad"] --> B["Google Maps<br/>(Places API)"]
+    subgraph P["1 · Find"]
+        A["City"] --> B["Google Maps<br/>(Places API)"]
     end
-    subgraph R["2 · Revisar"]
-        C["Visita la web<br/>de cada negocio"] --> D["Diagnóstico<br/>+ contactos"]
+    subgraph R["2 · Check"]
+        C["Visits each<br/>business's website"] --> D["Diagnosis<br/>+ contacts"]
     end
-    subgraph G["3 · Guardar"]
-        E["Base de datos<br/>con puntaje"]
+    subgraph G["3 · Save"]
+        E["Database<br/>with score"]
     end
     B --> C
     D --> E
 ```
 
-## 1. Buscar los negocios
+## 1. Finding the businesses
 
-Vos elegís la ciudad y cuántos pedidos gastar, desde la sección **Barrer** del panel.
+You pick the city and how many requests to spend, from the **Sweep** section of the panel.
 
-LeadHunter divide la ciudad en una cuadrícula y le pide a Google los negocios de cada cuadrado, **empezando por el centro**. Cada pedido trae como máximo 20 negocios. Si un cuadrado vuelve lleno, probablemente hay más, así que lo parte en 4 y vuelve a preguntar.
+LeadHunter splits the city into a grid and asks Google for the businesses in each square, **starting from the center**. Each request brings at most 20 businesses. If a square comes back full, there are probably more, so it splits it into 4 and asks again.
 
 ```mermaid
 flowchart TD
-    A["Cuadrado de 2 km"] --> B{"¿Google devolvió<br/>20 negocios?"}
-    B -- "No: ya están todos" --> C["Listo ✅"]
-    B -- "Sí: puede haber más" --> D["Partirlo en 4<br/>cuadrados más chicos"]
+    A["2 km square"] --> B{"Did Google return<br/>20 businesses?"}
+    B -- "No: that's all of them" --> C["Done ✅"]
+    B -- "Yes: there may be more" --> D["Split it into 4<br/>smaller squares"]
     D --> A
 ```
 
-Así, el centro (donde hay muchos negocios) se mira en detalle, y las afueras (donde hay pocos) se resuelven con pocos pedidos.
+That way, the center (where there are many businesses) gets a detailed look, and the outskirts (where there are few) are covered with few requests.
 
-Lo que **nunca** va a comprar una página a un freelance (hoteles, escuelas, bancos, iglesias, oficinas públicas, fábricas) se excluye en el mismo pedido.
+What will **never** buy a website from a freelancer (hotels, schools, banks, churches, government offices, factories) is excluded in the same request.
 
-**Si se cortan los pedidos**, los cuadrados que faltan quedan guardados. **Seguir** continúa desde ahí, sin volver a pagar lo ya buscado.
+**If the requests run out**, the remaining squares are saved. **Continue** picks up from there, without paying again for what was already searched.
 
-Hay un segundo modo, **Por rubros**, que busca por texto ("gimnasio", "peluquería"). Sirve para algo puntual, pero se pierde muchos negocios: Google tiene a muchos comercios chicos cargados como "tienda" o "servicio" a secas.
+There's a second mode, **By category**, that searches by text ("gym", "hair salon"). It's useful for something specific, but it misses many businesses: Google has lots of small shops listed as just "store" or "service".
 
-## 2. Revisar cada negocio
+## 2. Checking each business
 
-Por cada negocio nuevo, LeadHunter visita su web (si tiene) y le pone un **diagnóstico**:
+For each new business, LeadHunter visits its website (if it has one) and gives it a **diagnosis**:
 
 ```mermaid
 flowchart TD
-    A["Negocio"] --> B{"¿Tiene web?"}
-    B -- "No" --> C{"¿Tiene Instagram o Facebook<br/>con su nombre?"}
-    C -- "Sí" --> SR["SOLO_REDES"]
+    A["Business"] --> B{"Does it have<br/>a website?"}
+    B -- "No" --> C{"Does it have Instagram or Facebook<br/>under its name?"}
+    C -- "Yes" --> SR["SOLO_REDES"]
     C -- "No" --> SW["SIN_WEB"]
-    B -- "Sí" --> D{"¿Abre?"}
+    B -- "Yes" --> D{"Does it load?"}
     D -- "No" --> WC["WEB_CAIDA"]
-    D -- "Sí" --> E{"¿Tiene problemas?<br/>no se ve en celular,<br/>tarda mucho, sin HTTPS"}
-    E -- "Sí" --> WD["WEB_DEFICIENTE"]
-    E -- "No" --> F{"¿Es muy vieja?<br/>Flash, © 2011..."}
-    F -- "Sí" --> WV["WEB_VIEJA"]
+    D -- "Yes" --> E{"Does it have problems?<br/>not mobile-friendly,<br/>very slow, no HTTPS"}
+    E -- "Yes" --> WD["WEB_DEFICIENTE"]
+    E -- "No" --> F{"Is it very old?<br/>Flash, © 2011..."}
+    F -- "Yes" --> WV["WEB_VIEJA"]
     F -- "No" --> OK["WEB_OK"]
 ```
 
-| Diagnóstico | Qué significa | ¿Es prospecto? |
+The diagnosis codes are stored in Spanish; the panel shows them in your language.
+
+| Diagnosis | What it means | Is it a lead? |
 |---|---|---|
-| `SOLO_REDES` | Solo tiene redes sociales | Sí, el mejor |
-| `SIN_WEB` | No tiene nada | Sí |
-| `WEB_CAIDA` | Tiene dominio pero no abre | Sí |
-| `WEB_DEFICIENTE` | Abre, pero con problemas que se pueden medir | Sí |
-| `WEB_VIEJA` | Anda, pero es de hace más de 10 años | Para remodelar |
-| `WEB_OK` | Anda bien | No |
+| `SOLO_REDES` | Social media only | Yes, the best |
+| `SIN_WEB` | Nothing at all | Yes |
+| `WEB_CAIDA` | Has a domain but it doesn't load | Yes |
+| `WEB_DEFICIENTE` | Loads, but with problems that can be measured | Yes |
+| `WEB_VIEJA` | Works, but it's more than 10 years old | For a redesign |
+| `WEB_OK` | Works fine | No |
 
-Algunos casos que parecen una web y no lo son, o que parecen rotos y no lo están:
+Some cases that look like a website and aren't, or look broken and aren't:
 
-- **No es su web.** Si la "web" es una ficha en una guía, un menú en una plataforma de pedidos o una página de turnos, cuenta como `SIN_WEB` (o `SOLO_REDES` si tiene un perfil con nombre). Lo mismo si el dominio solo redirige a Instagram o a WhatsApp. En ese último caso, el número de WhatsApp queda como teléfono del negocio.
-- **Tienda cerrada.** Una tienda online dada de baja o suspendida cuenta como `SIN_WEB`.
-- **Armada con JavaScript.** Muchas webs modernas llegan vacías y se completan en el navegador. A esas no se las marca por tener poco texto.
-- **Protegida contra robots.** Si la web muestra un control anti-robots, está viva pero no se puede revisar. Queda como `WEB_OK`, no como caída.
+- **Not their website.** If the "website" is a listing in a directory, a menu on a delivery platform or a booking page, it counts as `SIN_WEB` (or `SOLO_REDES` if it has a profile under its name). The same if the domain just redirects to Instagram or WhatsApp. In that last case, the WhatsApp number is kept as the business's phone.
+- **Closed shop.** An online store that was shut down or suspended counts as `SIN_WEB`.
+- **Built with JavaScript.** Many modern websites arrive empty and fill in inside the browser. Those aren't flagged for having little text.
+- **Protected against bots.** If the website shows an anti-bot check, it's alive but can't be checked. It stays as `WEB_OK`, not as down.
 
-En la misma visita busca **teléfonos, email, Instagram, Facebook y WhatsApp** publicados en la web. Ningún teléfono se pierde: si la web no tiene, queda el que dio Google.
+In the same visit it looks for **phone numbers, email, Instagram, Facebook and WhatsApp** published on the website. No phone number is lost: if the website has none, the one Google gave is kept.
 
-Solo se descarta un negocio sin **ninguna** forma de contacto.
+A business is only discarded if it has **no** way to be contacted.
 
-## 3. El puntaje
+## 3. The score
 
-Cada negocio tiene un puntaje de **0 a 100** que dice qué tan buen prospecto es. Suma cuatro partes:
+Each business has a score from **0 to 100** that says how good a lead it is. It adds up four parts:
 
 ```mermaid
 pie showData
-    title De dónde salen los 100 puntos
-    "Necesita web" : 30
-    "Se lo puede contactar" : 25
-    "Está activo" : 25
-    "Tiene clientela" : 20
+    title Where the 100 points come from
+    "Needs a website" : 30
+    "Can be contacted" : 25
+    "Is active" : 25
+    "Has customers" : 20
 ```
 
-| Parte | Puntos | Cómo se gana |
+| Part | Points | How it's earned |
 |---|---|---|
-| **Necesita web** | hasta 30 | Sin web o solo redes: 30. Web caída: 25. Vieja: 20. Deficiente: 15 |
-| **Se lo puede contactar** | hasta 25 | Celular: 25. Otro teléfono: 15. Solo email: 10. Instagram suma 5 |
-| **Está activo** | hasta 25 | Una reseña en Google del último año: 25. WhatsApp publicado: 20. Web que responde: 15 |
-| **Tiene clientela** | hasta 20 | Por cantidad de reseñas: 50 o más dan 20 |
+| **Needs a website** | up to 30 | No website or social media only: 30. Website down: 25. Outdated: 20. Poor: 15 |
+| **Can be contacted** | up to 25 | Mobile: 25. Other phone: 15. Email only: 10. Instagram adds 5 |
+| **Is active** | up to 25 | A Google review from the last year: 25. WhatsApp published: 20. Website that responds: 15 |
+| **Has customers** | up to 20 | By number of reviews: 50 or more give 20 |
 
-Un negocio que Google marca como **cerrado** no pasa de 10.
+A business Google marks as **closed** doesn't go above 10.
 
-En el panel: **70+** son buenos, **80+** muy buenos y **90+** los mejores para llamar primero.
+In the panel: **70+** are good, **80+** very good and **90+** the best ones to call first.
 
-## Los teléfonos
+## Phone numbers
 
-Los números se leen con las reglas del país de la ciudad, con phonenumbers (la librería de Google). Así se distingue un celular de un fijo. En Argentina, además, se agrega el 9 que Google suele omitir en los celulares.
+Numbers are read with the rules of the city's country, using phonenumbers (Google's library). That's how a mobile is told apart from a landline. In Argentina, it also adds the 9 that Google usually leaves out of mobile numbers.
 
-## Lo que queda corriendo
+## What keeps running
 
-`uv run leadhunter servicio` deja prendidos el panel y un proceso que **revisa** los negocios nuevos. Ese proceso **nunca sale a buscar por su cuenta**: los pedidos a Google solo salen cuando vos largás un barrido.
+`uv run leadhunter servicio` keeps the panel running along with a process that **checks** new businesses. That process **never goes searching on its own**: requests to Google only go out when you start a sweep.
 
 ```mermaid
 flowchart LR
-    U["Vos, desde el panel"] -- "Barrer" --> G["Google<br/>(gasta pedidos)"]
-    G --> BD[("Base de datos")]
-    S["Proceso de fondo"] -- "revisa webs<br/>(gratis)" --> BD
-    BD --> P["Panel: lista, filtros,<br/>fichas y mapa"]
+    U["You, from the panel"] -- "Sweep" --> G["Google<br/>(spends requests)"]
+    G --> BD[("Database")]
+    S["Background process"] -- "checks websites<br/>(free)" --> BD
+    BD --> P["Panel: list, filters,<br/>cards and map"]
 ```
 
-**Los frenos:**
+**The safeguards:**
 
-- Tope de pedidos a Google por día (200) y por mes (900). Se cambian en **Configuración** (⚙).
-- Tope de cargas del mapa de Google por día (300) y por mes (9.000). Cada vez que se abre la página **Mapa** se cuenta una carga antes de pedir el mapa; llegado el tope, se muestra un aviso en lugar del mapa.
-- Con Supabase, al 90 % de los 500 MB del plan gratis no larga barridos nuevos.
-- Un barrido por vez.
+- A cap on Google requests per day (200) and per month (900). You change them in **Settings** (⚙).
+- A cap on Google map loads per day (300) and per month (9,000). Each time the **Map** page opens, one load is counted before requesting the map; once the cap is reached, a notice shows instead of the map.
+- With Supabase, at 90% of the free plan's 500 MB it doesn't start new sweeps.
+- One sweep at a time.
 
-## Con qué está hecho
+## What it's built with
 
 | | |
 |---|---|
-| Lenguaje | Python 3.13, con [uv](https://docs.astral.sh/uv/) |
-| Base de datos | Un archivo SQLite local, o PostgreSQL (Supabase) si se configura. Con SQLAlchemy y Alembic |
-| Datos de negocios | Google Places API (New). Alternativas gratis: Overture Maps y OpenStreetMap |
-| Revisión de webs | httpx y BeautifulSoup |
-| Teléfonos | phonenumbers (la librería de Google) |
-| Panel | FastAPI y una sola página HTML. Mapa de Google (Maps JavaScript API); Leaflet y OpenStreetMap para el barrido en vivo |
-| Terminal | Typer y Rich |
-| Tests | pytest. Ninguno usa internet |
+| Language | Python 3.13, with [uv](https://docs.astral.sh/uv/) |
+| Database | A local SQLite file, or PostgreSQL (Supabase) if configured. With SQLAlchemy and Alembic |
+| Business data | Google Places API (New). Free alternatives: Overture Maps and OpenStreetMap |
+| Website checks | httpx and BeautifulSoup |
+| Phone numbers | phonenumbers (Google's library) |
+| Panel | FastAPI and a single HTML page. Google map (Maps JavaScript API); Leaflet and OpenStreetMap for the live sweep |
+| Terminal | Typer and Rich |
+| Tests | pytest. None of them use the internet |
 
-Si querés el detalle de cómo se eligió esta forma de barrer, con las mediciones, está en [barrido-google.md](barrido-google.md).
+If you want the details of how this way of sweeping was chosen, with the measurements, they're in [barrido-google.md](barrido-google.md).
 
 ---
 
-← [Volver al README](../README.md)
+← [Back to README](../README.md)

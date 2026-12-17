@@ -32,7 +32,7 @@ Al abrir un issue vas a elegir entre **reportar un error** y **proponer una mejo
 
 ## Preparar el proyecto
 
-Necesitás **Python 3.13** y **[uv](https://docs.astral.sh/uv/)**. Si no los tenés, la [guía de instalación](docs/instalacion.md) explica cómo instalarlos en cada sistema.
+Necesitás **Python 3.13** y **[uv](https://docs.astral.sh/uv/)**. Si no los tenés, la [guía de instalación](docs/es/instalacion.md) explica cómo instalarlos en cada sistema.
 
 ```bash
 git clone https://github.com/TomasCerdeyra/LeadHunter.git
@@ -70,17 +70,25 @@ En cada pull request las pruebas corren solas en **Linux, Windows y Mac**. Las t
 |---|---|
 | `leadhunter/prospeccion/` | La búsqueda en Google Maps: el barrido por cuadrícula y los rubros |
 | `leadhunter/auditoria/` | La revisión de cada web y la lectura de teléfonos |
-| `leadhunter/web/` | El panel: FastAPI y una sola página HTML (`panel.html`) |
+| `leadhunter/web/` | El panel: FastAPI y una sola página HTML (`panel.html`), con sus traducciones en `static/locales/` |
 | `leadhunter/cli.py` | Los comandos de la terminal |
 | `migrations/` | Los cambios de la base, con Alembic |
 | `tests/` | Las pruebas |
-| `docs/` | La documentación para quien usa el programa |
+| `docs/` | La documentación para quien usa el programa: en inglés en `docs/` y en español en `docs/es/` |
 
-Cómo funciona por dentro, con diagramas: [docs/como-funciona.md](docs/como-funciona.md).
+Cómo funciona por dentro, con diagramas: [docs/es/como-funciona.md](docs/es/como-funciona.md).
 
 **Si cambiás la base** (agregás una tabla o una columna), sumá una migración de Alembic en `migrations/`: quienes ya tienen datos los tienen que conservar al actualizar.
 
-**Si cambiás algo que se ve o se usa**, como un comando, un botón o un mensaje, actualizá también el [README](README.md) o la guía de `docs/` que lo explica.
+**Si cambiás algo que se ve o se usa**, como un comando, un botón o un mensaje, actualizá también el README ([inglés](README.md) y [español](README.es.md)) o la guía de `docs/` que lo explica. Las guías van en los dos idiomas: si cambiás una de `docs/`, cambiá también su par de `docs/es/`.
+
+**Si agregás o cambiás un texto del panel**, va en los dos idiomas:
+
+- Los textos de la página van en `leadhunter/web/static/locales/es.json` y `en.json`, con la misma clave en los dos. En `panel.html` se usan con `t('clave')` o con el atributo `data-i18n`.
+- Los textos que arma el servidor (errores, avisos, resultados del barrido) van en `leadhunter/i18n.py`, con su versión `es` y `en`. Sin el encabezado `Accept-Language` el servidor contesta en español, así que la terminal no cambia.
+- Escribí la frase entera con variables (`"{{n}} negocios en {{ciudad}}"`), nunca pedazos pegados, y el inglés como se diría en inglés, no palabra por palabra.
+
+Las pruebas `tests/test_i18n_panel.py` y `tests/test_i18n_servidor.py` avisan si falta una clave en alguno de los dos idiomas.
 
 ## Ramas
 

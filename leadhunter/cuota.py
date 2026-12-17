@@ -16,6 +16,7 @@ from sqlalchemy import func, select
 
 from .config import get_config
 from .db import consumo_hoy, get_ajuste, registrar_uso, sesion
+from .i18n import ErrorConClave, Texto, mensaje, miles
 from .logging_setup import get_logger
 from .models import Ajuste, UsoApi
 
@@ -83,16 +84,22 @@ class Topes:
         tier needs `acepto_cobro`: it is the line between free and paid.
         """
         if diario < 1 or mensual < 1:
-            raise ValueError("Los topes tienen que ser números mayores que cero.")
+            raise ErrorConClave("cuota.topes_positivos")
         if diario > mensual:
-            raise ValueError("El tope por día no puede ser mayor que el del mes.")
+            raise ErrorConClave("cuota.diario_mayor")
         if mensual > TOPE_MAXIMO:
-            raise ValueError(f"El tope máximo es {_miles(TOPE_MAXIMO)} {self.unidades} por mes.")
+            raise ErrorConClave(
+                "cuota.tope_maximo", maximo=miles(TOPE_MAXIMO), unidades=self.unidades
+            )
         if mensual > self.gratis_por_mes and not acepto_cobro:
-            raise ValueError(
-                f"Google da {_miles(self.gratis_por_mes)} {self.unidades} gratis por mes; "
-                f"pasado eso, {self.cada_una} se cobra en tu cuenta de Google. Confirmá "
-                f"que lo aceptás para guardar un tope de {mensual} por mes."
+            raise ErrorConClave(
+                "cuota.acepto_cobro",
+                gratis=miles(self.gratis_por_mes),
+                unidades=self.unidades,
+                cada_una=self.cada_una,
+                # Spanish keeps the plain number it always showed; English
+                # writes 90,000 like the free tier next to it.
+                mensual=Texto(str(mensual), f"{mensual:,}"),
             )
         with sesion() as s:
             for clave, valor in ((self.ajuste_diario, diario), (self.ajuste_mensual, mensual)):
@@ -123,10 +130,6 @@ class Topes:
         }
 
 
-def _miles(n: int) -> str:
-    return f"{n:,}".replace(",", ".")
-
-
 PEDIDOS = Topes(
     proveedor="google",
     ajuste_diario=AJUSTE_DIARIO,
@@ -134,8 +137,8 @@ PEDIDOS = Topes(
     campo_diario="google_cuota_diaria",
     campo_mensual="google_cuota_mensual",
     gratis_por_mes=GRATIS_POR_MES,
-    unidades="pedidos",
-    cada_una="cada pedido",
+    unidades=mensaje("cuota.unidades.pedidos"),
+    cada_una=mensaje("cuota.cada_una.pedidos"),
     nombre="de Google",
 )
 MAPA = Topes(
@@ -145,8 +148,8 @@ MAPA = Topes(
     campo_diario="google_mapa_cuota_diaria",
     campo_mensual="google_mapa_cuota_mensual",
     gratis_por_mes=GRATIS_POR_MES_MAPA,
-    unidades="cargas del mapa",
-    cada_una="cada carga",
+    unidades=mensaje("cuota.unidades.mapa"),
+    cada_una=mensaje("cuota.cada_una.mapa"),
     nombre="del mapa de Google",
 )
 
@@ -196,22 +199,13 @@ def _reservar_carga() -> dict:
     causa = motivo = ""
     if not clave:
         causa = "sin_clave"
-        motivo = (
-            "Falta la clave de Google en el .env (GOOGLE_MAPS_API_KEY, o GOOGLE_MAPS_JS_KEY "
-            "para el mapa): sin clave no hay mapa de Google."
-        )
+        motivo = mensaje("cuota.mapa_sin_clave")
     elif uso["mes"]["quedan"] <= 0:
         causa = "tope_mes"
-        motivo = (
-            f"Se llegó al tope de cargas del mapa de Google del mes ({_miles(uso['mes']['tope'])}). "
-            "Se vuelve a ver el mes que viene, o subí el tope en Configuración."
-        )
+        motivo = mensaje("cuota.mapa_tope_mes", tope=miles(uso["mes"]["tope"]))
     elif uso["hoy"]["quedan"] <= 0:
         causa = "tope_dia"
-        motivo = (
-            f"Se llegó al tope de cargas del mapa de Google por día ({_miles(uso['hoy']['tope'])}). "
-            "Se vuelve a ver mañana, o subí el tope en Configuración."
-        )
+        motivo = mensaje("cuota.mapa_tope_dia", tope=miles(uso["hoy"]["tope"]))
     if motivo:
         return {
             "ok": False,
@@ -223,13 +217,7 @@ def _reservar_carga() -> dict:
         }
     with sesion() as s:
         registrar_uso(s, MAPA.proveedor)
-    aviso = (
-        ""
-        if c.google_maps_js_key
-        else "El mapa usa la misma clave que Places (GOOGLE_MAPS_API_KEY). En Google "
-        "Cloud, agregá Maps JavaScript API a las restricciones de API de esa clave, "
-        "o poné una clave aparte para el mapa en GOOGLE_MAPS_JS_KEY."
-    )
+    aviso = "" if c.google_maps_js_key else mensaje("cuota.mapa_misma_clave")
     return {
         "ok": True,
         "clave": clave,
@@ -287,26 +275,40 @@ class ControlDeCuota:
     def verificar(self) -> int:
         """Devuelve el consumo de hoy, o levanta `CuotaAgotada`."""
         if self.limite_corrida is not None and self.requests_hechas >= self.limite_corrida:
-            raise CuotaAgotada(
-                f"Alcanzado el tope de esta corrida ({self.limite_corrida} pedidos)."
-            )
+            raise CuotaAgotada(mensaje("cuota.agotada_corrida", limite=self.limite_corrida))
         with sesion() as s:
             usados = consumo_hoy(s, self.proveedor)
         if usados >= self.cuota_diaria:
-            sugerencia = f" o subí {self.variable_env}" if self.variable_env else ""
+            sugerencia = (
+                mensaje("cuota.subi_variable", variable=self.variable_env)
+                if self.variable_env
+                else ""
+            )
             raise CuotaAgotada(
-                f"Cuota diaria de {self.proveedor} agotada ({usados}/{self.cuota_diaria}). "
-                f"Se retoma mañana{sugerencia}."
+                mensaje(
+                    "cuota.agotada_dia",
+                    proveedor=self.proveedor,
+                    usados=usados,
+                    cuota=self.cuota_diaria,
+                    sugerencia=sugerencia,
+                )
             )
         if self.cuota_mensual is not None:
             del_mes = consumo_del_mes(self.proveedor)
             if del_mes >= self.cuota_mensual:
                 sugerencia = (
-                    f" o subí {self.variable_env_mensual}" if self.variable_env_mensual else ""
+                    mensaje("cuota.subi_variable", variable=self.variable_env_mensual)
+                    if self.variable_env_mensual
+                    else ""
                 )
                 raise CuotaAgotada(
-                    f"Cuota mensual de {self.proveedor} agotada "
-                    f"({del_mes}/{self.cuota_mensual}). Se retoma el mes que viene{sugerencia}."
+                    mensaje(
+                        "cuota.agotada_mes",
+                        proveedor=self.proveedor,
+                        usados=del_mes,
+                        cuota=self.cuota_mensual,
+                        sugerencia=sugerencia,
+                    )
                 )
         return usados
 

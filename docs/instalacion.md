@@ -1,4 +1,4 @@
-← [Volver al README](../README.md)
+← [Volver al README](../README.es.md)
 
 # Instalación
 
@@ -131,4 +131,4 @@ Sin contraseña, el programa no arranca abierto a la red: es a propósito.
 
 ---
 
-← [Volver al README](../README.md)
+← [Volver al README](../README.es.md)

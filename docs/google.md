@@ -1,4 +1,4 @@
-← [Volver al README](../README.md)
+← [Volver al README](../README.es.md)
 
 # La clave de Google
 
@@ -127,4 +127,4 @@ También podés crear una **alerta de presupuesto** en **Facturación** → **Pr
 
 ---
 
-← [Volver al README](../README.md) · Siguiente: [Instalación](instalacion.md)
+← [Volver al README](../README.es.md) · Siguiente: [Instalación](instalacion.md)

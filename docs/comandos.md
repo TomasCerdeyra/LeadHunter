@@ -1,4 +1,4 @@
-← [Volver al README](../README.md)
+← [Volver al README](../README.es.md)
 
 # Comandos
 
@@ -57,4 +57,4 @@ uv run pytest          # corre los tests (no usan internet)
 
 ---
 
-← [Volver al README](../README.md)
+← [Volver al README](../README.es.md)

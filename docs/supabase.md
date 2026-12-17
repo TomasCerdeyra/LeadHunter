@@ -1,4 +1,4 @@
-← [Volver al README](../README.md)
+← [Volver al README](../README.es.md)
 
 # La base en la nube (Supabase, opcional)
 
@@ -51,4 +51,4 @@ Funciona con cualquier PostgreSQL. Poné su dirección en `DATABASE_URL` con el 
 
 ---
 
-← [Volver al README](../README.md)
+← [Volver al README](../README.es.md)

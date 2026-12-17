@@ -1,4 +1,4 @@
-← [Volver al README](../README.md)
+← [Volver al README](../README.es.md)
 
 # Cómo barrer una ciudad con Google: lo que se probó y lo que funcionó
 
@@ -111,4 +111,4 @@ confianza alta).
 
 ---
 
-← [Volver al README](../README.md)
+← [Volver al README](../README.es.md)

@@ -1,4 +1,4 @@
-← [Volver al README](../README.md)
+← [Volver al README](../README.es.md)
 
 # Aviso legal
 
@@ -59,4 +59,4 @@ LeadHunter no está afiliado, respaldado ni patrocinado por Google, Supabase, Ov
 
 ---
 
-← [Volver al README](../README.md)
+← [Volver al README](../README.es.md)

@@ -1,4 +1,4 @@
-← [Volver al README](../README.md)
+← [Volver al README](../README.es.md)
 
 # Cómo funciona
 
@@ -144,4 +144,4 @@ Si querés el detalle de cómo se eligió esta forma de barrer, con las medicion
 
 ---
 
-← [Volver al README](../README.md)
+← [Volver al README](../README.es.md)

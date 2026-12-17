@@ -1,38 +1,40 @@
-# Seguridad
+**English** • [Español](SECURITY.es.md)
 
-## Cómo reportar una falla
+# Security
 
-**No abras un issue público.** Un issue lo ve todo el mundo, y una falla de seguridad publicada antes de arreglarla pone en riesgo a quien usa LeadHunter.
+## How to report a vulnerability
 
-Reportala en privado desde GitHub:
+**Don't open a public issue.** Everyone can see an issue, and a security flaw published before it's fixed puts everyone who uses LeadHunter at risk.
 
-1. Andá a la pestaña **[Security](https://github.com/TomasCerdeyra/LeadHunter/security)** del repositorio.
-2. Tocá **Report a vulnerability**.
-3. Contá qué encontraste, cómo se reproduce y qué podría hacer alguien con eso.
+Report it privately through GitHub:
 
-El reporte lo ven solo quienes mantienen el proyecto. La charla sigue ahí mismo, en privado, hasta que salga el arreglo. Cuando se publique, el reporte se puede hacer público con tu nombre, si querés.
+1. Go to the repository's **[Security](https://github.com/TomasCerdeyra/LeadHunter/security)** tab.
+2. Click **Report a vulnerability**.
+3. Tell us what you found, how to reproduce it and what someone could do with it.
 
-## Qué cuenta como falla de seguridad
+Only the maintainers see the report. The conversation continues there, privately, until the fix ships. Once it's published, the report can be made public with your name, if you want. You can write in English or Spanish.
 
-Por ejemplo:
+## What counts as a vulnerability
 
-- Entrar al panel sin la contraseña cuando está abierto a la red (`PANEL_HOST=0.0.0.0` con `PANEL_PASSWORD`).
-- Que la clave de Google o la contraseña de la base aparezcan en los registros, en el panel o en un archivo exportado.
-- Que una página web revisada por LeadHunter logre ejecutar código o leer archivos en tu compu.
+For example:
 
-Un error común, como un botón que no anda o un dato mal leído, va como [issue](https://github.com/TomasCerdeyra/LeadHunter/issues/new/choose).
+- Getting into the panel without the password when it's open to the network (`PANEL_HOST=0.0.0.0` with `PANEL_PASSWORD`).
+- The Google key or the database password showing up in the logs, in the panel or in an exported file.
+- A website checked by LeadHunter managing to run code or read files on your computer.
 
-## Versiones con arreglos
+An ordinary bug, like a button that doesn't work or a value read wrong, goes in an [issue](https://github.com/TomasCerdeyra/LeadHunter/issues/new/choose).
 
-Los arreglos de seguridad salen en la **última versión**. Si usás una anterior, actualizá:
+## Versions that get fixes
+
+Security fixes ship in the **latest version**. If you're on an older one, update:
 
 ```bash
 git pull
 uv sync
 ```
 
-## Cuidar tus datos
+## Keeping your data safe
 
-- Nunca subas tu archivo `.env` ni `leadhunter.db` a ningún lado: tienen tu clave y tus negocios.
-- Si se te filtró la clave de Google, borrala y creá otra en Google Cloud ([cómo](docs/google.md)).
-- No abras el panel a internet. Para usarlo desde el celular en tu red, seguí [esta guía](docs/instalacion.md#ver-el-panel-desde-el-celular).
+- Never upload your `.env` file or `leadhunter.db` anywhere: they hold your key and your businesses.
+- If your Google key leaked, delete it and create a new one in Google Cloud ([how](docs/google.md)).
+- Don't open the panel to the internet. To use it from your phone on your home network, follow [this guide](docs/instalacion.md#see-the-panel-from-your-phone).

@@ -20,7 +20,7 @@
 <a href="#instalación"><strong>Instalación</strong></a> &bull;
 <a href="#cómo-se-usa"><strong>Cómo se usa</strong></a> &bull;
 <a href="#documentación"><strong>Documentación</strong></a> &bull;
-<a href="CONTRIBUTING.md"><strong>Contribuir</strong></a>
+<a href="CONTRIBUTING.es.md"><strong>Contribuir</strong></a>
 </p>
 
 </div>
@@ -182,7 +182,7 @@ Cada vez que abrís la página se gasta una carga del mapa. Si se llega al tope,
 
 ## Para desarrollar
 
-Los pull requests van a la rama **`develop`**, no a `main`. Cómo preparar el proyecto, correr las pruebas y escribir los commits: **[Cómo contribuir →](CONTRIBUTING.md)**
+Los pull requests van a la rama **`develop`**, no a `main`. Cómo preparar el proyecto, correr las pruebas y escribir los commits: **[Cómo contribuir →](CONTRIBUTING.es.md)**
 
 ## Aviso legal
 

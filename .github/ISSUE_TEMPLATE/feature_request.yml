@@ -1,22 +1,25 @@
-name: Proponer una mejora
-description: Una idea para que LeadHunter sea más útil.
+name: Suggest an improvement
+description: An idea to make LeadHunter more useful.
 labels: ["enhancement"]
 body:
+  - type: markdown
+    attributes:
+      value: You can write in English or Spanish (podés escribir en español).
   - type: textarea
     id: problema
     attributes:
-      label: Qué problema resuelve
-      description: Contá qué querés hacer y qué te lo impide hoy.
+      label: What problem it solves
+      description: Tell us what you want to do and what stops you today.
     validations:
       required: true
   - type: textarea
     id: idea
     attributes:
-      label: Cómo te lo imaginás
-      description: Cómo se vería o se usaría. Si no lo tenés claro, está bien.
+      label: How you picture it
+      description: How it would look or be used. If you're not sure, that's fine.
   - type: checkboxes
     id: ayuda
     attributes:
-      label: ¿Te gustaría hacerlo vos?
+      label: Would you like to build it yourself?
       options:
-        - label: Sí, quiero mandar el pull request (leí [cómo contribuir](https://github.com/TomasCerdeyra/LeadHunter/blob/main/CONTRIBUTING.md)).
+        - label: Yes, I want to send the pull request (I read [how to contribute](https://github.com/TomasCerdeyra/LeadHunter/blob/main/CONTRIBUTING.md)).

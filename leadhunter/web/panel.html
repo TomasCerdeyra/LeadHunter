@@ -39,7 +39,7 @@
   button, input, select { font: inherit; color: inherit; }
   code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; }
 
-  /* ------------------------------------------------------------ cabecera */
+  /* -------------------------------------------------------------- header */
   header {
     position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--fondo) 88%, transparent);
     backdrop-filter: blur(10px); border-bottom: 1px solid var(--borde);
@@ -79,7 +79,7 @@
   .chico { font-size: 13px; }
   .fila { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 
-  /* ------------------------------------------------------------- números */
+  /* ------------------------------------------------------------- numbers */
   .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px; }
   .kpi { background: var(--panel); border: 1px solid var(--borde); border-radius: var(--radio);
          padding: 18px 20px; box-shadow: var(--sombra); }
@@ -87,7 +87,7 @@
   .kpi span { color: var(--tenue); font-size: 13px; }
   .kpi.destacado b { color: var(--acento); }
 
-  /* ------------------------------------------------------------ controles */
+  /* ------------------------------------------------------------- controls */
   input[type=text], input[type=search], input[type=number], input:not([type]), select {
     background: var(--panel2); border: 1px solid var(--borde); border-radius: 10px; padding: 9px 12px;
     outline: none; min-height: 40px;
@@ -111,7 +111,7 @@
   details[open] > summary::before { content: "▾ "; }
   label.campo { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--tenue); }
 
-  /* ------------------------------------------------------------ prospectos */
+  /* ------------------------------------------------------------- prospects */
   .filtros { display: grid; grid-template-columns: 1.2fr 1fr 1fr 1fr auto auto; gap: 10px; margin-bottom: 10px; }
   .mas-filtros { margin-bottom: 18px; }
   .mas-filtros .fila { margin-top: 10px; }
@@ -152,7 +152,7 @@
   .marcar button.activa.contactado { background: var(--acento-suave); border-color: var(--acento); color: var(--acento); }
   .marcar button.activa.descartado { background: var(--peligro-suave); border-color: var(--peligro); color: var(--peligro); }
 
-  /* ------------------------------------------------------------------ mapa */
+  /* ------------------------------------------------------------------- map */
   .mapa { height: 420px; border-radius: var(--radio); border: 1px solid var(--borde); margin-bottom: 14px;
           background: var(--panel2); z-index: 0; }
   .mapa-pie { margin: -8px 0 14px; }
@@ -207,7 +207,7 @@
   .tarjeta-mapa .tm-dato { color: var(--tenue); font-size: 12.5px; }
   .paginado { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
 
-  /* --------------------------------------------------------------- barrer */
+  /* ---------------------------------------------------------------- sweep */
   .uso { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
   .barra { height: 8px; border-radius: 999px; background: var(--panel2); overflow: hidden; margin-top: 8px; }
   .barra i { display: block; height: 100%; background: var(--acento); border-radius: 999px; }
@@ -229,7 +229,7 @@
   .ciudad .acciones-c input { width: 84px; min-height: 36px; }
   .corrida { margin-top: 16px; padding: 14px 16px; border-radius: 12px; background: var(--panel2); }
 
-  /* ------------------------------------------------------------- análisis */
+  /* ------------------------------------------------------------- analysis */
   .titular { font-size: 22px; font-weight: 700; letter-spacing: -.02em; margin: 4px 0 20px; }
   .titular b { color: var(--acento); }
   .barras { display: flex; flex-direction: column; gap: 10px; }
@@ -245,7 +245,7 @@
   td { padding: 8px 10px; border-bottom: 1px solid var(--borde); }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 
-  /* -------------------------------------------------------- mantenimiento */
+  /* ---------------------------------------------------------- maintenance */
   .grilla-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
   .dato { display: flex; justify-content: space-between; align-items: center; padding: 12px 0;
           border-bottom: 1px solid var(--borde); gap: 12px; }
@@ -253,7 +253,7 @@
   .accion p { margin: 4px 0 14px; color: var(--tenue); font-size: 14px; }
   .resultado { margin-top: 14px; padding: 12px 14px; border-radius: 10px; background: var(--panel2); font-size: 14px; }
 
-  /* ---------------------------------------------------- configuración */
+  /* --------------------------------------------------------- settings */
   .velo { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 20px;
           background: rgba(0, 0, 0, .45); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
   .velo[hidden] { display: none; }
@@ -272,7 +272,7 @@
               background: var(--panel2); border: 1px solid var(--borde); font-size: 12px; font-weight: 700;
               color: var(--texto); margin-top: 1px; }
 
-  /* ---------------------------------------------------------- avisos */
+  /* --------------------------------------------------------- notices */
   #cartelBase { display: none; border: 1px solid var(--peligro); background: var(--peligro-suave);
                 border-radius: var(--radio); padding: 16px 20px; margin-bottom: 20px; }
   #cartelBase h3 { margin: 0 0 6px; color: var(--peligro); font-size: 16px; }
@@ -601,7 +601,7 @@
 <div id="toast"></div>
 
 <script>
-// ------------------------------------------------------------------ idioma
+// ---------------------------------------------------------------- language
 
 // The panel's texts live in static/locales/{es,en}.json and go through i18next.
 // Spanish is the fallback: a key missing in English still reads in Spanish.
@@ -703,7 +703,7 @@ const JSON_POST = cuerpo => ({ method: 'POST', headers: { 'Content-Type': 'appli
 // One number in a translated text, with its plural form: t(key, cuenta(n)).
 const cuenta = n => ({ count: n ?? 0, n: num(n) });
 
-// ------------------------------------------------------------------ páginas
+// -------------------------------------------------------------------- pages
 
 const PAGINAS = {
   prospectos: { nombre: 'header.nav.leads', cargar: () => cargarProspectos() },
@@ -736,7 +736,7 @@ function cargarPagina() {
 }
 window.addEventListener('hashchange', cargarPagina);
 
-// --------------------------------------------------------- avisos y errores
+// ------------------------------------------------------- notices and errors
 
 let toastTimer = null;
 function avisar(texto, tipo = '') {
@@ -791,7 +791,7 @@ function pintarCartelBase(info) {
       <span class="chico tenue">${esc(info.detalle)}</span></div>`;
 }
 
-// -------------------------------------------------------- estado del agente
+// ------------------------------------------------------------- agent status
 
 let ultimoResumen = null;
 
@@ -808,7 +808,7 @@ async function cargarResumen() {
   return d;
 }
 
-// --------------------------------------------------------------- teléfonos
+// ------------------------------------------------------------------ phones
 
 // Argentine numbers in E.164 read badly (`+5493329534031`). Area codes of 2
 // and 3 digits are listed; the rest of the country uses 4.
@@ -828,7 +828,7 @@ function telefonoLegible(e164) {
   return `${area} ${local.slice(0, corte)}-${local.slice(corte)}`;
 }
 
-// --------------------------------------------------------------- prospectos
+// ---------------------------------------------------------------- prospects
 
 // Code -> [translation key, chip colour].
 const DIAGNOSTICOS = {
@@ -953,7 +953,7 @@ function ficha(l) {
   return `<dl class="ficha">${filas}${botonesMarca(l)}</dl>`;
 }
 
-// ------------------------------------------------- horario de Google
+// ---------------------------------------------- Google opening hours
 
 // Day of week (0 = Sunday, as Google counts) and minute of the day, now, in the
 // business's time zone: a lead in another country must not read "open" by our clock.
@@ -995,7 +995,7 @@ function textoHorario(l) {
   return `${estado}${hoy && !repetido ? ` <span title="${esc(semana)}">${esc(t('leads.card.today', { hours: hoy }))}</span>` : ''}`;
 }
 
-// ------------------------------------------------------- marcas
+// -------------------------------------------------------- marks
 
 // `css` names the button's style; the rest are translation keys.
 const MARCAS = {
@@ -1038,7 +1038,7 @@ async function guardarNota(id, nota) {
   avisar(t(r.nota ? 'leads.note.saved' : 'leads.note.deleted'));
 }
 
-// ----------------------------------------------- nuevos desde la última visita
+// ---------------------------------------------------- new since the last visit
 
 // The previous visit, fixed for the whole tab: reloading keeps the "nuevo"
 // chips, and the first visit ever shows none (everything would be new).
@@ -1132,7 +1132,7 @@ function pintarActividad() {
 
 function alFiltrar() { pagina = 1; abierto = null; cargarLeads().catch(alFallar); }
 
-// --------------------------------------------------------------------- mapa
+// ---------------------------------------------------------------------- map
 
 // Shared by the Prospectos map and the live sweep map (Leaflet + OpenStreetMap).
 function nuevoMapa(id) {
@@ -1186,7 +1186,7 @@ function marcador(l) {
   }).bindPopup(tarjetaLead(l), { maxWidth: 300 });
 }
 
-// ------------------------------------------------------------ página mapa
+// --------------------------------------------------------------- map page
 
 // The Prospectos map shows Google's businesses, and Google's terms want them on
 // a Google map. Google bills every `new google.maps.Map`, so the server counts
@@ -1604,7 +1604,7 @@ $('#btnLimpiar').onclick = () => {
   cargarFacetas().catch(alFallar); alFiltrar();
 };
 
-// ------------------------------------------------------------------ barrido
+// -------------------------------------------------------------------- sweep
 
 let ultimoBarrido = null;
 let barriendoAhora = false;
@@ -1924,7 +1924,7 @@ $('#btnRubrosNinguno').onclick = () => {
   contarRubros();
 };
 
-// ----------------------------------------------------------------- análisis
+// ----------------------------------------------------------------- analysis
 
 async function cargarAnalisis() {
   const sel = $('#aCiudad');
@@ -1960,7 +1960,7 @@ async function cargarAnalisis() {
       <td class="num">${f.pct === null ? '—' : esc(t('analysis.pct', { pct: num(Math.round(f.pct)) }))}</td></tr>`).join('');
 }
 
-// ------------------------------------------------------------ mantenimiento
+// -------------------------------------------------------------- maintenance
 
 // The panel offers only these; the rest stay in the CLI.
 const ACCIONES_DEL_PANEL = ['rediagnosticar-web-vieja'];
@@ -2173,7 +2173,7 @@ async function pausarRevision(pausada) {
   } catch (e) { alFallar(e); }
 }
 
-// ----------------------------------------------------------------- refresco
+// ------------------------------------------------------------------ refresh
 
 // Only what can change on its own is refreshed: a running sweep or action,
 // and the activity line on Prospectos.

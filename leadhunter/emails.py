@@ -1,20 +1,20 @@
-"""Normalización y filtrado de direcciones de email.
+"""Normalization and filtering of email addresses.
 
-No toda dirección que aparece en una base sirve para prospectar. Hay que sacar
-las de sistemas automáticos (noreply@), las de plantillas sin llenar
-(tu@email.com), y las genéricas de plataformas que no llegan a ninguna persona.
+Not every address that shows up in a database is useful for prospecting. The
+ones from automated systems (noreply@), from unfilled templates (tu@email.com),
+and the generic platform ones that reach no actual person have to go.
 
-Acá no se manda nada: esto decide si una cadena de texto es una dirección
-aprovechable, y esa pregunta se la hace la prospección al guardar un lead.
+Nothing is sent from here: this decides whether a text string is a usable
+address, and prospecting asks that question when it saves a lead.
 """
 
 import re
 
-# No es la regex "perfecta" de RFC 5322 — esa es inmanejable y de todos modos no
-# garantiza que la casilla exista. Alcanza con descartar lo obviamente roto.
+# Not the "perfect" RFC 5322 regex — that one is unmanageable and does not
+# guarantee the mailbox exists anyway. Discarding the obviously broken is enough.
 PATRON_EMAIL = re.compile(r"^[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}$")
 
-# Buzones que no lee nadie o que rebotan por diseño.
+# Mailboxes nobody reads or that bounce by design.
 PREFIJOS_AUTOMATICOS = (
     "noreply",
     "no-reply",
@@ -26,7 +26,7 @@ PREFIJOS_AUTOMATICOS = (
     "webmaster@wordpress",
 )
 
-# Restos de plantilla que quedaron cargados como si fueran el mail del negocio.
+# Template leftovers that got saved as if they were the business's email.
 EMAILS_DE_EJEMPLO = (
     "tu@email.com",
     "tuemail@ejemplo.com",
@@ -41,7 +41,7 @@ EMAILS_DE_EJEMPLO = (
     "sample@email.com",
 )
 
-# Dominios que no son del negocio sino de la plataforma que lo aloja.
+# Domains that belong not to the business but to the platform hosting it.
 DOMINIOS_DE_PLATAFORMA = (
     "sentry.io",
     "wixpress.com",
@@ -55,13 +55,13 @@ DOMINIOS_DE_PLATAFORMA = (
 
 
 def normalizar_email(crudo: str | None) -> str | None:
-    """Devuelve la dirección en minúsculas y sin adornos, o None si no sirve."""
+    """Returns the address lowercased and stripped of extras, or None if unusable."""
     if not crudo:
         return None
 
     texto = crudo.strip().lower()
     texto = texto.removeprefix("mailto:")
-    # Formatos tipo "Juan Pérez <juan@gmail.com>"
+    # Formats like "Juan Pérez <juan@gmail.com>"
     if m := re.search(r"<([^>]+)>", texto):
         texto = m.group(1).strip()
     texto = texto.split("?")[0].strip().strip(".,;:")
@@ -72,7 +72,7 @@ def normalizar_email(crudo: str | None) -> str | None:
 
 
 def es_email_util(email: str | None) -> bool:
-    """True si vale la pena escribirle a esa dirección."""
+    """True if that address is worth writing to."""
     normalizado = normalizar_email(email)
     if normalizado is None:
         return False
@@ -85,17 +85,17 @@ def es_email_util(email: str | None) -> bool:
         return False
     if any(dominio == d or dominio.endswith("." + d) for d in DOMINIOS_DE_PLATAFORMA):
         return False
-    # Una dirección de una sola letra suele ser basura de parseo.
+    # A single-letter address is usually parsing junk.
     return len(usuario) >= 2
 
 
 def es_dominio_propio(email: str) -> bool:
-    """True si el dominio es del negocio y no una casilla gratuita.
+    """True if the domain belongs to the business and is not a free mailbox.
 
-    Sirve para priorizar: `contacto@gimnasioolimpo.com.ar` es más profesional y
-    tiende a leerse más que un Gmail personal. Pero ojo, en los datos reales de
-    Argentina la enorme mayoría son Gmail y Hotmail del dueño, y ésos convierten
-    bien justamente porque llegan directo a quien decide.
+    Useful for prioritizing: `contacto@gimnasioolimpo.com.ar` is more professional
+    and tends to get read more than a personal Gmail. But careful: in real
+    Argentine data the vast majority are the owner's Gmail and Hotmail, and those
+    convert well precisely because they go straight to the decision maker.
     """
     gratuitos = {
         "gmail.com",

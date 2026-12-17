@@ -101,13 +101,13 @@ def presupuesto_efectivo(pedido: int) -> tuple[int, str | None]:
 
 
 def base_llena() -> tuple[bool, float]:
-    """¿La base de Supabase está por reventar? Devuelve (frenar, porcentaje)."""
+    """Is the Supabase database about to fill up? Returns (stop, percentage)."""
     from ..db import sesion, tamanio_base_mb
 
     c = get_config()
     with sesion() as s:
         mb = tamanio_base_mb(s)
-    if mb <= 0:  # el motor no sabe decirlo (SQLite en los tests)
+    if mb <= 0:  # the engine cannot tell (SQLite in the tests)
         return False, 0.0
     porcentaje = mb / 500 * 100
     return porcentaje >= c.freno_base_por_ciento, porcentaje

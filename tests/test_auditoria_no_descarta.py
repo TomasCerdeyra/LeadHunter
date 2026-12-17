@@ -1,10 +1,9 @@
-"""La auditoría ya no archiva leads por motivos de envío.
+"""The audit no longer archives leads for sending reasons.
 
-LeadHunter arma una base de prospectos, no manda mensajes. Por eso un número
-compartido, una cadena o la falta de teléfono/email cuando hay un perfil
-verificable no son motivos para mandar el lead a `vistos` (que borra nombre,
-teléfono, dirección y URL). El único descarte que queda es el lead sin ninguna
-forma de contacto ni perfil.
+LeadHunter builds a prospect database; it does not send messages. So a shared
+number, a chain, or a missing phone/email when there is a verifiable profile are
+not reasons to send the lead to `vistos` (which deletes name, phone, address and
+URL). The only discard left is a lead with no way of contact and no profile.
 """
 
 import pytest
@@ -101,7 +100,7 @@ async def test_dos_leads_con_el_mismo_telefono_quedan_los_dos(base, monkeypatch)
 
 @pytest.mark.asyncio
 async def test_una_cadena_queda_en_leads_marcada(base, monkeypatch):
-    # Una franquicia conocida se detecta con una sola sucursal.
+    # A known franchise is detected from a single branch.
     lead_id = _lead("p-cadena", nombre="Grido Helado")
     _mockear_auditor(monkeypatch, diagnostico=Diagnostico.SIN_WEB, telefono=TELEFONO)
 
@@ -142,9 +141,9 @@ async def test_perfil_verificable_sin_telefono_ni_email_queda_auditado(base, mon
 
 @pytest.mark.asyncio
 async def test_sin_telefono_email_ni_perfil_se_sigue_archivando(base, monkeypatch):
-    """Comportamiento previo que se mantiene: no hay nada para guardar."""
+    """Previous behavior that still holds: there is nothing to save."""
     lead_id = _lead("p-nada")
-    # Un Facebook numérico no es un perfil verificable.
+    # A numeric Facebook is not a verifiable profile.
     _mockear_auditor(
         monkeypatch,
         diagnostico=Diagnostico.SIN_WEB,

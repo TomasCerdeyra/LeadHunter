@@ -93,11 +93,11 @@ async def test_una_pagina_casi_vacia_sin_javascript_sigue_siendo_deficiente(audi
 async def test_un_proximamente_en_el_footer_no_marca_la_web_como_en_construccion(
     auditor: Auditor,
 ):
-    """Una palabra suelta en el pie no convierte una web larga en un placeholder.
+    """A stray word in the footer does not turn a long website into a placeholder.
 
-    Caso real: un sitio de 3.105 palabras con el newsletter deshabilitado del
-    footer diciendo "próximamente". El auditor lo tomaba como "en construcción"
-    y lo mandaba a SIN_WEB.
+    Real case: a 3,105-word site whose disabled footer newsletter said
+    "próximamente". The auditor took it as "under construction" and sent it to
+    SIN_WEB.
     """
     relleno = " ".join(["contenido"] * 400)
     html = (

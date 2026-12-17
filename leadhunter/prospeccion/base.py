@@ -1,8 +1,8 @@
-"""Contrato común de los proveedores de prospectos.
+"""Common contract for the prospect providers.
 
-La idea de tener una interfaz y no llamar a Google directo: Overpass es gratis
-pero tiene menos cobertura, Google tiene mucha más pero necesita tarjeta. Podés
-arrancar con uno y cambiar al otro sin tocar el resto del pipeline.
+Why an interface instead of calling Google directly: Overpass is free but has
+less coverage, Google has far more but needs a credit card. You can start with
+one and switch to the other without touching the rest of the pipeline.
 """
 
 from abc import ABC, abstractmethod
@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True)
 class Zona:
-    """Un área geográfica donde buscar, con su caja delimitadora."""
+    """A geographic area to search, with its bounding box."""
 
     nombre: str
     lat_min: float
@@ -36,7 +36,7 @@ class Zona:
 
     @property
     def bbox_overpass(self) -> str:
-        """Overpass QL quiere (sur,oeste,norte,este)."""
+        """Overpass QL wants (south,west,north,east)."""
         return f"{self.lat_min},{self.lon_min},{self.lat_max},{self.lon_max}"
 
     def __repr__(self) -> str:
@@ -45,7 +45,7 @@ class Zona:
 
 @dataclass
 class NegocioCrudo:
-    """Un negocio tal como lo devolvió el proveedor, antes de auditarlo."""
+    """A business as the provider returned it, before auditing it."""
 
     place_id: str
     nombre: str
@@ -55,31 +55,31 @@ class NegocioCrudo:
     telefono: str | None = None
     email: str | None = None
     sitio_web: str | None = None
-    # La categoría cruda del proveedor. Con el barrido por zona es lo que
-    # decide el rubro, así que viaja desde la consulta hasta el lead.
+    # The provider's raw category. With the zone sweep it is what decides the
+    # rubro, so it travels from the query all the way to the lead.
     categoria: str | None = None
-    # Clave del rubro cuando el proveedor ya lo sabe. Google busca rubro por
-    # rubro, así que cada resultado trae el rubro de la consulta que lo encontró
-    # y no hace falta adivinarlo por la categoría.
+    # Rubro key when the provider already knows it. Google searches rubro by
+    # rubro, so every result carries the rubro of the query that found it and
+    # there is no need to guess it from the category.
     rubro: str | None = None
-    # Lo que el proveedor sabe de si el negocio sigue abierto. Sólo Google lo
-    # informa (`businessStatus`); los demás lo dejan en None.
+    # What the provider knows about whether the business is still open. Only
+    # Google reports it (`businessStatus`); the others leave it as None.
     vitalidad: Vitalidad | None = None
 
-    # Redes sociales que el proveedor ya nos dio. Si hay redes pero no sitio web,
-    # es un SOLO_REDES cantado y nos ahorramos una request en la auditoría.
+    # Social networks the provider already gave us. Networks but no website is
+    # an obvious SOLO_REDES, and it saves us a request in the audit.
     redes: dict[str, str] = field(default_factory=dict)
 
-    # --- Señales de calidad de ficha (por ahora sólo las publica Overture) ---
-    # Overpass y Google no tienen nada equivalente y las dejan en None; el
-    # puntaje de `leadhunter/puntaje.py` lo tolera a propósito.
+    # --- Listing quality signals (only Overture publishes them for now) ---
+    # Overpass and Google have nothing equivalent and leave them as None; the
+    # score in `leadhunter/puntaje.py` tolerates that on purpose.
     confianza: float | None = None
     fuente_actualizada_en: datetime | None = None
 
-    # --- Ficha completa de Google (sólo Google; los demás la dejan en None) ---
-    # `ficha` es {columna de Lead: valor} para cada columna de
-    # `models.COLUMNAS_FICHA_GOOGLE`, respuesta cruda incluida; `resenas` es una
-    # lista de {columna de Resena: valor}.
+    # --- Full Google listing (Google only; the others leave it as None) ---
+    # `ficha` is {Lead column: value} for every column in
+    # `models.COLUMNAS_FICHA_GOOGLE`, raw response included; `resenas` is a
+    # list of {Resena column: value}.
     ficha: dict | None = None
     resenas: list[dict] | None = None
 
@@ -131,12 +131,12 @@ class ParametrosBusqueda:
 
 
 class Proveedor(ABC):
-    """Fuente de prospectos."""
+    """Source of prospects."""
 
     nombre: str
 
-    # Overpass devuelve todo lo que hay en una bbox de una sola query.
-    # Google corta en 60 resultados por búsqueda, así que hay que grillar.
+    # Overpass returns everything in a bbox with a single query.
+    # Google stops at 60 results per search, so the area has to be gridded.
     necesita_grilla: bool = False
 
     # Sweeping a city in pieces. Only Google uses it: one sweep costs rubros x
@@ -162,7 +162,7 @@ class Proveedor(ABC):
 
     @abstractmethod
     async def buscar(self, rubro: "Rubro", zona: Zona) -> list[NegocioCrudo]:
-        """Devuelve los negocios del rubro dentro de la zona, ya deduplicados."""
+        """Returns the rubro's businesses inside the zone, already deduplicated."""
 
     async def cerrar(self) -> None:  # noqa: B027 - optional hook, a no-op by default
-        """Libera recursos (clientes HTTP, etc)."""
+        """Releases resources (HTTP clients, etc.)."""

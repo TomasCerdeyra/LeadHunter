@@ -1,11 +1,11 @@
-"""Proveedor Overpass / OpenStreetMap. Gratis, sin tarjeta, sin límite de 60.
+"""Overpass / OpenStreetMap provider. Free, no credit card, no 60-result limit.
 
-Ventajas sobre Google: no cuesta nada, no pide billing y los datos son ODbL, así
-que se pueden guardar indefinidamente (Google obliga a purgar a los 30 días).
+Advantages over Google: it costs nothing, needs no billing and the data is ODbL,
+so it can be stored indefinitely (Google requires purging after 30 days).
 
-Desventaja real: en Argentina la cobertura de comercios con teléfono cargado es
-bastante más pobre que la de Google. Sirve para arrancar y para rubros bien
-mapeados, no para exprimir una ciudad entera.
+Real drawback: in Argentina, coverage of businesses with a phone number is quite
+a bit poorer than Google's. It is good for getting started and for well-mapped
+rubros, not for squeezing a whole city.
 """
 
 import asyncio
@@ -25,7 +25,7 @@ ESPEJOS = [
     "https://overpass.private.coffee/api/interpreter",
 ]
 
-# Etiquetas OSM de las que puede salir cada dato. Se toma la primera que exista.
+# OSM tags each piece of data can come from. The first one present is taken.
 CLAVES_TELEFONO = ("contact:phone", "phone", "contact:mobile", "contact:whatsapp")
 CLAVES_WEB = ("contact:website", "website", "url", "contact:url")
 CLAVES_REDES = {
@@ -36,7 +36,7 @@ CLAVES_REDES = {
 
 class ProveedorOverpass(Proveedor):
     nombre = "overpass"
-    necesita_grilla = False  # una sola query cubre la ciudad entera
+    necesita_grilla = False  # a single query covers the whole city
 
     def __init__(self, timeout: float = 120.0) -> None:
         self._timeout = timeout
@@ -46,7 +46,7 @@ class ProveedorOverpass(Proveedor):
         filtros = "\n  ".join(
             f'nwr["{llave}"="{valor}"]({bbox});' for llave, valor in rubro.tags_osm
         )
-        # 'out center tags' devuelve el centroide de ways/relations, no sólo nodos.
+        # 'out center tags' returns the centroid of ways/relations, not just nodes.
         return f"[out:json][timeout:90];\n(\n  {filtros}\n);\nout center tags;"
 
     async def buscar(self, rubro: Rubro, zona: Zona) -> list[NegocioCrudo]:
@@ -59,9 +59,9 @@ class ProveedorOverpass(Proveedor):
         return negocios
 
     async def _consultar(self, query: str) -> dict:
-        """Recorre los espejos hasta que alguno conteste. Overpass se satura seguido."""
+        """Walks the mirrors until one answers. Overpass gets overloaded often."""
         ultimo_error: Exception | None = None
-        # Sin User-Agent identificable, overpass-api.de contesta 406.
+        # Without an identifiable User-Agent, overpass-api.de answers 406.
         cabeceras = {"User-Agent": "LeadHunter/0.1 (prospeccion local)"}
         async with httpx.AsyncClient(timeout=self._timeout, headers=cabeceras) as cliente:
             for espejo in ESPEJOS:
@@ -80,7 +80,7 @@ class ProveedorOverpass(Proveedor):
                             continue
                         r.raise_for_status()
                         return r.json()
-                    except Exception as e:  # noqa: BLE001 - se prueba el próximo espejo
+                    except Exception as e:  # noqa: BLE001 - try the next mirror
                         ultimo_error = e
                         log.warning("Overpass %s falló: %s", espejo.split("/")[2], e)
                         break
@@ -90,7 +90,7 @@ class ProveedorOverpass(Proveedor):
         tags = elemento.get("tags", {})
         nombre = tags.get("name")
         if not nombre:
-            return None  # un local sin nombre no se puede prospectar
+            return None  # a place without a name cannot be prospected
 
         centro = elemento.get("center", {})
         lat = elemento.get("lat", centro.get("lat"))
@@ -105,8 +105,8 @@ class ProveedorOverpass(Proveedor):
             if valor:
                 redes[red] = valor
 
-        # Si lo que OSM llama "website" es en realidad un Instagram, va a redes.
-        # Ese negocio es SIN_WEB comercialmente, y de los mejores leads que hay.
+        # If what OSM calls "website" is actually an Instagram, it goes to networks.
+        # That business is commercially SIN_WEB, and one of the best leads there is.
         sitio_web = None
         if web_cruda:
             tipo, url = clasificar_url(web_cruda)

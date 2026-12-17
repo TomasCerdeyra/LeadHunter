@@ -1,16 +1,17 @@
-"""Vitalidad: la prueba de que el negocio existe, y a quién auditar primero.
+"""Vitalidad: proof that the business exists, and who to audit first.
 
-Dos cosas distintas que comparten motivo. Overture no sabe si un negocio sigue
-abierto —`operating_status` viene NULL en 14.266 de 14.266 filas—, así que la
-única prueba de vida que el sistema consigue gratis sale de la auditoría: si la
-web contestó, alguien paga el hosting; si hay un `wa.me` publicado, el número
-tiene WhatsApp. Las dos señales ya se recolectaban y sólo aportaban ±5 a la
-prioridad; acá se guardan explícitas, para que la validación de Google de la Fase
-3.4 no gaste cupo en leads que ya se sabe que están vivos.
+Two different things that share a reason. Overture does not know whether a
+business is still open —`operating_status` is NULL in 14,266 of 14,266 rows— so
+the only proof of life the system gets for free comes from the audit: if the
+website answered, someone pays for hosting; if there is a published `wa.me`, the
+number has WhatsApp. Both signals were already collected and only added ±5 to
+the priority; here they are stored explicitly, so that the Google validation of
+Phase 3.4 does not spend quota on leads already known to be alive.
 
-Y del otro lado, el Instagram: predice que el negocio NO tiene web (96,8% contra
-62,7%), que es exactamente el criterio de calificación. Va en la cola de
-auditoría, no en la de mensajes, porque después de auditar la señal es redundante.
+On the other side, Instagram: it predicts that the business has NO website
+(96.8% vs 62.7%), which is exactly the qualification criterion. It goes in the
+audit queue, not the message queue, because after the audit the signal is
+redundant.
 """
 
 import pytest
@@ -46,7 +47,7 @@ def base(monkeypatch):
     return engine
 
 
-# ------------------------------------------------ la señal, sin tocar la base
+# -------------------------------------- the signal, without touching the base
 
 
 def test_una_web_que_responde_prueba_que_alguien_paga_el_hosting():
@@ -58,7 +59,7 @@ def test_una_web_que_responde_prueba_que_alguien_paga_el_hosting():
 
 
 def test_un_404_tambien_prueba_que_hay_un_host_levantado():
-    """Lo que prueba existencia es que algo contestó, no que la página sirva."""
+    """Existence is proved by something answering, not by the page being any good."""
     r = ResultadoAuditoria(
         diagnostico=Diagnostico.WEB_CAIDA,
         detalle={"tiene_web": True, "responde": True, "status": 404},
@@ -67,7 +68,7 @@ def test_un_404_tambien_prueba_que_hay_un_host_levantado():
 
 
 def test_un_link_wa_me_publicado_es_la_senial_mas_fuerte():
-    """Prueba las dos cosas: el sitio respondió Y el canal de contacto está publicado."""
+    """Proves both things: the site responded AND the contact channel is published."""
     r = ResultadoAuditoria(
         diagnostico=Diagnostico.WEB_DEFICIENTE,
         detalle={"tiene_web": True, "responde": True, "tiene_whatsapp_en_web": True},
@@ -78,10 +79,10 @@ def test_un_link_wa_me_publicado_es_la_senial_mas_fuerte():
 
 
 def test_un_sin_web_no_deja_ninguna_prueba_de_vida():
-    """SOLO_REDES y SIN_WEB son los mejores leads y no prueban absolutamente nada.
+    """SOLO_REDES and SIN_WEB are the best leads and prove absolutely nothing.
 
-    Es la correlación incómoda: los dos diagnósticos que el sistema manda primero
-    son justamente los que no dicen si el negocio existe.
+    That is the awkward correlation: the two diagnoses the system sends first are
+    precisely the ones that do not say whether the business exists.
     """
     r = ResultadoAuditoria(
         diagnostico=Diagnostico.SOLO_REDES,
@@ -101,18 +102,18 @@ def test_una_web_que_no_contesta_no_prueba_nada():
 
 
 def test_la_fase_de_google_sabe_a_quien_no_preguntarle():
-    """`VITALIDAD_PROBADA` es el contrato que consume el validador de la Fase 3.4."""
+    """`VITALIDAD_PROBADA` is the contract the Phase 3.4 validator consumes."""
     assert Vitalidad.WEB_RESPONDE in VITALIDAD_PROBADA
     assert Vitalidad.WHATSAPP_PUBLICADO in VITALIDAD_PROBADA
-    # Los que sí hay que ir a preguntar.
+    # The ones that do need to be asked about.
     assert Vitalidad.DESCONOCIDA not in VITALIDAD_PROBADA
     assert Vitalidad.SIN_SENIAL not in VITALIDAD_PROBADA
-    # Y el hueco que deja lugar a la respuesta negativa, que ningún booleano
-    # podría expresar: "sabemos que está cerrado" no es "no sabemos".
+    # And the gap that leaves room for a negative answer, which no boolean could
+    # express: "we know it is closed" is not "we don't know".
     assert Vitalidad.GOOGLE_CERRADO not in VITALIDAD_PROBADA
 
 
-# ------------------------------------------------------- la señal, persistida
+# ------------------------------------------------------ the signal, persisted
 
 
 def _lead_nuevo(s, pid: str, sitio_web: str | None = None, redes: dict | None = None) -> int:
@@ -191,7 +192,7 @@ async def test_la_vitalidad_queda_guardada_cuando_hay_link_wa_me(base, monkeypat
 
 
 def test_un_lead_sin_auditar_queda_en_desconocida(base):
-    """El default honesto: nadie miró nada todavía, no "no tiene vida"."""
+    """The honest default: nobody has looked at anything yet, not "no life"."""
     with db.sesion() as s:
         lead_id = _lead_nuevo(s, "p-virgen")
 
@@ -199,15 +200,15 @@ def test_un_lead_sin_auditar_queda_en_desconocida(base):
         assert s.get(Lead, lead_id).vitalidad is Vitalidad.DESCONOCIDA
 
 
-# --------------------------------------------- el Instagram en la cola de auditoría
+# ----------------------------------------------------- Instagram in the audit queue
 
 
 @pytest.mark.asyncio
 async def test_la_cola_de_auditoria_adelanta_a_los_que_tienen_instagram(base, monkeypatch):
-    """Con cupo para uno solo, el auditado tiene que ser el del Instagram.
+    """With room for only one, the audited one has to be the Instagram one.
 
-    Aunque sea el más nuevo de los dos: el criterio de "primero el más viejo"
-    cede ante la señal que predice que el lead va a calificar.
+    Even if it is the newer of the two: the "oldest first" rule gives way to the
+    signal that predicts the lead will qualify.
     """
     with db.sesion() as s:
         _lead_nuevo(s, "p-viejo-sin-ig")
@@ -231,11 +232,11 @@ async def test_la_cola_de_auditoria_adelanta_a_los_que_tienen_instagram(base, mo
 
 
 def test_el_facebook_numerico_no_se_penaliza(base):
-    """La medición dice que no es peor lead, y es el 91% de la base.
+    """The measurement says it is not a worse lead, and it is 91% of the base.
 
-    Misma confianza (0,623 contra 0,619) y MÁS teléfono (88,0% contra 86,7%).
-    Filtrarlo o mandarlo al fondo sacaría casi toda la base por una intuición que
-    los números no respaldan. Sólo el Instagram adelanta; el resto no retrocede.
+    Same confidence (0.623 vs 0.619) and MORE phones (88.0% vs 86.7%). Filtering it
+    out or sending it to the back would remove almost the whole base on a hunch the
+    numbers do not back. Only Instagram moves ahead; the rest does not fall behind.
     """
     n = NegocioCrudo(
         place_id="p-fb",
@@ -250,7 +251,7 @@ def test_el_facebook_numerico_no_se_penaliza(base):
     with db.sesion() as s:
         lead = s.get(Lead, lead_id)
         assert lead.tiene_instagram is False
-        # Sigue siendo un lead normal: ni descartado, ni con la prioridad tocada.
+        # Still a normal lead: not discarded, priority untouched.
         assert lead.estado is EstadoLead.NUEVO
         assert lead.prioridad == 99
 

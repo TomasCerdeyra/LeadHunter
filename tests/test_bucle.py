@@ -1,8 +1,9 @@
-"""Tests del bucle de trabajo continuo.
+"""Tests of the continuous work loop.
 
-Lo que importa acá es que nada se cuelgue y que el bucle sólo audite: salir a
-buscar negocios (gastar pedidos de Google) se larga a mano desde el panel. Todo con SQLite en memoria y las etapas mockeadas: sin red y sin
-tocar Supabase.
+What matters here is that nothing hangs and that the loop only audits: going
+out to look for businesses (spending Google requests) is launched by hand from
+the panel. Everything runs with in-memory SQLite and mocked stages: no network
+and no Supabase.
 """
 
 import asyncio
@@ -58,7 +59,7 @@ class _Prospeccion:
 
 
 def _mockear(monkeypatch, hechos):
-    """Reemplaza las etapas por registradores, para ver cuál se eligió."""
+    """Replaces the stages with recorders, to see which one was chosen."""
 
     async def auditar(limite):
         hechos.append(("auditoria", limite))
@@ -77,7 +78,7 @@ def _mockear(monkeypatch, hechos):
     monkeypatch.setattr(barrido, "barrer_ciudad", barrer)
 
 
-# --------------------------------------------------------------- prioridades
+# ---------------------------------------------------------------- priorities
 
 
 def test_las_etapas_del_bucle():
@@ -86,7 +87,7 @@ def test_las_etapas_del_bucle():
 
 @pytest.mark.asyncio
 async def test_auditar_va_antes_que_prospectar(base, monkeypatch):
-    """No se traen leads nuevos si los que ya están no se miraron."""
+    """No new leads are fetched while the existing ones are still unchecked."""
     hechos = []
     _mockear(monkeypatch, hechos)
     with db.sesion() as s:
@@ -143,7 +144,7 @@ async def test_el_ciclo_completo_solo_audita(base, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_los_leads_ya_auditados_no_cuentan_como_cola(base, monkeypatch):
-    """Un lead AUDITADO o NO_VENDIBLE ya está clasificado: no hay nada que hacerle."""
+    """An AUDITADO or NO_VENDIBLE lead is already classified: nothing left to do."""
     hechos = []
     _mockear(monkeypatch, hechos)
     with db.sesion() as s:
@@ -156,8 +157,8 @@ async def test_los_leads_ya_auditados_no_cuentan_como_cola(base, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_no_reintenta_para_siempre_una_auditoria_que_falla(base, monkeypatch):
-    """Con 3 intentos fallidos el lead sale de la cola; si no, el bucle giraría
-    sobre el mismo lead roto sin avanzar nunca."""
+    """After 3 failed attempts the lead leaves the queue; otherwise the loop would
+    spin on the same broken lead without ever moving on."""
     hechos = []
     _mockear(monkeypatch, hechos)
     with db.sesion() as s:
@@ -177,7 +178,7 @@ async def test_no_reintenta_para_siempre_una_auditoria_que_falla(base, monkeypat
     assert (await orquestador.un_paso()).que == "sin_trabajo"
 
 
-# ------------------------------------------------------------------- frenos
+# ------------------------------------------------------------------- brakes
 
 
 @pytest.mark.asyncio
@@ -192,16 +193,16 @@ async def test_el_interruptor_del_panel_corta_el_paso(base, monkeypatch):
 
     assert paso.que == "apagado"
     assert not paso.hubo_trabajo
-    assert hechos == []  # no se tocó ninguna etapa
+    assert hechos == []  # no stage was touched
 
 
-# -------------------------------------------------------------------- bucle
+# --------------------------------------------------------------------- loop
 
 
 @pytest.mark.asyncio
 async def test_un_paso_que_explota_no_mata_el_bucle(base, monkeypatch):
-    """La red puede tener un mal día. El bucle tiene que anotar el error y
-    seguir vivo."""
+    """The network can have a bad day. The loop has to log the error and stay
+    alive."""
 
     async def revienta(*a, **kw):
         raise RuntimeError("Overture no contesta")
@@ -219,8 +220,8 @@ async def test_un_paso_que_explota_no_mata_el_bucle(base, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_el_bucle_encadena_pasos_sin_esperar_un_timer(base, monkeypatch):
-    """Lo que motivó el cambio: con cola, las etapas se hacen seguidas en vez
-    de una cada 6 horas."""
+    """What prompted the change: with a queue, the stages run back to back instead
+    of one every 6 hours."""
     hechos = []
     _mockear(monkeypatch, hechos)
     monkeypatch.setattr(orquestador.get_config(), "pausa_trabajando_seg", 0)
@@ -243,7 +244,7 @@ async def test_el_bucle_encadena_pasos_sin_esperar_un_timer(base, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_la_actividad_queda_limpia_despues_de_cada_paso(base, monkeypatch):
-    """Si `terminar()` no se llama, el panel muestra "trabajando" para siempre."""
+    """If `terminar()` is not called, the panel shows "trabajando" forever."""
     hechos = []
     _mockear(monkeypatch, hechos)
     with db.sesion() as s:
@@ -258,7 +259,7 @@ async def test_la_actividad_queda_limpia_despues_de_cada_paso(base, monkeypatch)
 @pytest.mark.asyncio
 async def test_la_actividad_no_queda_colgada_si_el_paso_falla(base, monkeypatch):
     hechos = []
-    _mockear(monkeypatch, hechos)  # la vuelta sigue con las otras etapas: nada de red
+    _mockear(monkeypatch, hechos)  # the round goes on with the other stages: no network
 
     async def revienta(limite):
         raise RuntimeError("sin red")
@@ -273,7 +274,7 @@ async def test_la_actividad_no_queda_colgada_si_el_paso_falla(base, monkeypatch)
     assert not ACTIVIDAD.ocupado
 
 
-# ---------------------------------------------- una auditoría rota se nombra
+# --------------------------------------------------- a broken audit is named
 
 
 @pytest.mark.asyncio
@@ -297,11 +298,11 @@ async def test_si_falla_la_auditoria_el_paso_lo_dice_y_no_prospecta(base, monkey
     assert hechos == []
 
 
-# ------------------------------------------------------- aviso de estancamiento
+# ---------------------------------------------------------------- stall warning
 
 
 def test_la_racha_avisa_una_vez_y_arranca_de_cero_cuando_vuelve_a_andar():
-    """A 15 minutos de pausa, un aviso por fallo serían 96 líneas por día."""
+    """With a 15-minute pause, one warning per failure would be 96 lines a day."""
     racha = orquestador.RachaDeFallos(tope=3)
 
     assert racha.fallo("prospeccion", "Overture no contesta") is None
@@ -326,9 +327,10 @@ def test_una_racha_no_contamina_a_otra_etapa():
 
 @pytest.mark.asyncio
 async def test_a_los_tres_fallos_seguidos_avisa_y_avisa_una_sola_vez(base, monkeypatch, caplog):
-    """El bucle atrapaba todo y sólo logueaba cada fallo: una caída persistente
-    de Overture o de Supabase reintentaba cada 15 minutos para siempre. Ahora la
-    racha deja UN aviso en el log y el panel la ve en `RachaDeFallos.estancadas`."""
+    """The loop caught everything and only logged each failure: a persistent
+    outage of Overture or Supabase retried every 15 minutes forever. Now the streak
+    leaves ONE warning in the log and the panel sees it in
+    `RachaDeFallos.estancadas`."""
     monkeypatch.setattr(orquestador.get_config(), "pausa_esperando_seg", 0)
     monkeypatch.setattr(orquestador.get_config(), "pausa_trabajando_seg", 0)
 
@@ -369,7 +371,7 @@ async def test_con_menos_de_tres_fallos_no_molesta(base, monkeypatch, caplog):
     assert racha.estancadas() == []
 
 
-# ------------------------------------------------ el servicio, sin canales
+# ------------------------------------------- the service, with no channels
 
 
 @pytest.mark.asyncio
@@ -391,7 +393,7 @@ async def test_el_servicio_levanta_el_bucle_y_le_pasa_la_racha_al_panel(base, mo
 
     await servicio._al_arrancar()
     try:
-        # Una vuelta del loop para que el bucle haga su primer paso.
+        # One turn of the event loop so the loop takes its first step.
         for _ in range(20):
             if hechos:
                 break

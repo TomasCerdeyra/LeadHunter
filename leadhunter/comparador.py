@@ -1,15 +1,15 @@
-"""Compara la cobertura de datos de contacto entre proveedores.
+"""Compares contact-data coverage between providers.
 
-Existe para responder con datos una pregunta que cuesta plata: ¿vale la pena
-poner la tarjeta en Google Cloud, o alcanza con OpenStreetMap?
+It exists to answer, with data, a question that costs money: is it worth putting
+a card on Google Cloud, or is OpenStreetMap enough?
 
-Corre el mismo rubro y la misma ciudad por los dos lados y compara lo único que
-importa: **cuántos de los negocios encontrados se pueden efectivamente contactar**.
-Un proveedor que devuelve 500 negocios sin teléfono vale menos que uno que
-devuelve 80 con WhatsApp.
+It runs the same category and city through both sides and compares the only
+thing that matters: **how many of the businesses found can actually be contacted**.
+A provider that returns 500 businesses with no phone is worth less than one that
+returns 80 with WhatsApp.
 
-Gasta pocas requests a propósito (`presupuesto`), para que la respuesta salga
-casi gratis del free tier.
+It spends few requests on purpose (`presupuesto`), so the answer comes almost
+free out of the free tier.
 """
 
 from dataclasses import dataclass
@@ -67,7 +67,7 @@ async def comparar(
     pais: str = "AR",
     presupuesto_google: int = 12,
 ) -> list[Cobertura]:
-    """Devuelve la cobertura de cada proveedor disponible para ese rubro y ciudad."""
+    """Returns the coverage of each available provider for that category and city."""
     from .config import get_config
     from .prospeccion.overpass import ProveedorOverpass
 
@@ -75,7 +75,7 @@ async def comparar(
     zona: Zona = await geocodificar(ciudad, pais)
     resultados: list[Cobertura] = []
 
-    # --- Proveedores gratuitos ---
+    # --- Free providers ---
     from .prospeccion.overture import ProveedorOverture
 
     for constructor in (ProveedorOverpass, ProveedorOverture):

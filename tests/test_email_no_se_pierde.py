@@ -1,13 +1,13 @@
-"""El lead al que sólo se llega por email no se puede perder en ningún tramo.
+"""A lead reachable only by email must not get lost at any stage.
 
-Dos bugs reales de la misma familia, que se encontraron porque la base tenía 0
-leads con email cuando el 63% de los negocios de Overture tiene uno:
+Two real bugs of the same family, found because the base had 0 leads with an
+email while 63% of Overture's businesses have one:
 
-1. La auditoría PISABA `detalle_diagnostico` entero, y ahí es donde la
-   prospección deja el email. Se borraba antes de llegar a guardarlo.
-2. El lead sin teléfono se archivaba en `vistos` ANTES de guardar el email, y
-   `vistos` no guarda emails. El negocio al que sólo se puede llegar por mail
-   se perdía para siempre.
+1. The audit OVERWROTE the whole `detalle_diagnostico`, and that is where
+   prospecting leaves the email. It was erased before it could be saved.
+2. A lead with no phone was archived in `vistos` BEFORE the email was saved,
+   and `vistos` does not keep emails. A business reachable only by email was
+   lost forever.
 """
 
 import pytest
@@ -41,7 +41,7 @@ def base(monkeypatch):
 
 
 def _lead_prospectado(email="dueño@gmail.com"):
-    """Un lead recién salido de la prospección: el email va en el detalle."""
+    """A lead fresh out of prospecting: the email goes in the detail."""
     with db.sesion() as s:
         lead = Lead(
             fuente=Fuente.OVERTURE,
@@ -58,10 +58,11 @@ def _lead_prospectado(email="dueño@gmail.com"):
 
 
 def _mockear_auditoria(monkeypatch, telefono):
-    """La auditoría real pega a sitios web; acá se le fija el resultado.
+    """The real audit hits websites; here its result is fixed.
 
-    Clave del test: `detalle` NO trae email — el auditor no lo conoce, sale del
-    proveedor. Ese es justo el escenario donde el merge importa.
+    Key to the test: `detalle` does NOT carry the email — the auditor does not know
+    it, it comes from the provider. That is exactly the case where the merge
+    matters.
     """
 
     class _Auditor:
@@ -94,9 +95,9 @@ async def test_la_auditoria_no_pisa_el_email_del_proveedor(base, monkeypatch):
     with db.sesion() as s:
         lead = s.get(Lead, lead_id)
         assert lead.estado is EstadoLead.AUDITADO
-        # El dato del auditor entró...
+        # The auditor's data went in...
         assert lead.detalle_diagnostico["nota"] == "solo instagram"
-        # ...y el del proveedor sobrevivió.
+        # ...and the provider's survived.
         assert lead.detalle_diagnostico["email"] == "dueño@gmail.com"
         assert lead.contacto_email is not None
         assert lead.contacto_email.email == "dueño@gmail.com"
@@ -104,9 +105,9 @@ async def test_la_auditoria_no_pisa_el_email_del_proveedor(base, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_sin_telefono_pero_con_email_sigue_siendo_lead(base, monkeypatch):
-    """Antes se archivaba y se perdía la dirección. Ahora queda para el mail."""
+    """It used to be archived and the address lost. Now it stays for email."""
     lead_id = _lead_prospectado()
-    _mockear_auditoria(monkeypatch, None)  # el auditor no encontró teléfono
+    _mockear_auditoria(monkeypatch, None)  # the auditor found no phone
 
     resumen = await auditoria_proceso.auditar_pendientes(limite=10)
 
@@ -114,7 +115,7 @@ async def test_sin_telefono_pero_con_email_sigue_siendo_lead(base, monkeypatch):
         lead = s.get(Lead, lead_id)
         assert lead is not None, "se archivó y se perdió el email"
         assert lead.estado is EstadoLead.AUDITADO
-        assert lead.contacto is None  # no hay a quién mandarle WhatsApp
+        assert lead.contacto is None  # no one to send a WhatsApp to
         assert lead.contacto_email.email == "dueño@gmail.com"
         assert s.scalar(select(Visto)) is None
 
@@ -124,7 +125,7 @@ async def test_sin_telefono_pero_con_email_sigue_siendo_lead(base, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_sin_telefono_y_sin_email_si_se_descarta(base, monkeypatch):
-    """Sin ninguna forma de llegarle no es un lead: se archiva como siempre."""
+    """With no way to reach it, it is not a lead: it is archived as always."""
     lead_id = _lead_prospectado(email=None)
     _mockear_auditoria(monkeypatch, None)
 
@@ -141,8 +142,8 @@ async def test_sin_telefono_y_sin_email_si_se_descarta(base, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_el_lead_solo_email_no_traba_el_bucle(base, monkeypatch):
-    """Ya auditado, no puede seguir contando como cola: el agente giraría para
-    siempre sin bajar nunca el contador."""
+    """Once audited, it cannot keep counting as queue: the agent would spin
+    forever without ever lowering the counter."""
     from leadhunter.orquestador import cola_pendiente
 
     _lead_prospectado()

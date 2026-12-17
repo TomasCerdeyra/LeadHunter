@@ -1,14 +1,14 @@
-"""Qué está haciendo el agente en este momento.
+"""What the agent is doing right now.
 
-El panel decía "trabajando" y nada más, que en la práctica no informa nada: el
-ciclo corre cada 6 horas, así que el 99% del tiempo el agente está esperando, y
-"trabajando" hacía pensar que estaba buscando en ese instante.
+The panel used to say "working" and nothing else, which in practice tells you
+nothing: the cycle runs every 6 hours, so 99% of the time the agent is waiting,
+and "working" made it look like it was searching at that very moment.
 
-Acá se lleva registro de la última acción y de si hay algo corriendo ahora, para
-poder mostrar la diferencia entre "prendido" y "haciendo algo".
+This keeps track of the last action and of whether something is running now, so
+the panel can tell "switched on" apart from "doing something".
 
-Vive en memoria del proceso a propósito: es información de la corrida actual, no
-historia que valga la pena guardar en la base.
+It lives in process memory on purpose: it is information about the current run,
+not history worth storing in the database.
 """
 
 import threading
@@ -18,9 +18,9 @@ from datetime import UTC, datetime
 
 @dataclass
 class Actividad:
-    """Estado en vivo del agente."""
+    """Live state of the agent."""
 
-    tarea: str | None = None  # qué está haciendo AHORA, o None si espera
+    tarea: str | None = None  # what it is doing NOW, or None while waiting
     detalle: str = ""
     desde: datetime | None = None
 
@@ -69,6 +69,6 @@ class Actividad:
         }
 
 
-# Una sola instancia para todo el proceso: el bot, el scheduler y el panel viven
-# en el mismo, así que todos ven lo mismo.
+# A single instance for the whole process: the bot, the scheduler and the panel
+# all live in it, so they all see the same thing.
 ACTIVIDAD = Actividad()

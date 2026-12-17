@@ -1,8 +1,8 @@
-"""Tests de normalización de teléfonos argentinos.
+"""Tests of Argentine phone normalization.
 
-El caso que motiva la mitad de estos tests: un bug donde `+54911...` estaba en la
-lista de prefijos a descartar (parecía el 911 de emergencias) y eso rechazaba en
-silencio a todos los celulares de Buenos Aires.
+The case behind half of these tests: a bug where `+54911...` was on the list of
+prefixes to discard (it looked like the 911 emergency number), which silently
+rejected every mobile in Buenos Aires.
 """
 
 import pytest
@@ -25,7 +25,7 @@ from leadhunter.auditoria.telefono import (
     ],
 )
 def test_celulares_porteños_todos_al_mismo_e164(entrada: str):
-    """Todas estas escrituras son el mismo número y tienen que converger."""
+    """All of these spellings are the same number and must converge."""
     resultado = normalizar_telefono(entrada)
     assert resultado is not None, f"{entrada!r} fue rechazado y es un celular válido"
     e164, es_movil = resultado
@@ -49,7 +49,7 @@ def test_celulares_del_interior(entrada: str, esperado: str):
 
 
 def test_los_moviles_llevan_el_9_para_que_wa_me_funcione():
-    """Sin el 9 después del +54, el link de WhatsApp no abre el chat."""
+    """Without the 9 after +54, the WhatsApp link does not open the chat."""
     e164, _ = normalizar_telefono("011 15-3456-7890")
     assert e164.startswith("+549")
 
@@ -78,13 +78,13 @@ def test_se_rechaza_lo_que_no_sirve(basura: str):
 
 
 def test_el_15_mal_puesto_se_tolera():
-    """'+54 221 15 4123456' está técnicamente mal formado pero se ve todo el tiempo."""
+    """'+54 221 15 4123456' is technically malformed but shows up all the time."""
     resultado = normalizar_telefono("+54 221 15 4123456")
     assert resultado is not None
     assert resultado[0] == "+5492214123456"
 
 
-# --- Links de WhatsApp ----------------------------------------------------
+# --- WhatsApp links -------------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -106,7 +106,7 @@ def test_link_whatsapp_sin_numero():
     assert numero_desde_link_whatsapp("https://instagram.com/negocio") is None
 
 
-# --- Extracción desde texto ----------------------------------------------
+# --- Extraction from text ------------------------------------------------
 
 
 def test_extraer_telefonos_de_texto():
@@ -126,11 +126,11 @@ def test_extraer_respeta_el_limite():
     assert len(extraer_telefonos_de_texto(texto, limite=3)) <= 3
 
 
-# --- Números ambiguos (el 84% de los datos reales) ------------------------
+# --- Ambiguous numbers (84% of the real data) -----------------------------
 #
-# En Argentina lo único que separa un móvil de una fija en E.164 es el 9 después
-# del +54. Las bases de datos suelen omitirlo, y entonces el número es
-# indistinguible. Tratarlos como fija descartaba a la mayoría de los leads.
+# In Argentina the only thing that tells a mobile from a landline in E.164 is
+# the 9 after +54. Databases tend to omit it, and then the number is
+# indistinguishable. Treating them as landlines discarded most of the leads.
 
 
 @pytest.mark.parametrize(
@@ -153,7 +153,7 @@ def test_los_numeros_con_9_no_son_ambiguos(e164: str):
 def test_un_numero_extranjero_no_es_ambiguo():
     from leadhunter.auditoria.telefono import es_ambiguo_ar
 
-    assert not es_ambiguo_ar("+5511987654321")  # Brasil
+    assert not es_ambiguo_ar("+5511987654321")  # Brazil
 
 
 def test_ante_la_duda_se_prueba_como_celular():
@@ -169,7 +169,7 @@ def test_un_movil_confirmado_no_se_toca():
 
 
 def test_agregar_el_9_da_un_movil_valido():
-    """La razón por la que el número es ambiguo y no simplemente una fija."""
+    """Why the number is ambiguous and not simply a landline."""
     import phonenumbers
     from phonenumbers import PhoneNumberType
 

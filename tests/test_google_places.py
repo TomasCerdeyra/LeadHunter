@@ -1,8 +1,8 @@
-"""Google Places como fuente principal: barrido de la ciudad rubro por rubro.
+"""Google Places as the main source: sweeping the city rubro by rubro.
 
-Google no tiene un "dame todo lo que hay en esta caja": cada búsqueda es por
-texto y tipo. Así que barrer la ciudad es recorrer el catálogo de rubros, y cada
-resultado ya sabe de qué rubro vino.
+Google has no "give me everything in this box": every search is by text and
+type. So sweeping the city means walking the rubro catalog, and each result
+already knows which rubro it came from.
 """
 
 import json
@@ -35,7 +35,7 @@ def base(monkeypatch):
 
 @pytest.fixture
 def catalogo_chico(monkeypatch):
-    """Dos rubros alcanzan para probar el recorrido y el duplicado."""
+    """Two rubros are enough to test the walk and the duplicate."""
     chico = {k: rubros.RUBROS[k] for k in ("carniceria", "almacen")}
     monkeypatch.setattr(rubros, "RUBROS", chico)
     return chico
@@ -94,7 +94,7 @@ async def test_sin_rubro_recorre_el_catalogo_y_etiqueta_cada_resultado(base, cat
         ("almacenes y despensas", "grocery_store"),
     }
     rubro_de = {n.place_id: n.rubro for n in negocios}
-    # El que vino de dos rubros aparece una sola vez, con el primero.
+    # The one that came from two rubros shows up only once, with the first.
     assert rubro_de == {"c1": "carniceria", "a1": "almacen", "x1": "carniceria"}
 
 
@@ -144,7 +144,8 @@ async def test_el_business_status_se_vuelve_vitalidad(base, catalogo_chico, sin_
 
 
 def test_el_catalogo_completo_se_puede_pedir_a_google():
-    """Sin consulta el rubro no se puede pedir; el tipo es opcional (ver tipos_google)."""
+    """Without a query the rubro cannot be requested; the type is optional (see
+    tipos_google)."""
     for r in rubros.RUBROS.values():
         assert r.consulta_google, r.clave
     for clave in ("carniceria", "almacen", "barberia", "bar"):
@@ -152,7 +153,8 @@ def test_el_catalogo_completo_se_puede_pedir_a_google():
 
 
 async def test_la_auditoria_no_pisa_la_vitalidad_de_google(base, monkeypatch):
-    """Google dice si el local abre; la auditoría sólo ve la web. Manda Google."""
+    """Google says whether the place is open; the audit only sees the website.
+    Google wins."""
     from leadhunter.auditoria import proceso as auditoria_proceso
     from leadhunter.auditoria.auditor import ResultadoAuditoria
     from leadhunter.models import Diagnostico, EstadoLead, Fuente

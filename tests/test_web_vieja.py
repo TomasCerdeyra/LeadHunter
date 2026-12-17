@@ -1,23 +1,23 @@
-"""El diagnóstico WEB_VIEJA: el segundo producto, sobre el único segmento vivo.
+"""The WEB_VIEJA diagnosis: the second product, on the only live segment.
 
-Hasta acá el diagnóstico era binario y todo lo que miraba era técnico: viewport,
-HTTPS, certificado, velocidad, contenido, título. Una web hecha en 2011 que
-técnicamente anda bien —certificado válido, carga en un segundo, tiene
-viewport— salía `WEB_OK` y se daba por perdida, cuando es exactamente el cliente
-del producto de remodelación.
+Until now the diagnosis was binary and everything it looked at was technical:
+viewport, HTTPS, certificate, speed, content, title. A website built in 2011
+that technically works fine —valid certificate, loads in a second, has a
+viewport— came out `WEB_OK` and was written off, when it is exactly the client
+of the remodeling product.
 
-Lo que fijan estos tests, en orden de importancia:
+What these tests pin, in order of importance:
 
-1. Que varias señales de antigüedad juntas den `WEB_VIEJA`, y que una sola no
-   alcance. El umbral no está calibrado contra datos reales (ver
-   `auditoria/antiguedad.py`), así que lo que se puede fijar hoy no es el número
-   exacto sino la forma del criterio: acumulativo y con piso.
-2. Que un problema técnico siga ganando. Un certificado vencido se le muestra al
-   dueño en dos segundos; "está vieja" se discute.
-3. Que quede el rastro de qué señales dispararon, que es lo único que va a
-   permitir recalibrar sin volver a bajar el HTML de toda la base.
-4. Que herede la vitalidad de una web que responde. Es la ventaja entera del
-   segmento: el servidor contestó, alguien paga el hosting.
+1. That several age signals together give `WEB_VIEJA`, and that one alone is
+   not enough. The threshold is not calibrated against real data (see
+   `auditoria/antiguedad.py`), so what can be pinned today is not the exact
+   number but the shape of the criterion: cumulative and with a floor.
+2. That a technical problem still wins. An expired certificate is shown to the
+   owner in two seconds; "it is old" is debatable.
+3. That a trail of which signals fired is left, which is the only thing that
+   will allow recalibrating without downloading the whole base's HTML again.
+4. That it inherits the vitality of a website that answers. It is the segment's
+   whole advantage: the server answered, someone pays for hosting.
 """
 
 from datetime import UTC, datetime
@@ -53,8 +53,8 @@ RELLENO = (
     "las mejores marcas del mercado desde hace más de treinta años."
 )
 
-# Una web de 2009 que técnicamente no tiene nada roto: viewport, título,
-# descripción, HTTPS y contenido de sobra. Antes de esta fase salía WEB_OK.
+# A 2009 website with nothing technically broken: viewport, title,
+# description, HTTPS and plenty of content. Before this phase it came out WEB_OK.
 WEB_DE_2009 = f"""
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
   "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
@@ -73,8 +73,8 @@ WEB_DE_2009 = f"""
 </body></html>
 """
 
-# La misma ferretería, rehecha este año. Ninguna señal: doctype HTML5, sin
-# tablas, jQuery al día, Open Graph puesto y el footer con el año corriente.
+# The same hardware store, rebuilt this year. No signal: HTML5 doctype, no
+# tables, up-to-date jQuery, Open Graph set and the footer with the current year.
 WEB_MODERNA = f"""
 <!doctype html>
 <html><head>
@@ -99,12 +99,12 @@ async def auditor():
     await a.cerrar()
 
 
-# --- El criterio ----------------------------------------------------------
+# --- The criterion --------------------------------------------------------
 
 
 @respx.mock
 async def test_varias_senales_juntas_dan_web_vieja(auditor: Auditor):
-    """Ninguna señal es concluyente sola; seis juntas no dejan mucha duda."""
+    """No signal is conclusive alone; six together leave little doubt."""
     respx.get("https://tornillo.com.ar").mock(return_value=httpx.Response(200, html=WEB_DE_2009))
     r = await auditor.auditar("https://tornillo.com.ar", "011 15-3456-7890")
     assert r.diagnostico is Diagnostico.WEB_VIEJA
@@ -120,10 +120,10 @@ async def test_una_web_moderna_sigue_siendo_web_ok(auditor: Auditor):
 
 @respx.mock
 async def test_que_le_falte_open_graph_no_alcanza(auditor: Auditor):
-    """La señal más débil de todas, y sola no puede mandar a nadie al segmento.
+    """The weakest signal of all, and alone it cannot send anyone to the segment.
 
-    Un sitio nuevo y austero puede perfectamente no tener Open Graph. Si esto
-    alcanzara, el segmento de remodelación se llenaría de webs de este año.
+    A new, sober site can very well lack Open Graph. If this were enough, the
+    remodeling segment would fill up with this year's websites.
     """
     respx.get("https://tornillo.com.ar").mock(
         return_value=httpx.Response(
@@ -140,10 +140,10 @@ async def test_que_le_falte_open_graph_no_alcanza(auditor: Auditor):
 
 @respx.mock
 async def test_dos_senales_flojas_tampoco_alcanzan(auditor: Auditor):
-    """Hay un piso de puntaje además del mínimo de dos señales.
+    """There is a score floor on top of the minimum of two signals.
 
-    Sin Open Graph y con el footer un par de años atrasado le pasa a media
-    internet, incluidos sitios que se mantienen.
+    No Open Graph and a footer a couple of years behind happens to half the
+    internet, including sites that are maintained.
     """
     html = (
         WEB_MODERNA.replace('<meta property="og:title" content="Ferretería El Tornillo">', "")
@@ -159,11 +159,11 @@ async def test_dos_senales_flojas_tampoco_alcanzan(auditor: Auditor):
 
 @respx.mock
 async def test_un_problema_tecnico_le_gana_a_la_antiguedad(auditor: Auditor):
-    """Los diagnósticos no se pisan: lo que se puede comprobar en el acto gana.
+    """Diagnoses do not override each other: what can be checked on the spot wins.
 
-    Un sitio sin viewport es una web que no anda en el celular, y eso se le
-    muestra al dueño en dos segundos con su propio teléfono. "Está vieja" es un
-    argumento discutible, y no conviene cambiar uno por el otro.
+    A site without a viewport is a website that does not work on a phone, and that
+    can be shown to the owner in two seconds on their own phone. "It is old" is a
+    debatable argument, and trading one for the other is not worth it.
     """
     respx.get("https://tornillo.com.ar").mock(
         return_value=httpx.Response(
@@ -176,17 +176,17 @@ async def test_un_problema_tecnico_le_gana_a_la_antiguedad(auditor: Auditor):
     r = await auditor.auditar("https://tornillo.com.ar", "011 15-3456-7890")
     assert r.diagnostico is Diagnostico.WEB_DEFICIENTE
     assert r.detalle["sin_viewport"] is True
-    # Pero la evidencia de antigüedad se guarda igual: el día que exista la
-    # oferta de remodelación, éste también es cliente.
+    # But the age evidence is kept anyway: the day the remodeling offer exists,
+    # this one is a client too.
     assert r.detalle["senales_antiguedad"], "se midió y se tiró"
 
 
-# --- El rastro para recalibrar -------------------------------------------
+# --- The trail for recalibrating -----------------------------------------
 
 
 @respx.mock
 async def test_el_detalle_guarda_que_senales_lo_dispararon(auditor: Auditor):
-    """Sin esto, cambiar el umbral obliga a volver a bajar el HTML de toda la base."""
+    """Without this, changing the threshold means fetching every site's HTML again."""
     respx.get("https://tornillo.com.ar").mock(return_value=httpx.Response(200, html=WEB_DE_2009))
     r = await auditor.auditar("https://tornillo.com.ar", "011 15-3456-7890")
 
@@ -200,34 +200,34 @@ async def test_el_detalle_guarda_que_senales_lo_dispararon(auditor: Auditor):
         "copyright_viejo",
         "sin_open_graph",
     }
-    # El peso queda grabado junto al hallazgo, no sólo el nombre: cuando los
-    # pesos se recalibren hay que poder comparar contra los de hoy.
+    # The weight is stored next to the finding, not just the name: when the
+    # weights are recalibrated, there must be a way to compare against today's.
     assert senales["generador_discontinuado"] == 3
     assert r.detalle["puntaje_antiguedad"] == sum(senales.values())
-    # Y la evidencia cruda, que es lo que se le puede mostrar al dueño.
+    # And the raw evidence, which is what can be shown to the owner.
     assert r.detalle["anio_copyright"] == 2009
     assert r.detalle["jquery_version"] == "1.7"
     assert "FrontPage" in r.detalle["generador"]
 
 
 def test_el_veredicto_se_puede_recalcular_desde_el_detalle_guardado():
-    """`reparar.py` lo necesita: recalcular sin volver a parsear el HTML."""
+    """`reparar.py` needs it: recompute without parsing the HTML again."""
     detalle = {"senales_antiguedad": {"flash": 3, "sin_open_graph": 1}, "puntaje_antiguedad": 4}
     assert es_web_vieja(detalle)
     assert not es_web_vieja({"senales_antiguedad": {}, "puntaje_antiguedad": 0})
-    # Un detalle de antes de esta fase no tiene las claves y no rompe nada.
+    # A detail from before this phase lacks the keys and breaks nothing.
     assert not es_web_vieja({"tiene_web": True, "responde": True})
 
 
-# --- Vitalidad ------------------------------------------------------------
+# --- Vitality -------------------------------------------------------------
 
 
 @respx.mock
 async def test_una_web_vieja_queda_con_vitalidad_de_web_que_responde(auditor: Auditor):
-    """Es la ventaja entera del segmento sobre SIN_WEB y SOLO_REDES.
+    """It is the segment's whole advantage over SIN_WEB and SOLO_REDES.
 
-    Los dos diagnósticos que el sistema manda primero no prueban nada sobre si
-    el negocio sigue abierto. Acá el servidor contestó: alguien paga el hosting.
+    The two diagnoses the system sends first prove nothing about whether the
+    business is still open. Here the server answered: someone pays for hosting.
     """
     respx.get("https://tornillo.com.ar").mock(return_value=httpx.Response(200, html=WEB_DE_2009))
     r = await auditor.auditar("https://tornillo.com.ar", "011 15-3456-7890")
@@ -235,22 +235,23 @@ async def test_una_web_vieja_queda_con_vitalidad_de_web_que_responde(auditor: Au
     assert r.vitalidad is Vitalidad.WEB_RESPONDE
 
 
-# --- Dónde queda en el embudo --------------------------------------------
+# --- Where it sits in the funnel -----------------------------------------
 
 
 def test_web_vieja_no_entra_a_la_cola_de_mensajes():
-    """El prompt de hoy abre diciendo "vi que no tenés página".
+    """Today's prompt opens by saying "vi que no tenés página".
 
-    Decirle eso a alguien que sí tiene, y que además la está pagando, no es un
-    mensaje flojo: es falso, y quema el contacto para el día que exista la
-    oferta de remodelación. Entra cuando haya un prompt propio.
+    Telling that to someone who does have one, and pays for it too, is not a weak
+    message: it is false, and it burns the contact for the day the remodeling
+    offer exists. It goes in once it has a prompt of its own.
     """
     assert Diagnostico.WEB_VIEJA not in DIAGNOSTICOS_VENDIBLES
 
 
 def test_esta_arriba_de_web_ok_y_abajo_de_todo_lo_vendible():
-    """Es peor oportunidad que SIN_WEB para el producto de hoy —ya tiene web—
-    pero es el único segmento con vida probada, y eso lo despega de WEB_OK."""
+    """It is a worse opportunity than SIN_WEB for today's product —it already has
+    a website— but it is the only segment with proven life, and that sets it apart
+    from WEB_OK."""
     prioridad = PRIORIDAD_DIAGNOSTICO[Diagnostico.WEB_VIEJA]
     assert prioridad > max(PRIORIDAD_DIAGNOSTICO[d] for d in DIAGNOSTICOS_VENDIBLES)
     assert prioridad < PRIORIDAD_DIAGNOSTICO[Diagnostico.WEB_OK]
@@ -265,7 +266,7 @@ def test_un_web_vieja_no_es_vendible_aunque_tenga_telefono():
     assert not r.es_vendible
 
 
-# --- El paso por el pipeline ---------------------------------------------
+# --- Going through the pipeline ------------------------------------------
 
 
 @pytest.fixture
@@ -280,7 +281,7 @@ def base(monkeypatch):
 
 
 async def test_un_web_vieja_se_conserva_entero_y_sin_mensaje(base, monkeypatch):
-    """Mismo tratamiento que el WEB_OK: se guarda todo, no se le escribe nada."""
+    """Same treatment as WEB_OK: everything is kept, nothing is written to it."""
 
     class _Auditor:
         def __init__(self, *a, **kw):
@@ -329,19 +330,19 @@ async def test_un_web_vieja_se_conserva_entero_y_sin_mensaje(base, monkeypatch):
         assert lead.estado is EstadoLead.NO_VENDIBLE, "no puede entrar a la cola de mensajes"
         assert lead.diagnostico is Diagnostico.WEB_VIEJA
         assert lead.vitalidad is Vitalidad.WEB_RESPONDE
-        # No se le crea Contacto: no tiene que ocupar un lugar en el dedupe de
-        # teléfonos de un producto que todavía no se le vende.
+        # No Contacto is created: it must not take a slot in the phone dedupe of a
+        # product that is not sold to it yet.
         assert lead.contacto is None
-        # Y las señales quedan en la base, que es lo que hace consultable y
-        # calibrable al segmento.
+        # And the signals stay in the base, which is what makes the segment
+        # queryable and calibratable.
         assert lead.detalle_diagnostico["senales_antiguedad"] == {"flash": 3, "copyright_viejo": 2}
 
 
-# --- Recalcular la base sin volver a barrer -------------------------------
+# --- Recomputing the base without re-sweeping -----------------------------
 
 
 def _web_ok_guardado(place_id: str = "p-guardado") -> int:
-    """Un lead que la auditoría vieja dejó en NO_VENDIBLE por salir WEB_OK."""
+    """A lead the old audit left as NO_VENDIBLE for coming out WEB_OK."""
     with db.sesion() as s:
         lead = Lead(
             fuente=Fuente.OVERTURE,
@@ -363,7 +364,7 @@ def _web_ok_guardado(place_id: str = "p-guardado") -> int:
 
 @respx.mock
 async def test_el_dry_run_informa_pero_no_toca_nada(base):
-    """Es el default del comando: primero se ve cuántos son, después se aplica."""
+    """It is the command's default: first see how many there are, then apply."""
     from leadhunter.reparar import rediagnosticar_web_vieja
 
     lead_id = _web_ok_guardado()
@@ -379,7 +380,7 @@ async def test_el_dry_run_informa_pero_no_toca_nada(base):
 
 @respx.mock
 async def test_aplicar_reclasifica_sin_volver_a_barrer_la_ciudad(base):
-    """La prospección es lo caro; esto sólo vuelve a bajar el HTML."""
+    """Prospecting is the expensive part; this only downloads the HTML again."""
     from leadhunter.reparar import rediagnosticar_web_vieja
 
     lead_id = _web_ok_guardado()
@@ -391,7 +392,7 @@ async def test_aplicar_reclasifica_sin_volver_a_barrer_la_ciudad(base):
     with db.sesion() as s:
         lead = s.get(Lead, lead_id)
         assert lead.diagnostico is Diagnostico.WEB_VIEJA
-        # Baja de prioridad 99 a 4, y sigue sin poder recibir un mensaje.
+        # Drops from priority 99 to 4, and still cannot receive a message.
         assert lead.prioridad == PRIORIDAD_DIAGNOSTICO[Diagnostico.WEB_VIEJA] * 10
         assert lead.estado is EstadoLead.NO_VENDIBLE
         assert lead.vitalidad is Vitalidad.WEB_RESPONDE
@@ -415,11 +416,11 @@ async def test_el_que_sigue_moderno_se_queda_como_esta(base):
 
 @respx.mock
 async def test_un_sitio_que_hoy_se_cayo_no_se_toca(base):
-    """Volverlo vendible es una re-auditoría completa, no un rediagnóstico.
+    """Making it sellable is a full re-audit, not a re-diagnosis.
 
-    Habría que crearle `Contacto`, pasarlo por el dedupe de teléfonos y meterlo
-    en la cola de mensajes. Este comando hace una sola cosa; se informa y se
-    deja quieto.
+    It would need a `Contacto`, a pass through the phone dedupe and a place in the
+    message queue. This command does one thing only; it reports and leaves it
+    alone.
     """
     from leadhunter.reparar import rediagnosticar_web_vieja
 

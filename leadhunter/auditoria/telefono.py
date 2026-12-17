@@ -1,16 +1,16 @@
-"""Normalización de teléfonos argentinos a E.164, que es más traicionero de lo que parece.
+"""Normalizing Argentine phone numbers to E.164, which is trickier than it looks.
 
-Los formatos que vas a encontrar en la vida real para el MISMO número:
+The formats you will find in real life for the SAME number:
 
-    0221 15-4123456      (nacional con 0 y 15)
-    221 4123456          (sin prefijos)
-    +54 221 15 4123456   (internacional con 15, técnicamente mal formado)
-    +54 9 221 4123456    (la forma correcta)
-    (0221) 412-3456      (línea fija)
+    0221 15-4123456      (national with 0 and 15)
+    221 4123456          (no prefixes)
+    +54 221 15 4123456   (international with 15, technically malformed)
+    +54 9 221 4123456    (the correct form)
+    (0221) 412-3456      (landline)
 
-WhatsApp sólo acepta el formato `549` + área + número, sin el 0 y sin el 15.
-Meter esto a mano con regex es una fábrica de bugs, así que usamos libphonenumber
-(la misma librería que usa Google) vía `phonenumbers`.
+WhatsApp only accepts the `549` + area + number format, without the 0 and the 15.
+Hand-rolling this with regexes is a bug factory, so we use libphonenumber (the
+same library Google uses) via `phonenumbers`.
 """
 
 import re
@@ -27,20 +27,21 @@ TIPOS_MOVILES = {
     PhoneNumberType.FIXED_LINE_OR_MOBILE,
 }
 
-# Números que aparecen en las webs pero no son de un negocio en particular:
-# 0800/0810 (líneas gratuitas de cadenas) y 0600 (premium).
+# Numbers that show up on websites but don't belong to any particular business:
+# 0800/0810 (chains' toll-free lines) and 0600 (premium).
 #
-# OJO: no agregar acá "+54911". Parece el 911 de emergencias pero es el prefijo
-# de TODOS los celulares de Buenos Aires (+54 9 11 ...), que son la mayoría de
-# los leads del país. Tenerlo en esta lista descartaba silenciosamente casi todo.
+# WARNING: do not add "+54911" here. It looks like the 911 emergency number, but
+# it is the prefix of EVERY Buenos Aires mobile (+54 9 11 ...), which are most of
+# the country's leads. Having it in this list silently discarded almost everything.
 PREFIJOS_INUTILES = ("+54800", "+54810", "+54600")
 
 
 def normalizar_telefono(crudo: str, pais: str = "AR") -> tuple[str, bool] | None:
-    """Devuelve (numero_e164, es_movil) o None si el número no sirve.
+    """Returns (numero_e164, es_movil), or None if the number is unusable.
 
-    `es_movil` importa porque un celular casi seguro tiene WhatsApp y una línea
-    fija casi seguro que no (salvo WhatsApp Business, que existe pero es minoría).
+    `es_movil` matters because a mobile almost certainly has WhatsApp and a
+    landline almost certainly doesn't (except WhatsApp Business, which exists but
+    is a minority).
     """
     if not crudo:
         return None
@@ -52,8 +53,8 @@ def normalizar_telefono(crudo: str, pais: str = "AR") -> tuple[str, bool] | None
         return None
 
     if not phonenumbers.is_valid_number(numero):
-        # Caso típico argentino: "+54 221 15 4123456" con el 15 adentro, que
-        # libphonenumber rechaza. Se saca el 15 y se reintenta.
+        # Typical Argentine case: "+54 221 15 4123456" with the 15 inside, which
+        # libphonenumber rejects. Strip the 15 and retry.
         limpio = re.sub(r"(?<=\d)\s*15\s*(?=\d)", "", texto, count=1)
         if limpio != texto:
             try:
@@ -70,9 +71,9 @@ def normalizar_telefono(crudo: str, pais: str = "AR") -> tuple[str, bool] | None
     tipo = phonenumbers.number_type(numero)
     es_movil = tipo in TIPOS_MOVILES or _celular_sin_9_en_area_de_4(numero, pais)
 
-    # Argentina: los móviles en E.164 llevan el 9 después del +54. Si
-    # libphonenumber lo marcó como móvil pero no puso el 9, lo agregamos —
-    # sin eso el link de wa.me no abre el chat.
+    # Argentina: mobiles in E.164 carry a 9 after the +54. If libphonenumber
+    # flagged it as mobile but didn't add the 9, we add it; without it the
+    # wa.me link doesn't open the chat.
     if es_movil and pais == "AR" and e164.startswith("+54") and not e164.startswith("+549"):
         e164 = "+549" + e164[3:]
 
@@ -99,10 +100,10 @@ def _celular_sin_9_en_area_de_4(numero: phonenumbers.PhoneNumber, pais: str) -> 
 
 
 def extraer_telefonos_de_texto(texto: str, pais: str = "AR", limite: int = 10) -> list[str]:
-    """Saca todos los teléfonos válidos de un bloque de texto (HTML ya limpiado).
+    """Extracts every valid phone number from a block of text (HTML already cleaned).
 
-    Usa el matcher de libphonenumber en vez de una regex propia: reconoce los
-    formatos reales sin que haya que enumerarlos.
+    It uses libphonenumber's matcher instead of a home-made regex: it recognizes
+    real-world formats without having to enumerate them.
     """
     encontrados: list[str] = []
     vistos: set[str] = set()
@@ -125,26 +126,26 @@ def extraer_telefonos_de_texto(texto: str, pais: str = "AR", limite: int = 10) -
 
 
 def es_ambiguo_ar(e164: str) -> bool:
-    """True si es un número argentino del que NO se puede saber si es celular.
+    """True if it is an Argentine number for which we CANNOT tell whether it is a mobile.
 
-    En Argentina lo único que distingue un móvil de una fija en E.164 es el 9
-    después del +54. Un número guardado como `+542214774870` puede ser cualquiera
-    de las dos cosas, y no hay forma de averiguarlo: libphonenumber le dice
-    FIXED_LINE porque le falta el 9, pero si se lo agregás da un móvil válido.
+    In Argentina the only thing that tells a mobile from a landline in E.164 is
+    the 9 after the +54. A number stored as `+542214774870` can be either, and
+    there is no way to find out: libphonenumber calls it FIXED_LINE because the 9
+    is missing, but if you add it you get a valid mobile.
 
-    Y esto no es un caso raro: en Overture Maps, 160 de 190 teléfonos de
-    gimnasios de La Plata vienen así. Tratarlos como fijas descartaba de hecho al
-    84% de los leads.
+    And this is not a rare case: in Overture Maps, 160 of 190 gym phone numbers
+    in La Plata come like this. Treating them as landlines effectively discarded
+    84% of the leads.
     """
     return e164.startswith("+54") and not e164.startswith("+549")
 
 
 def variante_whatsapp(e164: str, pais: str = "AR") -> str:
-    """La forma del número con la que conviene intentar el link de WhatsApp.
+    """The form of the number worth trying for the WhatsApp link.
 
-    Ante la duda se asume móvil: un negocio que atiende por WhatsApp lo hace
-    desde un celular. Si no era, WhatsApp avisa que el número no existe y el
-    costo fue un toque de pantalla.
+    When in doubt, assume mobile: a business that answers on WhatsApp does so
+    from a mobile phone. If it wasn't one, WhatsApp says the number doesn't
+    exist and the cost was one tap on the screen.
     """
     if pais == "AR" and es_ambiguo_ar(e164):
         return "+549" + e164[3:]
@@ -152,10 +153,10 @@ def variante_whatsapp(e164: str, pais: str = "AR") -> str:
 
 
 def numero_desde_link_whatsapp(url: str, pais: str = "AR") -> str | None:
-    """Extrae el número de un link wa.me / api.whatsapp.com.
+    """Extracts the number from a wa.me / api.whatsapp.com link.
 
-    Es la fuente de teléfono más confiable que existe para este proyecto: si el
-    negocio publicó ese link, ese número tiene WhatsApp con certeza.
+    It is the most reliable phone source there is for this project: if the
+    business published that link, that number has WhatsApp for sure.
     """
     m = re.search(r"(?:wa\.me/|phone=)(\+?\d[\d\s\-]{6,})", url)
     if not m:

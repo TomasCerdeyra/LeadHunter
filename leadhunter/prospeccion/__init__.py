@@ -1,4 +1,4 @@
-"""Motor de prospección: descubre negocios por rubro y zona."""
+"""Prospecting engine: finds businesses by rubro and zone."""
 
 from .base import NegocioCrudo, Proveedor, Zona
 from .rubros import RUBROS, Rubro, buscar_rubro

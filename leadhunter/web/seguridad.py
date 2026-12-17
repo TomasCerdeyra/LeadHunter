@@ -1,18 +1,20 @@
-"""Quién puede entrar al panel.
+"""Who can get into the panel.
 
-Mientras el panel escucha en 127.0.0.1 no hace falta contraseña: para llegarle
-hay que estar ya adentro de la computadora. Eso cambia en el momento en que se
-lo abre para verlo desde el celular — ahí cualquiera en la misma red llega, y el
-panel prende y apaga el agente, edita objetivos y corre acciones sobre la base.
+While the panel listens on 127.0.0.1 no password is needed: to reach it you
+already have to be on the computer. That changes the moment it is opened up to
+be seen from a phone: then anyone on the same network can reach it, and the
+panel turns the agent on and off, edits objetivos and runs actions on the
+database.
 
-Por eso `crear_app` se niega a arrancar escuchando fuera de localhost si no hay
-`PANEL_PASSWORD` en el `.env`. Es preferible un error claro al arrancar que un
-panel abierto sin que nadie se entere.
+That is why `crear_app` refuses to start listening outside localhost if there
+is no `PANEL_PASSWORD` in the `.env`. A clear error at startup is better than a
+panel left open without anyone noticing.
 
-Se usa HTTP Basic porque el navegador ya lo sabe hacer: no hay pantalla de login
-que mantener y en el celular funciona igual. Basic manda las credenciales
-codificadas pero NO cifradas, así que la recomendación es llegar por Tailscale
-(que cifra todo el túnel) y no abriendo un puerto del router.
+It uses HTTP Basic because the browser already knows how to do it: there is no
+login screen to maintain and it works the same on a phone. Basic sends the
+credentials encoded but NOT encrypted, so the recommendation is to come in
+through Tailscale (which encrypts the whole tunnel) rather than opening a
+router port.
 """
 
 import secrets
@@ -29,11 +31,11 @@ HOSTS_LOCALES = {"127.0.0.1", "localhost", "::1"}
 
 
 class ErrorDeSeguridad(RuntimeError):
-    """El panel está configurado de una forma que lo dejaría abierto."""
+    """The panel is configured in a way that would leave it open."""
 
 
 def verificar_configuracion(c: Config) -> None:
-    """Corta el arranque si el panel quedaría expuesto sin contraseña."""
+    """Stops startup if the panel would be exposed without a password."""
     if c.panel_host in HOSTS_LOCALES or c.panel_password:
         return
     raise ErrorDeSeguridad(
@@ -45,7 +47,7 @@ def verificar_configuracion(c: Config) -> None:
 
 
 class AutenticacionBasica(BaseHTTPMiddleware):
-    """Pide usuario y contraseña si hay una configurada."""
+    """Asks for username and password if one is configured."""
 
     def __init__(self, app, usuario: str, password: str) -> None:
         super().__init__(app)
@@ -55,7 +57,7 @@ class AutenticacionBasica(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         cabecera = request.headers.get("authorization", "")
         if not self._valida(cabecera):
-            # Sin WWW-Authenticate el navegador no muestra el cuadro de login.
+            # Without WWW-Authenticate the browser does not show the login prompt.
             return _pedir_credenciales()
         return await call_next(request)
 
@@ -67,10 +69,10 @@ class AutenticacionBasica(BaseHTTPMiddleware):
         try:
             crudo = base64.b64decode(cabecera[6:]).decode("utf-8")
             usuario, _, password = crudo.partition(":")
-        except Exception:  # noqa: BLE001 - cabecera mal formada
+        except Exception:  # noqa: BLE001 - malformed header
             return False
-        # compare_digest y no ==: comparar de a un carácter filtra por el tiempo
-        # que tarda en fallar cuántos caracteres del principio acertaste.
+        # compare_digest, not ==: comparing one character at a time leaks, through
+        # how long it takes to fail, how many leading characters were right.
         return secrets.compare_digest(usuario, self._usuario) and secrets.compare_digest(
             password, self._password
         )

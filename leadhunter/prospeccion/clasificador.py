@@ -1,25 +1,25 @@
-"""Decide, a partir de la categoría de Overture, si un negocio es un lead y de qué rubro.
+"""Decides, from the Overture category, whether a business is a lead and which rubro.
 
-**Por qué existe este archivo.** La primera versión buscaba por rubro: una
-consulta por cada uno de los 15 del catálogo. Medido en La Plata, eso resultó
-ser al revés de como conviene:
+**Why this file exists.** The first version searched by rubro: one query for
+each of the 15 in the catalog. Measured in La Plata, that turned out to be the
+opposite of what pays off:
 
-    1 rubro (gimnasios)      223 resultados
-    los 15 rubros juntos   3.709 resultados
-    TODO, sin filtrar     12.744 resultados   ← al mismo costo
+    1 rubro (gyms)               223 results
+    all 15 rubros together     3,709 results
+    EVERYTHING, unfiltered    12,744 results   ← at the same cost
 
-Lo caro de Overture es bajarse el pedazo de mapa; una vez bajado, filtrar por
-categoría no cuesta nada. Buscar 15 rubros por separado era bajarse la misma
-ciudad 15 veces. Y peor: sobre los negocios que de verdad sirven —con teléfono
-y sin página— los 15 rubros veían el **38%** en La Plata, 32% en Baradero, 30%
-en San Pedro.
+What is expensive in Overture is downloading the piece of map; once it is
+downloaded, filtering by category costs nothing. Searching 15 rubros separately
+meant downloading the same city 15 times. Worse: of the businesses that are
+actually useful (with a phone and no website), the 15 rubros saw **38%** in La
+Plata, 32% in Baradero, 30% in San Pedro.
 
-Entre lo que no se miraba estaban las mejores categorías del listado:
-carnicerías (79% sin web), almacenes (84%), barberías (72%), bares (72%).
+Among what was being missed were the best categories in the listing: butchers
+(79% without a website), grocery stores (84%), barbershops (72%), bars (72%).
 
-Así que ahora se barre la zona entera y el rubro se **asigna** después. Lo que
-filtra no es una lista blanca de rubros sino esta lista negra: lo que nunca le
-va a comprar una página a un desarrollador freelance.
+So now the whole zone is swept and the rubro is **assigned** afterwards. What
+filters is not a whitelist of rubros but this blacklist: whatever will never
+buy a website from a freelance developer.
 """
 
 import re
@@ -27,15 +27,15 @@ import unicodedata
 
 from .rubros import RUBROS
 
-# Cosas que Overture llama "lugares" y no son clientes posibles. Se filtran en
-# la propia consulta SQL para que ni siquiera entren a la base: son ~8.000 de
-# los 12.744 lugares de La Plata, y guardarlos sería llenar Supabase con ruido.
+# Things Overture calls "places" that are not possible clients. They are filtered
+# in the SQL query itself so they never even reach the database: they are ~8,000
+# of La Plata's 12,744 places, and storing them would fill Supabase with noise.
 #
-# El criterio no es "no es un negocio" sino "no le compra una web a un
-# freelance": un hospital público y una escuela existen y tienen plata, pero no
-# contratan así. Una sucursal bancaria tampoco decide nada a nivel local.
+# The criterion is not "it is not a business" but "it doesn't buy a website from
+# a freelancer": a public hospital and a school exist and have money, but they
+# don't hire that way. A bank branch doesn't decide anything locally either.
 NO_SON_LEADS = [
-    # Instituciones y estado
+    # Institutions and government
     "school",
     "college",
     "university",
@@ -50,7 +50,7 @@ NO_SON_LEADS = [
     "post_office",
     "library",
     "prison",
-    # Religión y comunidad
+    # Religion and community
     "church",
     "cathedral",
     "mosque",
@@ -58,7 +58,7 @@ NO_SON_LEADS = [
     "temple",
     "cemetery",
     "funeral",
-    # Infraestructura y lugares sin dueño
+    # Infrastructure and places with no owner
     "atm",
     "bank",
     "parking",
@@ -85,7 +85,7 @@ NO_SON_LEADS = [
     "power_",
     "water_",
     "waste_",
-    # Cadenas y formatos donde la web nunca la decide la sucursal
+    # Chains and formats where the website is never the branch's decision
     "shopping_center",
     "department_store",
     "chain",
@@ -94,21 +94,21 @@ NO_SON_LEADS = [
 
 
 def clausula_sql_excluir(columna: str = "categories.primary") -> str:
-    """El `NOT (...)` que saca la basura antes de que entre a la base.
+    """The `NOT (...)` that drops the junk before it reaches the database.
 
-    Va en la consulta y no en Python a propósito: filtrar acá significa no
-    traerse ni guardar ~8.000 filas por ciudad que igual se iban a descartar.
+    It goes in the query and not in Python on purpose: filtering here means not
+    fetching or storing ~8,000 rows per city that would be discarded anyway.
     """
     condiciones = " OR ".join(f"lower({columna}) LIKE '%{p}%'" for p in NO_SON_LEADS)
     return f"NOT ({condiciones})"
 
 
 def _indice_inverso() -> dict[str, str]:
-    """categoría de Overture → clave de rubro.
+    """Overture category → rubro key.
 
-    Se arma dando vuelta el catálogo en vez de mantener una segunda tabla a
-    mano: agregar un rubro nuevo con sus `cats_overture` alcanza para que el
-    clasificador lo reconozca.
+    Built by inverting the catalog instead of maintaining a second table by
+    hand: adding a new rubro with its `cats_overture` is enough for the
+    classifier to recognize it.
     """
     indice: dict[str, str] = {}
     for rubro in RUBROS.values():
@@ -121,11 +121,11 @@ _INDICE = _indice_inverso()
 
 
 def es_lead(categoria: str | None) -> bool:
-    """False si la categoría está en la lista negra.
+    """False if the category is on the blacklist.
 
-    Sin categoría se acepta: Overture deja el campo vacío bastante seguido y
-    descartar por eso tiraría negocios reales. Ya lo va a filtrar la auditoría
-    si no tiene forma de contacto.
+    No category is accepted: Overture leaves the field empty quite often and
+    discarding on that basis would throw away real businesses. The audit will
+    filter it later if it has no way to be contacted.
     """
     if not categoria:
         return True
@@ -256,21 +256,21 @@ def rubro_de_tipo_google(
 
 
 def clasificar(categoria: str | None) -> str:
-    """Devuelve la clave de rubro para una categoría de Overture.
+    """Returns the rubro key for an Overture category.
 
-    Si la categoría no está en el catálogo se devuelve **tal cual**, en vez de
-    meter todo en un cajón "otros". Es a propósito: así el tablero de
-    rendimiento compara categorías reales y te dice cuál conviene, en vez de
-    poder comparar sólo las que alguien eligió a mano de antemano. La que rinda
-    se asciende a rubro propio en `rubros.py`.
+    If the category is not in the catalog it is returned **as is**, instead of
+    dumping everything into an "other" bucket. That is on purpose: this way the
+    performance dashboard compares real categories and tells you which one pays
+    off, instead of only comparing the ones someone picked by hand beforehand.
+    The one that performs gets promoted to its own rubro in `rubros.py`.
     """
     if not categoria:
         return "otro"
     cat = categoria.lower()
     if cat in _INDICE:
         return _INDICE[cat]
-    # Coincidencia parcial: la taxonomía tiene variantes ('coffee_shop' y
-    # 'cafe'), y el catálogo las lista de a una.
+    # Partial match: the taxonomy has variants ('coffee_shop' and 'cafe'), and
+    # the catalog lists them one at a time.
     for clave_cat, rubro in _INDICE.items():
         if clave_cat in cat:
             return rubro

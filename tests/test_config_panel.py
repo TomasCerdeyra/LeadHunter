@@ -1,7 +1,7 @@
-"""Quién puede entrar al panel, y que el panel no dependa de ningún canal de envío.
+"""Who can get into the panel, and that the panel depends on no sending channel.
 
-Lo que se cuida acá es que no se pueda dejar abierto sin darse cuenta. Nunca se
-toca el `.env` de verdad.
+What is guarded here is that it cannot be left open without noticing. The real
+`.env` is never touched.
 """
 
 import pytest
@@ -21,10 +21,10 @@ from leadhunter.web.seguridad import ErrorDeSeguridad, verificar_configuracion
 
 @pytest.fixture(autouse=True)
 def entorno_limpio():
-    """Devuelve `os.environ` como estaba al terminar cada test.
+    """Puts `os.environ` back as it was when each test finishes.
 
-    Sin esta restauración, el test que prueba la contraseña del panel se la deja
-    puesta al resto de la suite y todo empieza a dar 401.
+    Without this, the test of the panel password leaves it set for the rest of the
+    suite and everything starts returning 401.
     """
     import os
 
@@ -37,7 +37,7 @@ def entorno_limpio():
 
 @pytest.fixture
 def entorno(tmp_path, monkeypatch):
-    """Base en memoria, objetivos descartables y una config sin canales de envío."""
+    """In-memory base, throwaway objectives and a config with no sending channels."""
     engine = create_engine(
         "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
     )
@@ -64,11 +64,11 @@ def cliente(entorno):
         yield c
 
 
-# ------------------------------------------------- configuración mínima
+# ------------------------------------------------ minimal configuration
 
 
 def test_el_panel_contesta_con_la_config_minima(cliente):
-    """Con sólo DATABASE_URL en el `.env`, el panel ya funciona."""
+    """With only DATABASE_URL in the `.env`, the panel already works."""
     resumen = cliente.get("/api/resumen")
     assert resumen.status_code == 200
     cuerpo = resumen.json()
@@ -84,7 +84,7 @@ def test_la_configuracion_del_correo_ya_no_existe(cliente):
     assert cliente.put("/api/config/correo", json={}).status_code in (404, 405)
 
 
-# ------------------------------------------------------------ seguridad
+# ------------------------------------------------------------- security
 
 
 class _Cfg:
@@ -94,11 +94,11 @@ class _Cfg:
 
 
 def test_localhost_no_necesita_password():
-    verificar_configuracion(_Cfg("127.0.0.1"))  # no explota
+    verificar_configuracion(_Cfg("127.0.0.1"))  # does not blow up
 
 
 def test_abrirlo_a_la_red_sin_password_no_arranca():
-    """Es el error que evita dejar el panel abierto sin enterarse."""
+    """It is the error that keeps the panel from being left open unnoticed."""
     with pytest.raises(ErrorDeSeguridad, match="no tiene contraseña"):
         verificar_configuracion(_Cfg("0.0.0.0"))
 

@@ -1,12 +1,12 @@
-"""Geocodificación de ciudades y grillado de zonas.
+"""City geocoding and zone gridding.
 
-El grillado existe por una limitación concreta de la Places API: una búsqueda
-devuelve **60 resultados como máximo** (3 páginas de 20), sin importar cuántos
-negocios haya. Pedir "gimnasios en Buenos Aires" te da 60 y listo. Para levantar
-volumen de verdad hay que partir la ciudad en celdas chicas y buscar en cada una,
-subdividiendo las que se saturan.
+Gridding exists because of a concrete Places API limitation: a search returns
+**60 results at most** (3 pages of 20), no matter how many businesses there are.
+Asking for "gyms in Buenos Aires" gives you 60 and that's it. To get real volume
+the city has to be split into small cells and each one searched, subdividing the
+ones that saturate.
 
-Overpass no tiene ese techo, así que ahí el grillado no se usa.
+Overpass has no such ceiling, so gridding is not used there.
 """
 
 import asyncio
@@ -23,7 +23,7 @@ log = get_logger(__name__)
 
 NOMINATIM = "https://nominatim.openstreetmap.org/search"
 
-# La política de uso de Nominatim pide User-Agent identificable y 1 request/seg.
+# Nominatim's usage policy asks for an identifiable User-Agent and 1 request/sec.
 USER_AGENT = "LeadHunter/0.1 (prospeccion local; contacto via github)"
 _candado_nominatim = asyncio.Lock()
 # When the last request left (time.monotonic), to keep them a second apart.
@@ -126,10 +126,10 @@ async def buscar_lugares(texto: str, pais: str | None = None, limite: int = 5) -
 
 
 async def geocodificar(ciudad: str, pais: str = "") -> Zona:
-    """Convierte 'La Plata' en una caja delimitadora usando Nominatim (gratis).
+    """Turns 'La Plata' into a bounding box using Nominatim (free).
 
-    Con `pais` vacío busca en todo el mundo; la zona trae el país del lugar
-    encontrado.
+    With an empty `pais` it searches the whole world; the zone carries the
+    country of the place found.
     """
     lugares = await buscar_lugares(ciudad, pais, limite=1)
     if not lugares:
@@ -150,9 +150,9 @@ def superficie_km2(zona: Zona) -> float:
 
 
 def dividir_en_celdas(zona: Zona, lado_m: float = 2000.0) -> list[Zona]:
-    """Parte la zona en celdas cuadradas de ~lado_m metros.
+    """Splits the zone into square cells of ~lado_m meters.
 
-    Cada celda después se convierte en un círculo para la Places API.
+    Each cell is later turned into a circle for the Places API.
     """
     lat_media = (zona.lat_max + zona.lat_min) / 2
     paso_lat = lado_m / METROS_POR_GRADO_LAT
@@ -184,10 +184,10 @@ def dividir_en_celdas(zona: Zona, lado_m: float = 2000.0) -> list[Zona]:
 
 
 def subdividir(celda: Zona) -> list[Zona]:
-    """Parte una celda en 4. Se usa cuando una celda devuelve el tope de resultados.
+    """Splits a cell into 4. Used when a cell returns the results cap.
 
-    Que una celda venga saturada significa que hay más negocios de los que la API
-    quiso devolver, así que hay que mirarla más de cerca.
+    A saturated cell means there are more businesses than the API was willing
+    to return, so it has to be looked at more closely.
     """
     lat_medio = (celda.lat_min + celda.lat_max) / 2
     lon_medio = (celda.lon_min + celda.lon_max) / 2

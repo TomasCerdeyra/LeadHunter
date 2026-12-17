@@ -1,16 +1,16 @@
-"""Detección de cadenas y franquicias.
+"""Chain and franchise detection.
 
-Una sucursal de Starbucks no te va a comprar una web: las decisiones digitales
-las toma una casa central que ya tiene proveedor. Se marcan con `es_cadena` para
-poder filtrarlas de la base, pero no se borran.
+A Starbucks branch is not going to buy a website from you: digital decisions are
+made by a head office that already has a vendor. They are flagged with
+`es_cadena` so they can be filtered out of the database, but they are not deleted.
 
-Se detectan por dos vías, porque ninguna alcanza sola:
+They are detected two ways, because neither is enough on its own:
 
-1. **Lista conocida.** Cubre la franquicia que aparece una sola vez en tu zona de
-   búsqueda y que la repetición no detectaría.
-2. **Nombre repetido en la base.** Cubre la cadena local que no está en ninguna
-   lista: si "Tea Connection" aparece en tres esquinas distintas, es una cadena
-   aunque nunca hayas oído hablar de ella.
+1. **Known list.** Covers the franchise that shows up only once in your search
+   area, which repetition would not catch.
+2. **Name repeated in the database.** Covers the local chain that is on no list:
+   if "Tea Connection" shows up on three different corners, it is a chain even
+   if you have never heard of it.
 """
 
 import re
@@ -25,13 +25,13 @@ from .models import Lead
 
 log = get_logger(__name__)
 
-# Cuántas sucursales hacen a una cadena. Dos puede ser un local que se mudó o un
-# duplicado de datos; tres ya es un patrón.
+# How many branches make a chain. Two can be a shop that moved or a duplicate
+# record; three is already a pattern.
 MINIMO_SUCURSALES = 3
 
-# Franquicias y cadenas argentinas que aparecen seguido en estos rubros.
+# Argentine franchises and chains that show up often in these categories.
 CADENAS_CONOCIDAS = {
-    # Gastronomía
+    # Food and drink
     "cafe martinez",
     "starbucks",
     "havanna",
@@ -57,7 +57,7 @@ CADENAS_CONOCIDAS = {
     "pizza hut",
     "dean & dennys",
     "kansas",
-    # Otros rubros
+    # Other categories
     "megatlon",
     "sportclub",
     "always",
@@ -77,15 +77,15 @@ CADENAS_CONOCIDAS = {
 
 
 def normalizar_nombre(nombre: str) -> str:
-    """Baja a minúsculas, saca acentos y puntuación, colapsa espacios.
+    """Lowercases, strips accents and punctuation, collapses whitespace.
 
-    'Café Martínez - Palermo' y 'CAFE MARTINEZ' tienen que dar lo mismo.
+    'Café Martínez - Palermo' and 'CAFE MARTINEZ' must come out the same.
     """
     sin_acentos = "".join(
         c for c in unicodedata.normalize("NFD", nombre) if unicodedata.category(c) != "Mn"
     )
     limpio = re.sub(r"[^\w\s]", " ", sin_acentos.lower())
-    # Sufijos de sucursal que no son parte del nombre de la marca.
+    # Branch suffixes that are not part of the brand name.
     limpio = re.sub(
         r"\b(sucursal|suc|local|filial|palermo|belgrano|recoleta|centro|shopping|"
         r"\d+)\b",
@@ -96,13 +96,13 @@ def normalizar_nombre(nombre: str) -> str:
 
 
 def es_cadena_conocida(nombre: str) -> bool:
-    """True si el nombre corresponde a una franquicia de la lista.
+    """True if the name matches a franchise on the list.
 
-    El match es por **palabras completas**, no por substring suelto. La versión
-    anterior preguntaba `c in normalizado`, y eso hacía que "pani" (la cadena)
-    matcheara "valido galletitas y panificados": una panadería independiente se
-    descartaba como si fuera una franquicia. El costo de un falso positivo acá
-    es perder un cliente real, así que conviene errar para el otro lado.
+    Matching is by **whole words**, not by bare substring. The previous version
+    checked `c in normalizado`, which made "pani" (the chain) match "valido
+    galletitas y panificados": an independent bakery got discarded as if it were
+    a franchise. A false positive here costs a real client, so it is better to
+    err the other way.
     """
     normalizado = normalizar_nombre(nombre)
     if not normalizado:
@@ -110,7 +110,7 @@ def es_cadena_conocida(nombre: str) -> bool:
     palabras = normalizado.split()
     for cadena in CADENAS_CONOCIDAS:
         objetivo = cadena.split()
-        # La marca tiene que aparecer como secuencia de palabras enteras.
+        # The brand has to appear as a sequence of whole words.
         if any(
             palabras[i : i + len(objetivo)] == objetivo
             for i in range(len(palabras) - len(objetivo) + 1)
@@ -120,19 +120,19 @@ def es_cadena_conocida(nombre: str) -> bool:
 
 
 def detectar_cadenas(s: Session) -> int:
-    """Marca como cadena todo lead que lo sea. Devuelve cuántos marcó.
+    """Flags every lead that is a chain. Returns how many it flagged.
 
-    Corre sobre la base entera y no sobre la última tanda, porque las sucursales
-    de una misma cadena aparecen en corridas distintas: la segunda sucursal de
-    algo puede llegar semanas después de la primera.
+    It runs over the whole database and not just the latest batch, because
+    branches of the same chain show up in different runs: the second branch of
+    something can arrive weeks after the first.
     """
     leads = list(s.scalars(select(Lead).where(Lead.nombre.is_not(None))))
 
-    # Las sucursales se cuentan DENTRO de cada ciudad, no sobre la base entera.
-    # Los nombres genéricos se repiten entre pueblos sin que haya ninguna cadena
-    # detrás: tres "Farmacia San Juan" en tres ciudades distintas son tres
-    # negocios independientes, y marcarlos como franquicia es tirar tres leads
-    # buenos. Tres locales con el mismo nombre en la MISMA ciudad sí es un patrón.
+    # Branches are counted WITHIN each city, not across the whole database.
+    # Generic names repeat between towns with no chain behind them: three
+    # "Farmacia San Juan" in three different cities are three independent
+    # businesses, and flagging them as a franchise throws away three good leads.
+    # Three shops with the same name in the SAME city is a pattern.
     sucursales_por_ciudad: dict[tuple[str, str], set[str]] = defaultdict(set)
     por_nombre: dict[str, list[Lead]] = defaultdict(list)
     for lead in leads:
@@ -146,8 +146,8 @@ def detectar_cadenas(s: Session) -> int:
             continue
         conocida = es_cadena_conocida(normalizado)
         for lead in grupo:
-            # Se cuentan place_id distintos, no filas: el mismo local traído por
-            # dos proveedores no lo convierte en cadena.
+            # Distinct place_ids are counted, not rows: the same shop brought in
+            # by two providers does not make it a chain.
             sucursales = len(sucursales_por_ciudad[(normalizado, lead.ciudad)])
             es_cadena = conocida or sucursales >= MINIMO_SUCURSALES
             if lead.es_cadena != es_cadena:

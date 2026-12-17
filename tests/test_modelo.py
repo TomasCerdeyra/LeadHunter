@@ -1,4 +1,4 @@
-"""Tests del modelo de datos. Corren contra SQLite en memoria: rápidos y sin red."""
+"""Data model tests. They run against in-memory SQLite: fast and offline."""
 
 import pytest
 from sqlalchemy import create_engine, select
@@ -39,21 +39,21 @@ def _lead(**kw) -> Lead:
     return Lead(**{**base, **kw})
 
 
-# --- Anti-duplicados -------------------------------------------------------
+# --- Deduplication ---------------------------------------------------------
 
 
 def test_mismo_place_id_no_se_puede_insertar_dos_veces(s: Session):
     s.add(_lead())
     s.commit()
 
-    # Mismo negocio, nombre distinto: el nombre no debe engañar al dedupe.
+    # Same business, different name: the name must not fool the dedupe.
     s.add(_lead(nombre="Gym Olimpo Fitness Center"))
     with pytest.raises(IntegrityError):
         s.commit()
 
 
 def test_mismo_place_id_en_fuentes_distintas_si_convive(s: Session):
-    """Un negocio puede estar en OSM y en Google con IDs que casualmente coincidan."""
+    """A business can be in OSM and in Google with IDs that happen to match."""
     s.add(_lead(fuente=Fuente.OVERPASS, place_id="123"))
     s.add(_lead(fuente=Fuente.GOOGLE, place_id="123"))
     s.commit()
@@ -67,7 +67,7 @@ def test_lead_existe(s: Session):
     assert not db.lead_existe(s, Fuente.OVERPASS, "node/000")
 
 
-# --- Dedupe por teléfono (el caso de la cadena con sucursales) -------------
+# --- Dedupe by phone (the chain-with-branches case) ------------------------
 
 
 def test_cinco_sucursales_comparten_un_solo_contacto(s: Session):
@@ -83,7 +83,7 @@ def test_cinco_sucursales_comparten_un_solo_contacto(s: Session):
 
 
 def test_los_estados_de_mensajeria_ya_no_existen():
-    """La base arma prospectos: no hay redacción, revisión ni contacto."""
+    """The base builds prospects: there is no drafting, review or contact."""
     nombres = {e.name for e in EstadoLead}
     assert nombres == {"NUEVO", "AUDITADO", "ERROR_AUDITORIA", "SIN_CONTACTO", "NO_VENDIBLE"}
     for columna in ("mensaje_propuesto", "cierre", "cuerpo_email", "respondio_en", "google_estado"):
@@ -97,11 +97,11 @@ def test_link_whatsapp_saca_el_mas(s: Session):
     assert c.link_whatsapp_base == "https://wa.me/5491123456789"
 
 
-# --- Estado y diagnóstico son independientes ------------------------------
+# --- State and diagnosis are independent ----------------------------------
 
 
 def test_se_conserva_el_diagnostico_despues_de_auditar(s: Session):
-    """El motivo por el que armamos este modelo: no perder el hallazgo al avanzar."""
+    """The reason we built this model: not losing the finding when moving on."""
     lead = _lead(diagnostico=Diagnostico.SOLO_REDES)
     lead.contacto = db.obtener_o_crear_contacto(s, "+5491100000000", True, "google")
     s.add(lead)
@@ -136,10 +136,10 @@ def test_estado_por_defecto_es_nuevo(s: Session):
     assert lead.diagnostico is None
 
 
-# --- Retención de datos de Google (ToS: 30 días) --------------------------
+# --- Google data retention (ToS: 30 days) ---------------------------------
 
 
-# --- Cuota de API ---------------------------------------------------------
+# --- API quota ------------------------------------------------------------
 
 
 def test_cuota_acumula_por_dia_y_proveedor(s: Session):

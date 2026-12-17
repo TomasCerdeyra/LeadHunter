@@ -1,4 +1,4 @@
-"""esquema inicial
+"""initial schema
 
 The whole schema in one step, for a new install on Postgres (Supabase) or SQLite.
 

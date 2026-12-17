@@ -1,7 +1,7 @@
-"""Entorno de Alembic.
+"""Alembic environment.
 
-La URL de la base NO vive en alembic.ini: se lee del .env vía nuestra config,
-para no tener la password duplicada en un archivo que sí se commitea.
+The database URL does NOT live in alembic.ini: it is read from .env through our
+config, so the password is not duplicated in a file that does get committed.
 """
 
 from logging.config import fileConfig
@@ -42,7 +42,7 @@ def run_migrations_online() -> None:
         context.configure(
             connection=connection,
             target_metadata=target_metadata,
-            # Sin esto Alembic no detecta cambios de tipo en las columnas.
+            # Without this Alembic does not detect column type changes.
             compare_type=True,
         )
         with context.begin_transaction():

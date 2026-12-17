@@ -1,16 +1,17 @@
-"""El proceso que queda prendido: audita la base de prospectos de corrido.
+"""The process that stays on: it audits the prospect database nonstop.
 
-Todo vive en un único proceso y un único event loop: el bucle de trabajo y el
-panel web. Dos procesos separados significarían dos conexiones al pooler de
-Supabase sin ganar nada.
+Everything lives in a single process and a single event loop: the work loop and
+the web panel. Two separate processes would mean two connections to the Supabase
+pooler for no gain.
 
-**El bucle sólo audita.** Revisa la web de cada lead que entró, sin parar,
-mientras haya cola, y se duerme cuando no queda nada. Salir a buscar negocios
-nuevos cuesta pedidos de Google (unos 900 por mes) y el dueño decide dónde
-gastarlos: eso se larga a mano desde la sección «Barrido» del panel (ver
-`prospeccion/barrido.py`). El bucle no elige ciudades ni se expande solo.
+**The loop only audits.** It checks the website of every lead that came in,
+nonstop, while there is a queue, and sleeps when nothing is left. Going out to
+find new businesses costs Google requests (about 900 a month) and the owner
+decides where to spend them: that is started by hand from the panel's «Barrido»
+section (see `prospeccion/barrido.py`). The loop neither picks cities nor expands
+on its own.
 
-No hay tareas agendadas.
+There are no scheduled tasks.
 """
 
 import asyncio
@@ -52,9 +53,9 @@ class ResultadoCiclo:
 
 
 async def ciclo_completo(limite_auditoria: int = 250) -> ResultadoCiclo:
-    """Una vuelta entera: auditar lo que está en cola.
+    """One full round: audit what is in the queue.
 
-    Ya no prospecta: buscar negocios se larga a mano desde el panel.
+    It no longer prospects: finding businesses is started by hand from the panel.
     """
     resultado = ResultadoCiclo(objetivo=mensaje("ciclo.auditoria"))
 
@@ -80,24 +81,24 @@ async def ciclo_completo(limite_auditoria: int = 250) -> ResultadoCiclo:
 
 
 # --------------------------------------------------------------------------
-# El bucle continuo
+# The continuous loop
 # --------------------------------------------------------------------------
 
 
-# Cuántos fallos seguidos de la misma etapa hacen falta para avisar (log y panel).
-# Tres a 15 minutos de pausa son ~45 minutos de estancamiento: suficiente para
-# descartar un parpadeo de red y poco para enterarse el mismo día.
+# How many consecutive failures of the same stage it takes to warn (log and panel).
+# Three at a 15-minute pause is ~45 minutes stalled: enough to rule out a network
+# blip, and short enough to find out the same day.
 FALLOS_PARA_AVISAR = 3
 
 
 @dataclass
 class Paso:
-    """Lo que hizo (o no) una vuelta del bucle.
+    """What one turn of the loop did (or did not do).
 
-    `fallas` es lo que se intentó y salió mal en ESTA vuelta, por etapa. Existe
-    porque desde que una etapa rota ya no corta las siguientes (ver `un_paso`),
-    una vuelta puede haber fallado auditando y prospectado bien: con un solo
-    campo `que` eso se contaba como éxito liso.
+    `fallas` is what was tried and went wrong in THIS turn, per stage. It exists
+    because, since a broken stage no longer stops the following ones (see
+    `un_paso`), a turn may have failed auditing and prospected fine: with a single
+    `que` field that counted as a plain success.
     """
 
     que: str  # auditoria | apagado | pausa | sin_trabajo | error
@@ -107,7 +108,7 @@ class Paso:
 
     def __str__(self) -> str:
         base = f"{self.que}: {self.detalle}" if self.detalle else self.que
-        # Con que == "error" el detalle YA es la lista de fallas: no se repite.
+        # When `que` == "error" the detail ALREADY is the list of failures: no repeat.
         if self.que == "error" or not self.fallas:
             return base
         rotas = "; ".join(f"{etapa}: {motivo}" for etapa, motivo in self.fallas.items())
@@ -115,9 +116,9 @@ class Paso:
 
 
 def cola_pendiente() -> int:
-    """Cuántos leads esperan auditoría.
+    """How many leads are waiting to be audited.
 
-    Es la misma cuenta con la que el bucle decide y la que muestra el panel.
+    It is the same count the loop decides with and the panel shows.
     """
     from .db import sesion
 
@@ -143,43 +144,43 @@ async def _intentar(
     hacer: Callable[[], Awaitable[object]],
     fallas: dict[str, str],
 ) -> Paso | None:
-    """Corre una etapa. Devuelve el `Paso` si anduvo; si falló, lo anota y sigue.
+    """Runs a stage. Returns the `Paso` if it worked; if it failed, records it and moves on.
 
-    Que anote en vez de propagar es todo el arreglo: antes una excepción de una
-    etapa subía hasta `bucle_de_trabajo`, que dormía 15 minutos y reintentaba
-    LA MISMA etapa desde el principio, y las siguientes no se alcanzaban nunca.
+    Recording instead of propagating is the whole fix: before, an exception in a
+    stage went up to `bucle_de_trabajo`, which slept 15 minutes and retried THE
+    SAME stage from the start, and the following ones were never reached.
     """
     ACTIVIDAD.empezar(titulo, contexto)
     try:
         salida = str(await hacer())
-    except Exception as e:  # noqa: BLE001 - una etapa rota no cancela las otras
+    except Exception as e:  # noqa: BLE001 - a broken stage does not cancel the others
         log.exception("Falló la etapa de %s", etapa)
         fallas[etapa] = str(e)[:200]
         ACTIVIDAD.terminar(f"error en {etapa}: {e}"[:200])
         return None
     ACTIVIDAD.terminar(salida)
-    # `fallas` se copia: si esta etapa anduvo pero una anterior no, el bucle
-    # tiene que enterarse igual para contar la racha.
+    # `fallas` is copied: if this stage worked but an earlier one did not, the
+    # loop still has to know so it can count the streak.
     return Paso(etapa, salida, hubo_trabajo=True, fallas=dict(fallas))
 
 
 async def un_paso() -> Paso:
-    """Hace UNA cosa y vuelve. El bucle decide cuánto esperar según qué hizo.
+    """Does ONE thing and returns. The loop decides how long to wait based on what it did.
 
-    Es una unidad chica a propósito: entre paso y paso se vuelve a mirar si el
-    agente sigue encendido, así apagarlo desde el panel corta en segundos.
+    It is a small unit on purpose: between steps it checks again whether the
+    agent is still on, so switching it off from the panel stops it within seconds.
 
-    La única etapa es la auditoría: prospectar se larga a mano desde el panel.
-    Si falla, se anota en `Paso.fallas` para que la racha la cuente.
+    The only stage is the audit: prospecting is started by hand from the panel.
+    If it fails, it is recorded in `Paso.fallas` so the streak counts it.
 
-    Una etapa pausada desde el panel se saltea entera, como si no tuviera cola.
+    A stage paused from the panel is skipped entirely, as if it had no queue.
     """
     from .db import interruptores
 
-    # SQLAlchemy es sincrónico y cada consulta a Supabase desde Argentina son
-    # ~300ms. Antes esto pasaba cada 6 horas y daba igual; ahora pasa en cada
-    # vuelta del bucle, y el event loop es el MISMO que atiende el panel. Sin
-    # `to_thread`, cada chequeo congela la interfaz.
+    # SQLAlchemy is synchronous and every query to Supabase from Argentina takes
+    # ~300ms. This used to happen every 6 hours and did not matter; now it happens
+    # on every turn of the loop, and the event loop is the SAME one serving the
+    # panel. Without `to_thread`, every check freezes the interface.
     encendido, pausadas = await asyncio.to_thread(interruptores)
     if not encendido:
         return Paso("apagado", "el interruptor del panel está en off")
@@ -187,10 +188,10 @@ async def un_paso() -> Paso:
     por_auditar = await asyncio.to_thread(cola_pendiente)
     c = get_config()
     fallas: dict[str, str] = {}
-    # Las etapas que esta vuelta ni intentó porque están frenadas a mano.
+    # The stages this turn did not even try because they were paused by hand.
     en_pausa: list[str] = []
 
-    # 1. Auditar lo que ya se encontró.
+    # 1. Audit what was already found.
     if "auditoria" in pausadas:
         en_pausa.append("auditoría")
     elif por_auditar:
@@ -222,15 +223,15 @@ async def un_paso() -> Paso:
 
 
 class RachaDeFallos:
-    """Cuenta fallos consecutivos por etapa y avisa UNA sola vez por racha.
+    """Counts consecutive failures per stage and warns only ONCE per streak.
 
-    El bucle atrapa toda excepción y sigue, que está bien para un mal día de
-    Overture y mal para una caída persistente: si Nominatim se muere o Supabase
-    corta, el bucle reintentaba cada 15 minutos para siempre y en silencio, y el
-    único síntoma quedaba en un log que nadie mira.
+    The loop catches every exception and moves on, which is fine for a bad day at
+    Overture and bad for a lasting outage: if Nominatim dies or Supabase drops
+    out, the loop used to retry every 15 minutes forever and silently, and the
+    only symptom ended up in a log nobody reads.
 
-    Un aviso por racha, no uno por fallo: a 15 minutos de pausa serían 96
-    líneas por día en el log, que es la forma más rápida de que dejes de leerlas.
+    One warning per streak, not one per failure: at a 15-minute pause that would
+    be 96 lines a day in the log, which is the fastest way to stop reading them.
     """
 
     def __init__(self, tope: int = FALLOS_PARA_AVISAR) -> None:
@@ -252,7 +253,7 @@ class RachaDeFallos:
         )
 
     def anduvo(self, etapa: str) -> str | None:
-        """Resetea la racha. Devuelve el aviso de recuperación si se había avisado."""
+        """Resets the streak. Returns the recovery notice if a warning had been issued."""
         self._cuenta.pop(etapa, None)
         self._motivos.pop(etapa, None)
         if etapa not in self._avisadas:
@@ -261,10 +262,10 @@ class RachaDeFallos:
         return f"{etapa} volvió a andar"
 
     def estancadas(self) -> list[dict]:
-        """Las etapas que ya dispararon el aviso y todavía no se recuperaron.
+        """The stages that already triggered the warning and have not recovered yet.
 
-        Si el bucle viene fallando hace rato, el panel lo tiene que poder decir:
-        el log solo no lo mira nadie.
+        If the loop has been failing for a while, the panel has to be able to say
+        so: nobody looks at the log alone.
         """
         return [
             {"etapa": e, "fallos": self._cuenta.get(e, 0), "motivo": self._motivos.get(e, "")}
@@ -273,8 +274,8 @@ class RachaDeFallos:
 
 
 def _avisar_si_toca(texto: str | None) -> None:
-    """Deja el aviso de estancamiento en el log, si hay uno. El panel lo ve por
-    `RachaDeFallos.estancadas`."""
+    """Writes the stall warning to the log, if there is one. The panel sees it
+    through `RachaDeFallos.estancadas`."""
     if texto:
         log.warning("Aviso de estancamiento: %s", texto)
 
@@ -283,13 +284,13 @@ async def bucle_de_trabajo(
     vueltas: int | None = None,
     racha: RachaDeFallos | None = None,
 ) -> list[Paso]:
-    """Trabaja sin parar mientras haya cola. `vueltas` existe para los tests.
+    """Works nonstop while there is a queue. `vueltas` exists for the tests.
 
-    Un paso que falla no puede matar el bucle: el proveedor puede tener un mal
-    día y Supabase puede cortar una conexión. Se anota y se sigue.
+    A failing step must not kill the loop: the provider can have a bad day and
+    Supabase can drop a connection. It is recorded and the loop moves on.
 
-    `racha` se recibe de afuera: el servicio la crea, se la pasa acá y se la deja
-    mirar al panel, así el estancamiento se ve en la pantalla y no sólo en el log.
+    `racha` comes from outside: the service creates it, passes it here and lets
+    the panel look at it, so a stall shows on screen and not only in the log.
     """
     c = get_config()
     pausas = {
@@ -305,12 +306,12 @@ async def bucle_de_trabajo(
         vuelta += 1
         try:
             paso = await un_paso()
-        except Exception as e:  # noqa: BLE001 - el bucle no se cae por un paso
+        except Exception as e:  # noqa: BLE001 - one step does not bring down the loop
             log.exception("Falló un paso del bucle")
             ACTIVIDAD.terminar(f"error: {e}")
-            # Se anota como "bucle" y no como una etapa: lo que reventó pasó
-            # antes de elegir etapa (el interruptor, la consulta de cola), o sea
-            # que el sospechoso es Supabase. Es el caso que más callado se cae.
+            # Recorded as "bucle" and not as a stage: what blew up happened
+            # before a stage was chosen (the switch, the queue query), so the
+            # suspect is Supabase. It is the case that fails most quietly.
             paso = Paso("error", str(e)[:200], fallas={"bucle": str(e)[:200]})
 
         hechos.append(paso)
@@ -333,7 +334,7 @@ async def bucle_de_trabajo(
 
 
 class Servicio:
-    """Bucle de trabajo + panel en un solo proceso."""
+    """Work loop + panel in a single process."""
 
     def __init__(self) -> None:
         self._c = get_config()
@@ -342,14 +343,14 @@ class Servicio:
         self._racha = RachaDeFallos()
 
     async def _al_arrancar(self) -> None:
-        # El trabajo NO es una tarea programada: es un bucle que corre todo el
-        # tiempo mientras haya cola (ver el docstring del módulo).
+        # The work is NOT a scheduled task: it is a loop that runs all the time
+        # while there is a queue (see the module docstring).
         self._trabajo = asyncio.create_task(bucle_de_trabajo(racha=self._racha))
         await self._levantar_panel()
 
         from .web import app as modulo_web
 
-        # Con esto el panel ve las etapas estancadas sin depender del log.
+        # With this the panel sees stalled stages without relying on the log.
         modulo_web.RACHA = self._racha
         log.info(
             "LeadHunter arrancó: trabaja de corrido mientras haya cola · panel en http://%s:%s",
@@ -365,7 +366,7 @@ class Servicio:
         log.info("Servicio detenido")
 
     async def _levantar_panel(self) -> None:
-        """El panel corre en el mismo loop, así apagar el agente surte efecto ya."""
+        """The panel runs in the same loop, so switching the agent off takes effect at once."""
         import uvicorn
 
         from .web import crear_app
@@ -386,9 +387,9 @@ class Servicio:
         asyncio.run(self._correr())
 
     async def _correr(self) -> None:
-        """Sostiene el loop mientras el bucle y el panel trabajan."""
+        """Keeps the loop alive while the work loop and the panel run."""
         await self._al_arrancar()
         try:
-            await asyncio.Event().wait()  # hasta Ctrl-C o hasta que el sistema lo baje
+            await asyncio.Event().wait()  # until Ctrl-C or until the system stops it
         finally:
             await self._al_parar()

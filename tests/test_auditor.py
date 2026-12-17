@@ -1,4 +1,4 @@
-"""Tests del auditor web. HTTP mockeado con respx: rápido y determinista."""
+"""Web auditor tests. HTTP mocked with respx: fast and deterministic."""
 
 import httpx
 import pytest
@@ -51,7 +51,7 @@ async def auditor():
     await a.cerrar()
 
 
-# --- Sin sitio web --------------------------------------------------------
+# --- No website -----------------------------------------------------------
 
 
 async def test_sin_web_ni_redes_es_sin_web(auditor: Auditor):
@@ -62,7 +62,7 @@ async def test_sin_web_ni_redes_es_sin_web(auditor: Auditor):
 
 
 async def test_sin_web_pero_con_instagram_es_solo_redes(auditor: Auditor):
-    """El mejor lead: ya invierte en estar online, pero sobre terreno alquilado."""
+    """The best lead: already invests in being online, but on rented ground."""
     r = await auditor.auditar(
         None, "011 15-3456-7890", {"instagram": "https://instagram.com/negocio"}
     )
@@ -78,13 +78,13 @@ async def test_solo_redes_tiene_mejor_prioridad_que_sin_web(auditor: Auditor):
     assert solo_redes.prioridad < sin_web.prioridad
 
 
-# --- El Facebook que no prueba nada ---------------------------------------
+# --- The Facebook that proves nothing -------------------------------------
 #
-# Overture arrastra del feed de Meta un `facebook.com/<id numérico>` para casi
-# cualquier local fichado, lo haya abierto el dueño o no. Sobre la base real,
-# 4.134 de los 4.177 leads marcados SOLO_REDES lo estaban por una URL así: el
-# 82% del embudo entero empatado en la mejor prioridad, y cada mensaje
-# afirmándole al dueño "vi que tenés Facebook".
+# Overture pulls a `facebook.com/<numeric id>` from Meta's feed for almost any
+# listed place, whether the owner opened it or not. On the real base, 4,134 of
+# the 4,177 leads marked SOLO_REDES were marked for a URL like that: 82% of the
+# whole funnel tied at the top priority, and every message telling the owner
+# "vi que tenés Facebook".
 
 
 async def test_facebook_con_id_numerico_no_alcanza_para_solo_redes(auditor: Auditor):
@@ -99,7 +99,7 @@ async def test_facebook_con_id_numerico_no_alcanza_para_solo_redes(auditor: Audi
 
 
 async def test_facebook_con_nombre_si_alcanza(auditor: Auditor):
-    """El slug lo eligió una persona, así que hay algo que el dueño reconoce."""
+    """A person chose the slug, so there is something the owner recognizes."""
     r = await auditor.auditar(
         None, "011 15-3456-7890", {"facebook": "https://www.facebook.com/EsteticaCorpoBeloLP"}
     )
@@ -113,7 +113,7 @@ async def test_sin_telefono_no_es_vendible(auditor: Auditor):
     assert not r.es_vendible, "sin forma de contactarlo no sirve de nada"
 
 
-# --- Con sitio web --------------------------------------------------------
+# --- With a website -------------------------------------------------------
 
 
 @respx.mock
@@ -168,7 +168,7 @@ async def test_sin_https_es_web_deficiente(auditor: Auditor):
 
 @respx.mock
 async def test_en_construccion_cuenta_como_sin_web(auditor: Auditor):
-    """Comercialmente es lo mismo que no tener nada."""
+    """Commercially it is the same as having nothing."""
     respx.get("https://pronto.com.ar").mock(
         return_value=httpx.Response(200, html=WEB_EN_CONSTRUCCION)
     )
@@ -185,14 +185,14 @@ async def test_dominio_parkeado_cuenta_como_sin_web(auditor: Auditor):
     assert r.detalle["dominio_parkeado"] is True
 
 
-# --- Extracción de contacto ----------------------------------------------
+# --- Contact extraction --------------------------------------------------
 
 
 @respx.mock
 async def test_el_wa_me_de_la_web_le_gana_al_telefono_del_proveedor(auditor: Auditor):
-    """Si el negocio publicó un wa.me, ese número tiene WhatsApp con certeza."""
+    """If the business published a wa.me link, that number surely has WhatsApp."""
     respx.get("https://olimpo.com.ar").mock(return_value=httpx.Response(200, html=WEB_BUENA))
-    r = await auditor.auditar("https://olimpo.com.ar", "+54 221 412-3456")  # una fija
+    r = await auditor.auditar("https://olimpo.com.ar", "+54 221 412-3456")  # a landline
     assert r.telefono_e164 == "+5492214123456"
     assert r.origen_telefono == "link_whatsapp"
     assert r.telefono_es_movil is True
@@ -232,7 +232,7 @@ async def test_whatsapp_confirmado_mejora_la_prioridad(auditor: Auditor):
 
 @respx.mock
 async def test_encuentra_wa_me_escondido_en_javascript(auditor: Auditor):
-    """Los widgets flotantes de WhatsApp arman la URL por JS, no con un <a href>."""
+    """Floating WhatsApp widgets build the URL with JS, not with an <a href>."""
     html = """
     <html><head><title>Bar</title><meta name="viewport" content="width=device-width"></head>
     <body><p>Bar de tapas en Palermo con cocina de autor y carta de vinos naturales.</p>
@@ -268,8 +268,8 @@ async def test_sigue_la_pagina_de_contacto_si_la_home_no_tiene_nada(auditor: Aud
     <a href="/contacto">Contacto</a></body></html>
     """
     contacto = '<html><body><a href="https://wa.me/5491134567890">Wsp</a></body></html>'
-    # La ruta específica va primero: respx matchea en orden de registro y un
-    # patrón sin path se lleva puesto también a /contacto.
+    # The specific route goes first: respx matches in registration order and a
+    # pattern without a path would swallow /contacto too.
     respx.get("https://estudio.com.ar/contacto").mock(
         return_value=httpx.Response(200, html=contacto)
     )
@@ -281,7 +281,7 @@ async def test_sigue_la_pagina_de_contacto_si_la_home_no_tiene_nada(auditor: Aud
 
 @respx.mock
 async def test_no_visita_contacto_si_la_home_ya_dio_el_telefono_y_el_mail(auditor: Auditor):
-    """Una request de más por sitio, multiplicada por miles de leads, se nota."""
+    """One extra request per site, multiplied by thousands of leads, adds up."""
     ruta = respx.get("https://ana.com.ar/contacto").mock(
         return_value=httpx.Response(200, html="<a href='https://wa.me/5491100000000'>x</a>")
     )
@@ -299,7 +299,7 @@ async def test_no_visita_contacto_si_la_home_ya_dio_el_telefono_y_el_mail(audito
     assert r.telefono_e164 == "+542214123456"
 
 
-# --- Traducción a lenguaje humano ----------------------------------------
+# --- Translation into plain language -------------------------------------
 
 
 def test_resumir_problemas_habla_como_una_persona():
@@ -318,7 +318,7 @@ def test_resumir_problemas_habla_como_una_persona():
     assert "celular" in texto
     assert "12.4 segundos" in texto
     assert "HTTPS" in texto
-    # Nada de jerga cruda del JSON.
+    # No raw JSON jargon.
     assert "viewport" not in texto
     assert "True" not in texto
 
@@ -334,7 +334,7 @@ def test_sin_web_no_tiene_problemas_de_web_que_listar():
 
 
 def test_los_motivos_tecnicos_se_traducen_a_criollo():
-    """El LLM copia literal lo que le pasás: un '(timeout)' termina en el WhatsApp."""
+    """The LLM copies what it gets verbatim: a '(timeout)' ends up in the WhatsApp."""
     problemas = resumir_problemas({"tiene_web": True, "responde": False, "motivo": "timeout"})
     texto = " ".join(problemas)
     assert "timeout" not in texto
@@ -348,7 +348,7 @@ def test_ningun_nombre_de_excepcion_llega_al_mensaje(motivo: str):
 
 
 def test_un_motivo_desconocido_no_ensucia_el_mensaje():
-    """Si aparece una excepción que no está en la tabla, mejor decir menos."""
+    """If an exception shows up that is not in the table, better to say less."""
     problemas = resumir_problemas({"tiene_web": True, "responde": False, "motivo": "AlgoRaroError"})
     assert problemas == ["el sitio no abre"]
 

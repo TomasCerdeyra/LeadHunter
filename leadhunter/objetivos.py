@@ -1,19 +1,20 @@
-"""Las ciudades barridas y hasta dónde llegó el barrido de cada una.
+"""The swept cities and how far the sweep of each one got.
 
-Desde que la prospección es manual (S12) el agente no elige ciudades ni se
-expande solo: el dueño larga un barrido de Google desde el panel con una ciudad,
-un tope de pedidos y, si quiere, algunos rubros. Este archivo es el registro de
-esas ciudades y de su avance:
+Since prospecting became manual (S12) the agent neither picks cities nor expands
+on its own: the owner starts a Google sweep from the panel with a city, a request
+cap and, optionally, some categories. This file is the record of those cities and
+their progress:
 
-- `rubros_completos`: los rubros que ya se barrieron enteros en la ciudad.
-- `en_curso`: para cada rubro que quedó a medias, la próxima celda a buscar.
+- `rubros_completos`: the categories already swept in full in the city.
+- `en_curso`: for each category left halfway, the next cell to search.
 
-Con eso un barrido nuevo de la misma ciudad no paga dos veces un par
-(rubro, celda) ya terminado, y no hay obligación de terminar una ciudad.
+With that, a new sweep of the same city does not pay twice for a (category, cell)
+pair already done, and there is no obligation to finish a city.
 
-Vive en un JSON editable y no en la base porque se lee con la base caída y
-porque es chico. Los archivos viejos (con cooldown, turno forzado, el par
-`avance` o el objetivo por rubro) se migran solos al cargar.
+It lives in an editable JSON and not in the database because it is read while
+the database is down and because it is small. Old files (with cooldown, forced
+turn, the `avance` pair or the per-category target) are migrated automatically
+on load.
 """
 
 import json
@@ -117,11 +118,11 @@ def _migrar_avance(objetivo: Objetivo, avance: dict) -> None:
 
 
 def _migrar(datos: list[dict]) -> list[Objetivo]:
-    """Colapsa los objetivos viejos (rubro, ciudad) a uno por ciudad.
+    """Collapses the old (category, city) targets into one per city.
 
-    Un archivo viejo podía tener cinco filas de "X en La Plata". Sin esto, cargar
-    reventaría con `TypeError: unexpected keyword argument 'rubro'` y el agente
-    no arrancaría más. Se conserva la corrida más vieja de cada ciudad.
+    An old file could have five rows of "X in La Plata". Without this, loading
+    would crash with `TypeError: unexpected keyword argument 'rubro'` and the agent
+    would never start again. The oldest run of each city is kept.
     """
     por_ciudad: dict[str, Objetivo] = {}
     hubo_migracion = False
@@ -145,7 +146,7 @@ def _migrar(datos: list[dict]) -> list[Objetivo]:
         if anterior is None:
             por_ciudad[ciudad] = objetivo
             continue
-        # Se queda con la corrida MÁS VIEJA (o "nunca") y suma los leads.
+        # Keeps the OLDEST run (or "never") and adds up the leads.
         if anterior.ultima_corrida and (
             objetivo.ultima_corrida is None or objetivo.ultima_corrida < anterior.ultima_corrida
         ):
@@ -165,17 +166,17 @@ def _migrar(datos: list[dict]) -> list[Objetivo]:
 
 
 async def motivo_por_el_que_no_sirve(ciudad: str) -> str | None:
-    """Devuelve por qué `ciudad` no sirve como objetivo, o None si está bien.
+    """Returns why `ciudad` is not a valid target, or None if it is fine.
 
-    Dos chequeos, de más barato a más caro:
+    Two checks, from cheapest to most expensive:
 
-    1. Que no sea un rubro. Es el error que ya pasó: el botón de sugerencias del
-       panel mandaba el rubro en el lugar de la ciudad y así entró "veterinaria".
-       Nominatim no lo atajaría — le pedís "veterinaria" en Argentina y te
-       devuelve alguna veterinaria concreta con su bounding box de treinta
-       metros, así que la corrida "funciona" y trae cero.
-    2. Que Nominatim lo ubique. Si no lo encuentra, el agente iba a fallar igual
-       pero recién al llegarle el turno, horas después y desde el log.
+    1. That it is not a category. This mistake already happened: the panel's
+       suggestions button sent the category in place of the city, and that is how
+       "veterinaria" got in. Nominatim would not catch it — ask it for
+       "veterinaria" in Argentina and it returns some specific vet clinic with a
+       thirty-meter bounding box, so the run "works" and brings back zero.
+    2. That Nominatim can locate it. If it cannot, the agent would fail anyway,
+       but only when its turn came, hours later and visible only in the log.
     """
     from .prospeccion.rubros import RUBROS
 
@@ -183,7 +184,7 @@ async def motivo_por_el_que_no_sirve(ciudad: str) -> str | None:
     if not limpio:
         return mensaje("error.falta_ciudad")
 
-    # Sólo la primera parte: "Baradero, Buenos Aires" tiene que pasar.
+    # Only the first part: "Baradero, Buenos Aires" has to pass.
     primera = limpio.split(",")[0].strip()
     for rubro in RUBROS.values():
         if primera in {rubro.clave, rubro.etiqueta.lower(), *rubro.sinonimos}:
@@ -196,7 +197,7 @@ async def motivo_por_el_que_no_sirve(ciudad: str) -> str | None:
         await geocodificar(ciudad, pais_de_busqueda())
     except ValueError:
         return mensaje("objetivos.no_encontrado", ciudad=repr(ciudad))
-    except Exception as e:  # noqa: BLE001 - Nominatim caído no debe bloquear la carga
+    except Exception as e:  # noqa: BLE001 - Nominatim being down must not block loading
         log.warning("No se pudo verificar %r contra Nominatim: %s", ciudad, e)
     return None
 
@@ -301,7 +302,7 @@ def registrar_barrido(
         objetivo.zona_pendiente = list(zona_pendiente or [])
     objetivo.leads_totales += leads_nuevos
     objetivo.historial.append(f"{ahora}: {leads_nuevos} nuevos con {requests} pedidos")
-    objetivo.historial = objetivo.historial[-10:]  # no crece para siempre
+    objetivo.historial = objetivo.historial[-10:]  # does not grow forever
     guardar(objetivos)
     return objetivo
 

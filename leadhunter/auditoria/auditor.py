@@ -1,14 +1,14 @@
-"""Auditoría técnica del sitio de un negocio.
+"""Technical audit of a business's website.
 
-Regla de diseño: **todo hallazgo tiene que ser medible**. El roadmap original
-hablaba de detectar "diseño anticuado", pero eso es un juicio estético que un
-script no puede emitir ni nadie puede defender frente al cliente. Acá cada
-problema es una señal binaria o un número: falta el meta viewport, el
-certificado está vencido, tardó 12.4 segundos. Algo concreto y verificable.
+Design rule: **every finding has to be measurable**. The original roadmap talked
+about detecting "outdated design", but that is an aesthetic judgment a script
+cannot make and nobody can defend in front of the client. Here every problem is
+a binary signal or a number: the meta viewport is missing, the certificate has
+expired, it took 12.4 seconds. Something concrete and verifiable.
 
-Se hace UNA sola request por sitio (la home), con User-Agent identificable. No se
-scrapea Instagram ni Facebook: bloquean bots agresivamente y el dato que darían
-no justifica la fragilidad.
+Only ONE request is made per site (the home page), with an identifiable
+User-Agent. Instagram and Facebook are not scraped: they block bots aggressively
+and the data they would give is not worth the fragility.
 """
 
 import asyncio
@@ -46,7 +46,7 @@ USER_AGENT = (
 )
 
 SEGUNDOS_LENTO = 8.0
-TAMANIO_MINIMO_HTML = 1500  # menos que esto es una placeholder, no un sitio
+TAMANIO_MINIMO_HTML = 1500  # less than this is a placeholder, not a site
 # Words, not characters: below this an under-construction phrase anywhere on
 # the page counts. Above it, only in the title or an h1/h2/h3.
 PALABRAS_PAGINA_FLACA = 300
@@ -100,23 +100,23 @@ MARCAS_DOMINIO_PARKEADO = (
     "parkingcrew",
 )
 
-# Los links de WhatsApp casi nunca están en un <a href> limpio: viven adentro de
-# un onclick, de un widget flotante que arma la URL por JS, de un bloque JSON-LD
-# o de la config de un plugin. Buscarlos en el HTML crudo levanta bastantes más
-# que parsear sólo los <a>.
+# WhatsApp links are almost never in a clean <a href>: they live inside an
+# onclick, a floating widget that builds the URL in JS, a JSON-LD block or a
+# plugin's config. Searching the raw HTML finds quite a few more than parsing
+# only the <a> tags.
 PATRON_WHATSAPP = re.compile(
     r"""(?:wa\.me/|api\.whatsapp\.com/send[^"'\s]*?phone=|web\.whatsapp\.com/send[^"'\s]*?phone=)"""
     r"""(\+?\d[\d\s\-]{7,17})""",
     re.IGNORECASE,
 )
 
-# Textos de link que suelen llevar a la página con los datos de contacto.
+# Link texts that usually lead to the page with the contact details.
 PALABRAS_CONTACTO = ("contacto", "contactanos", "contactenos", "contact", "donde estamos")
 
 
-# Lo que dice OpenSSL traducido a por qué le importa al dueño del negocio.
-# El orden importa: se recorre de arriba abajo y `CERTIFICATE_VERIFY_FAILED`
-# aparece en TODOS los mensajes, así que va último o tapa a los específicos.
+# What OpenSSL says, translated into why it matters to the business owner.
+# Order matters: the list is walked top to bottom and `CERTIFICATE_VERIFY_FAILED`
+# appears in EVERY message, so it goes last or it hides the specific ones.
 MOTIVOS_DE_CERTIFICADO = {
     "certificate has expired": "el certificado está vencido",
     "self-signed certificate": "el certificado es casero, no lo firmó nadie",
@@ -129,15 +129,15 @@ MOTIVOS_DE_CERTIFICADO = {
 
 
 def _es_error_de_certificado(e: BaseException) -> bool:
-    """True si lo que falló fue la validación TLS y no la conexión en sí.
+    """True if what failed was TLS validation and not the connection itself.
 
-    httpx envuelve el error de OpenSSL en un ConnectError, así que hay que
-    mirar la cadena de causas y no sólo el tipo de arriba.
+    httpx wraps the OpenSSL error in a ConnectError, so we have to walk the
+    chain of causes and not just look at the outer type.
     """
     import ssl
 
     visto: BaseException | None = e
-    for _ in range(5):  # la cadena es corta; el tope evita un ciclo infinito
+    for _ in range(5):  # the chain is short; the cap prevents an infinite loop
         if visto is None:
             break
         if isinstance(visto, ssl.SSLError):
@@ -149,11 +149,11 @@ def _es_error_de_certificado(e: BaseException) -> bool:
 
 
 def _motivo_de_certificado(e: BaseException) -> str:
-    """Qué tiene mal el certificado, en criollo.
+    """What is wrong with the certificate, in plain words.
 
-    Junta el texto de TODA la cadena de excepciones: httpx envuelve el error de
-    OpenSSL una o dos veces, y el detalle que sirve ("certificate has expired")
-    vive en el eslabón de más abajo, no en el de arriba.
+    It gathers the text of the WHOLE exception chain: httpx wraps the OpenSSL
+    error once or twice, and the useful detail ("certificate has expired")
+    lives in the innermost link, not the outermost one.
     """
     partes: list[str] = []
     visto: BaseException | None = e
@@ -188,21 +188,22 @@ class ResultadoAuditoria:
 
     @property
     def redes_verificadas(self) -> dict[str, str]:
-        """Las redes que prueban un perfil real. Ver `urls.perfil_verificable`."""
+        """The social networks that prove a real profile. See `urls.perfil_verificable`."""
         return filtrar_redes_verificables(self.redes)
 
     @property
     def prioridad(self) -> int:
-        """Menor es mejor. Un WhatsApp confirmado sube el lead por encima del resto."""
+        """Lower is better. A confirmed WhatsApp lifts the lead above the rest."""
         base = PRIORIDAD_DIAGNOSTICO[self.diagnostico] * 10
         if self.origen_telefono == "link_whatsapp":
-            base -= 5  # el link wa.me publicado prueba que el número tiene WhatsApp
+            base -= 5  # the published wa.me link proves the number has WhatsApp
         elif not self.telefono_es_movil and self.telefono_e164:
             from .telefono import es_ambiguo_ar
 
-            # Sólo se penaliza la fija cuando *sabemos* que lo es. Un número
-            # argentino sin el 9 es ambiguo, no una fija, y castigarlo hundía en
-            # la cola a la enorme mayoría de los leads del país.
+            # A landline is only penalized when we *know* it is one. An
+            # Argentine number without the 9 is ambiguous, not a landline, and
+            # penalizing it sank the vast majority of the country's leads to the
+            # bottom of the queue.
             if not es_ambiguo_ar(self.telefono_e164):
                 base += 3
             else:
@@ -211,33 +212,33 @@ class ResultadoAuditoria:
 
     @property
     def vitalidad(self) -> Vitalidad:
-        """Qué prueba de existencia dejó esta auditoría.
+        """What proof of existence this audit left behind.
 
-        Las dos señales ya se recolectaban, pero terminaban enterradas: el
-        `wa.me` sólo aportaba −5 a la prioridad y el "respondió" quedaba dentro
-        del JSON de `detalle`, donde no se puede filtrar ni ordenar sin escribir
-        SQL distinto para SQLite y para Postgres. Explícitas, se pueden filtrar
-        y ordenar desde el panel.
+        Both signals were already collected, but they ended up buried: the
+        `wa.me` only added −5 to the priority and "responded" sat inside the
+        `detalle` JSON, where it cannot be filtered or sorted without writing
+        different SQL for SQLite and for Postgres. Made explicit, they can be
+        filtered and sorted from the panel.
 
-        El `wa.me` implica que el sitio respondió (se lee del HTML descargado),
-        así que la escala es acumulativa y no hay que combinar nada.
+        The `wa.me` implies the site responded (it is read from the downloaded
+        HTML), so the scale is cumulative and nothing needs to be combined.
         """
         if self.origen_telefono == "link_whatsapp":
             return Vitalidad.WHATSAPP_PUBLICADO
         if self.detalle.get("responde"):
-            # Vale incluso con un 4xx/5xx: lo que prueba es que hay un host
-            # levantado y alguien lo está pagando, no que la página sirva.
+            # It counts even with a 4xx/5xx: what it proves is that a host is
+            # up and someone is paying for it, not that the page works.
             return Vitalidad.WEB_RESPONDE
         return Vitalidad.SIN_SENIAL
 
     @property
     def es_vendible(self) -> bool:
-        """Si hay algo que venderle HOY y forma de llegarle.
+        """Whether there is something to sell them TODAY and a way to reach them.
 
-        Se consulta el conjunto de `models.py` y no se compara contra WEB_OK
-        porque ya no es el único diagnóstico que queda afuera de la cola: los
-        WEB_VIEJA también se conservan sin escribirles, a la espera de un prompt
-        que hable de remodelar y no de hacer una web de cero.
+        It checks the set in `models.py` instead of comparing against WEB_OK
+        because WEB_OK is no longer the only diagnosis left out of the queue:
+        WEB_VIEJA leads are also kept without being contacted, waiting for a
+        prompt that talks about remodeling rather than building a site from scratch.
         """
         return self.diagnostico in DIAGNOSTICOS_VENDIBLES and self.telefono_e164 is not None
 
@@ -271,17 +272,18 @@ class Auditor:
         self._semaforo = asyncio.Semaphore(concurrencia)
         cabeceras = {"User-Agent": USER_AGENT, "Accept-Language": "es-AR,es;q=0.9"}
 
-        # Dos clientes, y el orden importa. Muchos sitios chicos argentinos
-        # tienen el certificado vencido o mal armado, y eso es un HALLAZGO —
-        # de los mejores que hay para vender, porque Chrome le pone al visitante
-        # un cartel rojo de "sitio no seguro" antes de dejarlo entrar.
+        # Two clients, and the order matters. Many small Argentine sites have
+        # an expired or misconfigured certificate, and that is a FINDING, one of
+        # the best there is to sell, because Chrome shows the visitor a red
+        # "not secure" warning before letting them in.
         #
-        # La versión anterior iba directo con verify=False: podía leer el sitio,
-        # pero se enteraba de nada. Los sitios con el certificado roto salían
-        # WEB_OK y se descartaban como si estuvieran perfectos.
+        # The previous version went straight to verify=False: it could read the
+        # site but learned nothing. Sites with a broken certificate came out
+        # WEB_OK and were discarded as if they were perfect.
         #
-        # Ahora se pide con verificación primero; si falla por el certificado se
-        # reintenta sin verificar y queda anotado por qué.
+        # Now the request is made with verification first; if it fails because
+        # of the certificate, it is retried without verification and the reason
+        # is recorded.
         self._cliente = httpx.AsyncClient(timeout=timeout, follow_redirects=True, headers=cabeceras)
         self._cliente_inseguro = httpx.AsyncClient(
             timeout=timeout, follow_redirects=True, headers=cabeceras, verify=False
@@ -303,19 +305,19 @@ class Auditor:
         redes = dict(redes_conocidas or {})
         pais = pais_del_telefono(telefono_original) or pais or self._pais
 
-        # Teléfono de arranque: el que dio el proveedor. Puede mejorarse después
-        # si el sitio publica un link de WhatsApp.
+        # Starting phone: the one the provider gave. It can be improved later
+        # if the site publishes a WhatsApp link.
         telefono, es_movil, origen = None, False, "ninguno"
         if telefono_original and (norm := normalizar_telefono(telefono_original, pais)):
             telefono, es_movil = norm
             origen = "proveedor"
 
-        # --- Sin sitio web ---
+        # --- No website ---
         if not sitio_web:
-            # SOLO_REDES sólo si el perfil se puede nombrar. Un
-            # `facebook.com/<id numérico>` lo genera Meta y no prueba que el
-            # dueño haya abierto nada: decirle "vi que tenés Facebook" es
-            # afirmar algo que no verificamos. Ese negocio es SIN_WEB.
+            # SOLO_REDES only if the profile can be named. A
+            # `facebook.com/<numeric id>` is generated by Meta and doesn't prove
+            # the owner set anything up: telling them "I saw you have Facebook"
+            # claims something we didn't verify. That business is SIN_WEB.
             verificadas = filtrar_redes_verificables(redes)
             diagnostico = Diagnostico.SOLO_REDES if verificadas else Diagnostico.SIN_WEB
             return ResultadoAuditoria(
@@ -331,7 +333,7 @@ class Auditor:
                 redes=redes,
             )
 
-        # --- Con sitio web: se lo mira ---
+        # --- With a website: take a look at it ---
         async with self._semaforo:
             analisis = await self._analizar_sitio(sitio_web, pais)
 
@@ -341,8 +343,8 @@ class Auditor:
         # it cannot be parsed: it may be the owner's mobile in an odd format.
         detalle["telefonos_web"] = list(dict.fromkeys(analisis["telefonos_html"]))
 
-        # Un wa.me publicado en la web es la mejor fuente de teléfono que hay:
-        # prueba que ese número tiene WhatsApp activo.
+        # A wa.me published on the website is the best phone source there is:
+        # it proves that number has an active WhatsApp.
         if analisis["telefono_whatsapp"]:
             telefono, es_movil, origen = analisis["telefono_whatsapp"], True, "link_whatsapp"
         elif telefono is None:
@@ -397,14 +399,14 @@ class Auditor:
             detalle.update(responde=False, motivo="timeout", segundos_carga=self._timeout)
             salida["error"] = "timeout"
             return salida
-        except Exception as e:  # noqa: BLE001 - DNS, SSL, conexión rechazada, etc.
+        except Exception as e:  # noqa: BLE001 - DNS, SSL, connection refused, etc.
             if not _es_error_de_certificado(e):
                 detalle.update(responde=False, motivo=type(e).__name__)
                 salida["error"] = f"{type(e).__name__}: {e}"[:200]
                 return salida
-            # El certificado no valida. El sitio igual se mira — sin eso no se
-            # podría diagnosticar nada más — pero queda anotado, porque para el
-            # visitante esto es un cartel rojo antes de entrar.
+            # The certificate doesn't validate. The site is still inspected
+            # (otherwise nothing else could be diagnosed), but it is recorded,
+            # because for the visitor this is a red warning before getting in.
             detalle["cert_invalido"] = True
             detalle["cert_motivo"] = _motivo_de_certificado(e)
             try:
@@ -413,7 +415,7 @@ class Auditor:
                 detalle.update(responde=False, motivo="timeout", segundos_carga=self._timeout)
                 salida["error"] = "timeout"
                 return salida
-            except Exception as e2:  # noqa: BLE001 - ahí sí no hay nada que hacer
+            except Exception as e2:  # noqa: BLE001 - nothing left to do here
                 detalle.update(responde=False, motivo=type(e2).__name__)
                 salida["error"] = f"{type(e2).__name__}: {e2}"[:200]
                 return salida
@@ -459,7 +461,7 @@ class Auditor:
         texto_bajo = texto_plano.lower()
         html_bajo = html.lower()
 
-        # --- Señales medibles ---
+        # --- Measurable signals ---
         detalle["sin_viewport"] = sopa.find("meta", attrs={"name": "viewport"}) is None
         titulo = sopa.title.string.strip() if sopa.title and sopa.title.string else ""
         detalle["titulo"] = titulo[:120]
@@ -468,10 +470,10 @@ class Auditor:
         detalle["palabras"] = len(texto_plano.split())
         frases_construccion = [f for f in FRASES_EN_CONSTRUCCION if f in texto_bajo]
         if frases_construccion:
-            # "Próximamente" en el newsletter del pie no es una página en
-            # construcción. La señal vale cuando la página es flaca o cuando la
-            # frase está en el título/encabezados; si no, una web larga y real
-            # terminaba en SIN_WEB por una palabra suelta en el footer.
+            # "Coming soon" in the footer newsletter is not an under-construction
+            # page. The signal counts when the page is thin or when the phrase is
+            # in the title/headings; otherwise a long, real website ended up as
+            # SIN_WEB because of a stray word in the footer.
             encabezados = " ".join(
                 h.get_text(" ", strip=True).lower() for h in sopa.find_all(["h1", "h2", "h3"])
             )
@@ -487,12 +489,12 @@ class Auditor:
             urlparse(url_final).path.rstrip("/").endswith("/password")
         )
 
-        # --- Señales de antigüedad ---
+        # --- Age signals ---
         #
-        # Van sobre el MISMO html que ya se bajó: no cuestan una request más.
-        # Es lo que separa una web de 2011 que técnicamente anda bien —el
-        # cliente del producto de remodelación— de una moderna. Ver
-        # `antiguedad.py`, incluido por qué el umbral no está calibrado.
+        # They run on the SAME html already downloaded: they cost no extra
+        # request. This is what separates a 2011 website that technically works
+        # fine (the client for the remodeling product) from a modern one. See
+        # `antiguedad.py`, including why the threshold is not calibrated.
         detalle.update(senales_de_antiguedad(sopa, html, texto_plano))
 
         # Little text means a thin page only when the text is all there is. A
@@ -502,11 +504,11 @@ class Auditor:
         detalle["armada_con_js"] = _armada_con_js(sopa, html_bajo, detalle.get("generador"))
         detalle["contenido_minimo"] = len(texto_plano) < 300 and not detalle["armada_con_js"]
 
-        # --- Contacto ---
+        # --- Contact ---
         self._extraer_contacto(sopa, html, texto_plano, salida, pais)
 
-        # Si la home no dio teléfono o no dio mail, vale una segunda request a
-        # la página de contacto: es donde suelen estar los datos de verdad.
+        # If the home page gave no phone or no email, a second request to the
+        # contact page is worth it: that is where the real details usually are.
         sin_telefono = not salida["telefono_whatsapp"] and not salida["telefonos_html"]
         if sin_telefono or not salida["emails"]:
             if url_contacto := self._buscar_pagina_contacto(sopa, str(r.url)):
@@ -523,7 +525,7 @@ class Auditor:
     def _extraer_contacto(
         self, sopa: BeautifulSoup, html: str, texto_plano: str, salida: dict, pais: str
     ) -> None:
-        """Junta teléfonos, WhatsApp y redes de una página ya descargada."""
+        """Collects phones, WhatsApp and social networks from an already downloaded page."""
         for a in sopa.find_all("a", href=True):
             href = a["href"].strip()
             if href.startswith("tel:"):
@@ -536,7 +538,7 @@ class Auditor:
             elif tipo and tipo != "web":
                 salida["redes"].setdefault(tipo, limpia)
 
-        # Barrido del HTML crudo: agarra los wa.me escondidos en JS y JSON-LD.
+        # Sweep of the raw HTML: catches wa.me links hidden in JS and JSON-LD.
         if not salida["telefono_whatsapp"]:
             for crudo in PATRON_WHATSAPP.findall(html):
                 numero = numero_desde_link_whatsapp(f"wa.me/{crudo}", pais)
@@ -580,7 +582,7 @@ class Auditor:
         try:
             try:
                 r = await self._cliente.get(url)
-            except Exception as e:  # noqa: BLE001 - mismo certificado roto de la home
+            except Exception as e:  # noqa: BLE001 - same broken certificate as the home page
                 if not _es_error_de_certificado(e):
                     raise
                 r = await self._cliente_inseguro.get(url)
@@ -588,7 +590,7 @@ class Auditor:
                 return
             sopa = BeautifulSoup(r.text, "lxml")
             self._extraer_contacto(sopa, r.text, sopa.get_text(" ", strip=True), salida, pais)
-        except Exception as e:  # noqa: BLE001 - la página de contacto es opcional
+        except Exception as e:  # noqa: BLE001 - the contact page is optional
             log.debug("No se pudo leer la página de contacto %s: %s", url, e)
 
     @staticmethod
@@ -603,8 +605,8 @@ class Auditor:
             return Diagnostico.WEB_OK
         if detalle.get("status", 200) >= 400:
             return Diagnostico.WEB_CAIDA
-        # Un dominio parkeado, "en construcción" o una tienda dada de baja es, a
-        # los fines comerciales, exactamente lo mismo que no tener web.
+        # A parked domain, an "under construction" page or a shut-down store
+        # is, commercially, exactly the same as having no website.
         if (
             detalle.get("dominio_parkeado")
             or detalle.get("en_construccion")
@@ -613,29 +615,28 @@ class Auditor:
             return Diagnostico.SIN_WEB
 
         problemas = [
-            detalle.get("sin_viewport"),  # no anda bien en celular
-            not detalle.get("https"),  # sin candado: Chrome la marca insegura
-            # Peor que no tener HTTPS: tenerlo roto. Chrome interpone una
-            # pantalla de advertencia que hay que saltear a propósito.
+            detalle.get("sin_viewport"),  # doesn't work well on mobile
+            not detalle.get("https"),  # no padlock: Chrome marks it as not secure
+            # Worse than not having HTTPS: having it broken. Chrome puts up a
+            # warning screen that has to be skipped on purpose.
             detalle.get("cert_invalido"),
             detalle.get("lenta"),
             detalle.get("contenido_minimo"),
             detalle.get("sin_titulo"),
         ]
         if any(problemas):
-            # Lo técnico gana siempre, y no por prolijidad: un certificado
-            # vencido o una web que no anda en el celular es un problema que el
-            # dueño puede comprobar solo en dos segundos, mientras que "está
-            # vieja" es un argumento discutible. Si hay las dos cosas, se vende
-            # la que no se discute.
+            # Technical issues always win, and not for tidiness: an expired
+            # certificate or a website that doesn't work on mobile is a problem
+            # the owner can check alone in two seconds, while "it's old" is a
+            # debatable argument. If both apply, sell the one nobody can dispute.
             return Diagnostico.WEB_DEFICIENTE
-        # Acá llega lo que hasta ahora salía WEB_OK y se daba por perdido.
+        # This is where what used to come out WEB_OK and be written off lands.
         if es_web_vieja(detalle):
             return Diagnostico.WEB_VIEJA
         return Diagnostico.WEB_OK
 
 
-# Los motivos técnicos se guardan crudos en el diagnóstico (sirven para depurar),
+# The technical reasons are stored raw in the diagnosis (they help debugging),
 # but they are translated for people: a "(timeout)" or an
 # "(SSLCertVerificationError)" means nothing to a business owner.
 MOTIVOS_EN_CRIOLLO = {
@@ -652,10 +653,10 @@ MOTIVOS_EN_CRIOLLO = {
 
 
 def redes_verificadas_de(detalle: dict) -> dict[str, str]:
-    """Las redes verificables de un lead, sacadas del detalle guardado.
+    """A lead's verifiable social networks, taken from the stored detail.
 
-    Los leads auditados antes de que existiera `redes_verificadas` se filtran
-    al vuelo, así no hace falta migrar la columna.
+    Leads audited before `redes_verificadas` existed are filtered on the fly,
+    so the column doesn't need a migration.
     """
     verificadas = detalle.get("redes_verificadas")
     if isinstance(verificadas, dict):
@@ -667,7 +668,7 @@ def redes_verificadas_de(detalle: dict) -> dict[str, str]:
 
 
 def resumir_problemas(detalle: dict) -> list[str]:
-    """Traduce el detalle técnico a frases que un dueño de negocio entiende.
+    """Translates the technical detail into sentences a business owner understands.
 
     `leadhunter ver` shows these instead of the raw JSON.
     """

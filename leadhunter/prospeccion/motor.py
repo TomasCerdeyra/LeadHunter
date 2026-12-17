@@ -1,4 +1,4 @@
-"""Orquesta una corrida de prospección: geocodifica, busca y persiste sin duplicar."""
+"""Orchestrates a prospecting run: geocodes, searches and persists without duplicates."""
 
 from dataclasses import dataclass, field
 
@@ -40,8 +40,8 @@ class ResultadoProspeccion:
     ya_estaban: int = 0
     sin_contacto_util: int = 0
     descartados_por_categoria: int = 0
-    # Cuántos leads nuevos por rubro. Barriendo, es el dato que dice qué
-    # tiene la ciudad; con rubro fijo tiene una sola clave.
+    # How many new leads per rubro. When sweeping, it is the figure that says what
+    # the city has; with a fixed rubro it has a single key.
     por_rubro: dict[str, int] = field(default_factory=dict)
     # Where a sweep cut by the budget or the quota stopped; None if it finished.
     avance: dict | None = None
@@ -72,7 +72,7 @@ class ResultadoProspeccion:
 def crear_proveedor(
     cual: ProveedorConfig | str | None = None, limite_requests: int | None = None
 ) -> Proveedor:
-    """Fábrica. Es el único lugar del proyecto que sabe qué proveedores existen.
+    """Factory. The only place in the project that knows which providers exist.
 
     `limite_requests` is the per-run budget; only Google spends requests.
     """
@@ -102,12 +102,12 @@ async def barrer_zona(
     informar=None,
     zona: Zona | None = None,
 ) -> ResultadoProspeccion:
-    """Barre una ciudad entera. El rubro se asigna clasificando la categoría.
+    """Sweeps a whole city. The rubro is assigned by classifying the category.
 
-    Ver `clasificador.py` para las mediciones que llevaron a esto: con Overture,
-    buscar rubro por rubro veía el 38% de los negocios vendibles. Con Google,
-    `rubros` limita el barrido a esos rubros (None = el catálogo) y `progreso`
-    dice qué ya está hecho; ver `prospeccion/barrido.py`.
+    See `clasificador.py` for the measurements that led to this: with Overture,
+    searching rubro by rubro saw 38% of the sellable businesses. With Google,
+    `rubros` limits the sweep to those rubros (None = the catalog) and `progreso`
+    says what is already done; see `prospeccion/barrido.py`.
     """
     return await prospectar(
         None,
@@ -131,11 +131,11 @@ async def prospectar(
     informar=None,
     zona: Zona | None = None,
 ) -> ResultadoProspeccion:
-    """Busca en una ciudad y guarda los que no teníamos.
+    """Searches a city and saves the ones we didn't have.
 
-    Con `rubro=None` barre la zona entera y a cada negocio le asigna el rubro
-    según su categoría. Con un rubro puntual se comporta como antes, que sirve
-    para probar algo suelto desde la terminal.
+    With `rubro=None` it sweeps the whole zone and assigns each business a rubro
+    based on its category. With a specific rubro it behaves as before, which is
+    handy to try something on its own from the terminal.
     """
     rubro_obj = buscar_rubro(rubro) if isinstance(rubro, str) else rubro
     propio = proveedor is None
@@ -170,7 +170,7 @@ async def prospectar(
         if propio:
             await proveedor.cerrar()
 
-    # Un mismo negocio puede venir repetido dentro de la misma corrida.
+    # The same business can come up more than once within the same run.
     unicos: dict[str, NegocioCrudo] = {n.place_id: n for n in negocios}
     resultado.encontrados = len(unicos)
 
@@ -188,8 +188,9 @@ async def prospectar(
 
     fuente = Fuente(proveedor.nombre)
     with sesion() as s:
-        # Dos queries en vez de N: los que ya son leads y los que ya descartamos.
-        # Sin lo segundo, cada corrida reprocesaría los descartados para siempre.
+        # Two queries instead of N: the ones that are already leads and the ones
+        # we already discarded. Without the latter, every run would reprocess the
+        # discarded ones forever.
         leads_existentes = {
             lead.place_id: lead
             for lead in s.scalars(
@@ -213,16 +214,16 @@ async def prospectar(
                 continue
 
             if not n.tiene_algo_de_contacto:
-                # Sin teléfono, sin web y sin redes no hay por dónde agarrarlo.
+                # No phone, no website and no social networks: no way to reach it.
                 resultado.sin_contacto_util += 1
                 continue
 
-            # Con rubro fijo manda el rubro; barriendo, el que trajo el proveedor
-            # (Google busca rubro por rubro) y si no, lo dice la categoría.
+            # With a fixed rubro, the rubro wins; when sweeping, the one the
+            # provider brought (Google searches rubro by rubro), else the category.
             clave_rubro = rubro_obj.clave if rubro_obj else (n.rubro or clasificar(n.categoria))
             if rubro_obj is None and not es_lead(n.categoria):
-                # Red de seguridad: la consulta ya filtra la lista negra, pero
-                # los otros proveedores no la aplican.
+                # Safety net: the query already filters the blacklist, but the
+                # other providers don't apply it.
                 resultado.descartados_por_categoria += 1
                 continue
             resultado.por_rubro[clave_rubro] = resultado.por_rubro.get(clave_rubro, 0) + 1
@@ -238,8 +239,8 @@ async def prospectar(
                 ciudad=ciudad,
                 lat=n.lat,
                 lon=n.lon,
-                # Las redes que ya nos dio el proveedor se guardan para que la
-                # auditoría no tenga que redescubrirlas.
+                # Social networks the provider already gave us are saved so the
+                # audit doesn't have to rediscover them.
                 detalle_diagnostico=_detalle_inicial(n),
                 confianza=n.confianza,
                 fuente_actualizada_en=n.fuente_actualizada_en,
@@ -251,11 +252,11 @@ async def prospectar(
                     vitalidad=n.vitalidad,
                     cantidad_resenas=(n.ficha or {}).get("cantidad_resenas"),
                 ),
-                # Tener Instagram predice fuertemente que el negocio no tiene
-                # web propia, que es el criterio de calificación del producto.
-                # Medido sobre 13.359 lugares de La Plata: de los 960 con
-                # Instagram, el 96,8% no tiene web propia, contra el 62,7% de
-                # los 12.123 que sólo tienen un Facebook numérico.
+                # Having Instagram strongly predicts that the business has no
+                # website of its own, which is the product's qualifying criterion.
+                # Measured on 13,359 places in La Plata: of the 960 with
+                # Instagram, 96.8% have no website of their own, versus 62.7% of
+                # the 12,123 that only have a numeric Facebook.
                 tiene_instagram="instagram" in n.redes,
                 vitalidad=n.vitalidad or Vitalidad.DESCONOCIDA,
             )
@@ -323,7 +324,7 @@ def _refrescar(lead: Lead, n: NegocioCrudo) -> None:
 
 
 def _detalle_inicial(n: NegocioCrudo) -> dict | None:
-    """Lo que el proveedor ya nos dio y la auditoría no tiene que redescubrir."""
+    """What the provider already gave us, so the audit doesn't have to rediscover it."""
     detalle: dict = {}
     if n.redes:
         detalle["redes"] = n.redes

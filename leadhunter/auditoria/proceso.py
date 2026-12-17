@@ -1,4 +1,4 @@
-"""Corre la auditoría sobre los leads pendientes y persiste el resultado."""
+"""Runs the audit over the pending leads and persists the result."""
 
 import asyncio
 from dataclasses import dataclass
@@ -30,16 +30,16 @@ log = get_logger(__name__)
 class ResumenAuditoria:
     procesados: int = 0
     vendibles: int = 0
-    solo_email: int = 0  # vendibles a los que sólo se llega por mail
-    # Vendibles sin teléfono ni mail, con un perfil verificable como única vía.
+    solo_email: int = 0  # sellable leads that can only be reached by email
+    # Sellable leads with no phone or email, a verifiable profile as the only way in.
     solo_perfil: int = 0
     sin_contacto: int = 0
-    web_ok_conservados: int = 0  # web sana: no se venden hoy, pero no se tiran
-    # Web sana pero de hace una década. Se cuenta aparte del WEB_OK porque es el
-    # tamaño del mercado del segundo producto.
+    web_ok_conservados: int = 0  # sound website: not sold today, but not thrown away
+    # A sound website, but from a decade ago. Counted apart from WEB_OK because it
+    # is the market size for the second product.
     web_viejas: int = 0
-    # Cadenas marcadas en esta vuelta. Siguen contando como vendibles: se quedan
-    # en la base con `es_cadena=True` para poder filtrarlas.
+    # Chains flagged in this run. They still count as sellable: they stay in the
+    # database with `es_cadena=True` so they can be filtered.
     cadenas: int = 0
     errores: int = 0
     por_diagnostico: dict[str, int] = None  # type: ignore[assignment]
@@ -79,33 +79,33 @@ async def auditar_pendientes(limite: int = 50, concurrencia: int = 8) -> Resumen
                     ),
                     Lead.intentos_auditoria < 3,
                 )
-                # Los que tienen Instagram se auditan primero.
+                # Leads with Instagram are audited first.
                 #
-                # Medido sobre 13.359 lugares de La Plata: de los 960 con
-                # Instagram, el 96,8% no tiene web propia; de los 12.123 que sólo
-                # tienen un Facebook numérico, el 62,7%. O sea que el Instagram
-                # predice fuertemente que el negocio va a calificar.
+                # Measured on 13,359 places in La Plata: of the 960 with
+                # Instagram, 96.8% have no website of their own; of the 12,123
+                # that only have a numeric Facebook, 62.7%. So Instagram strongly
+                # predicts that the business will qualify.
                 #
-                # Y va acá, en la cola de AUDITORÍA, que es la parte no obvia:
-                # después de auditar ya sabemos con certeza
-                # si tiene web o no, así que aguas abajo la señal es redundante
-                # —el diagnóstico ya dice lo que el Instagram sugería—. Donde sí
-                # rinde es decidiendo a quién mirar primero, porque adelanta a los
-                # que más probablemente califiquen y con 334 días de cola
-                # acumulada el orden de auditoría es lo que decide qué se ve.
+                # And it goes here, in the AUDIT queue, which is the non-obvious
+                # part: after auditing we know for sure whether it has a website,
+                # so downstream the signal is redundant (the diagnosis already
+                # says what Instagram suggested). Where it does pay off is in
+                # deciding whom to look at first, because it moves ahead the ones
+                # most likely to qualify, and with 334 days of accumulated queue
+                # the audit order is what decides what gets seen.
                 #
-                # Ojo con lo que NO se hace acá: no se filtra ni se penaliza al
-                # Facebook numérico. No hay evidencia de que sea peor lead (misma
-                # confianza, 0,623 vs 0,619, y MÁS teléfono, 88,0% vs 86,7%) y es
-                # el 91% de la base.
+                # Note what is NOT done here: numeric Facebook is neither filtered
+                # out nor penalized. There is no evidence it is a worse lead (same
+                # confidence, 0.623 vs 0.619, and MORE phones, 88.0% vs 86.7%)
+                # and it is 91% of the database.
                 .order_by(Lead.tiene_instagram.desc(), Lead.creado_en)
                 .limit(limite)
             )
         )
         # Each business is read with its city's country (see `Auditor.auditar`).
         paises = objetivos_mod.paises()
-        # Se saca lo necesario antes de soltar la sesión: la auditoría es lenta
-        # y no conviene tener una conexión al pooler tomada mientras tanto.
+        # Take what is needed before releasing the session: the audit is slow
+        # and it is better not to hold a pooler connection meanwhile.
         trabajos = [
             (
                 l.id,
@@ -146,22 +146,22 @@ async def auditar_pendientes(limite: int = 50, concurrencia: int = 8) -> Resumen
                 continue
 
             lead.diagnostico = resultado.diagnostico
-            # MERGE, no reemplazo. La prospección deja acá el email que trae el
-            # proveedor, y la auditoría no lo conoce: pisar el diccionario
-            # entero borraba el email de TODOS los leads antes de llegar a
-            # guardarlo, tres líneas más abajo. Resultado: 0 emails en la base
-            # con el 63% de los negocios teniendo uno.
+            # MERGE, not replace. Prospecting leaves the provider's email here,
+            # and the audit doesn't know it: overwriting the whole dict erased
+            # the email of EVERY lead before it got saved, three lines further
+            # down. Result: 0 emails in the database while 63% of the
+            # businesses had one.
             lead.detalle_diagnostico = {
                 **(lead.detalle_diagnostico or {}),
                 **resultado.detalle,
                 "redes": resultado.redes,
-                # Las que prueban que el negocio armó algo (ver
-                # `urls.perfil_verificable`). Separadas de `redes` porque `redes`
-                # sigue sirviendo para depurar de dónde salió el diagnóstico.
+                # The ones that prove the business built something (see
+                # `urls.perfil_verificable`). Kept apart from `redes` because
+                # `redes` is still useful to debug where the diagnosis came from.
                 "redes_verificadas": resultado.redes_verificadas,
             }
             lead.prioridad = resultado.prioridad
-            # Prueba de que el negocio existe, en su propia columna. Ver
+            # Proof that the business exists, in its own column. See
             # `ResultadoAuditoria.vitalidad`.
             # The better of what Google said and what the website shows, on
             # `ESCALA_VITALIDAD`. A business Google reports closed stays closed:
@@ -176,24 +176,24 @@ async def auditar_pendientes(limite: int = 50, concurrencia: int = 8) -> Resumen
             )
 
             if resultado.diagnostico not in DIAGNOSTICOS_VENDIBLES:
-                # Tiene una web que anda bien: no hay nada que venderle HOY.
+                # It has a website that works fine: nothing to sell them TODAY.
                 #
-                # Antes se archivaba en `vistos`, que guarda seis campos
-                # (fuente, place_id, motivo, rubro, ciudad, fecha) y borra
-                # nombre, teléfono, dirección, sitio web y el detalle del
-                # diagnóstico. Eso destruía dos cosas: el mercado del producto de
-                # remodelación de web vieja, y el único segmento del embudo con
-                # prueba positiva de que el negocio existe — el servidor
-                # contestó, alguien paga el hosting.
+                # It used to be archived in `vistos`, which keeps six fields
+                # (fuente, place_id, motivo, rubro, ciudad, fecha) and drops
+                # name, phone, address, website and the diagnosis detail. That
+                # destroyed two things: the market for the old-website remodeling
+                # product, and the only funnel segment with positive proof that
+                # the business exists (the server answered, someone pays the
+                # hosting).
                 #
-                # Ahora se queda en `leads` con todos sus datos y en un estado
-                # terminal, así que ninguna etapa lo toca. No se le crea
-                # `Contacto` ni `ContactoEmail`: el teléfono queda igual en
-                # `telefono_original` y en el detalle del diagnóstico.
+                # Now it stays in `leads` with all its data and in a terminal
+                # state, so no stage touches it. No `Contacto` or `ContactoEmail`
+                # is created for it: the phone is still kept in
+                # `telefono_original` and in the diagnosis detail.
                 #
-                # El WEB_VIEJA cae en la misma rama: es el mercado de otro
-                # producto (remodelación) y los datos quedan todos guardados,
-                # incluidas las señales que dispararon el diagnóstico.
+                # WEB_VIEJA falls into the same branch: it is the market for
+                # another product (remodeling) and all the data stays stored,
+                # including the signals that triggered the diagnosis.
                 lead.estado = EstadoLead.NO_VENDIBLE
                 if resultado.diagnostico is Diagnostico.WEB_VIEJA:
                     resumen.web_viejas += 1
@@ -201,10 +201,10 @@ async def auditar_pendientes(limite: int = 50, concurrencia: int = 8) -> Resumen
                     resumen.web_ok_conservados += 1
                 continue
 
-            # El email se guarda ANTES de cualquier descarte. Iba después del
-            # corte por "sin teléfono", así que el negocio al que sólo se puede
-            # llegar por mail se archivaba en `vistos` — que no guarda emails —
-            # y la dirección se perdía para siempre.
+            # The email is saved BEFORE any discard. It used to come after the
+            # "no phone" cut, so a business that could only be reached by email
+            # was archived in `vistos` (which doesn't store emails) and the
+            # address was lost for good.
             # The provider's address wins; otherwise the one the website
             # publishes (`Auditor` stores it as `email_web`).
             detalle_lead = lead.detalle_diagnostico or {}
@@ -215,13 +215,13 @@ async def auditar_pendientes(limite: int = 50, concurrencia: int = 8) -> Resumen
 
             if resultado.telefono_e164 is None:
                 if lead.contacto_email is None and not resultado.redes_verificadas:
-                    # Ni teléfono, ni mail, ni un perfil verificable: no hay
-                    # ningún dato para llegarle al negocio.
+                    # No phone, no email, no verifiable profile: there is no way
+                    # at all to reach the business.
                     archivar_lead(s, lead, MotivoDescarte.SIN_CONTACTO)
                     resumen.sin_contacto += 1
                     continue
-                # Sin teléfono pero con mail o con un perfil verificable sigue
-                # siendo un lead: se llega por ahí.
+                # No phone but an email or a verifiable profile: still a lead,
+                # reachable that way.
                 lead.estado = EstadoLead.AUDITADO
                 resumen.vendibles += 1
                 if lead.contacto_email is not None:
@@ -230,8 +230,8 @@ async def auditar_pendientes(limite: int = 50, concurrencia: int = 8) -> Resumen
                     resumen.solo_perfil += 1
                 continue
 
-            # Un número compartido por varios locales no descarta a ninguno: los
-            # leads quedan todos y apuntan al mismo `Contacto`.
+            # A number shared by several locations doesn't discard any of them:
+            # all the leads stay and point to the same `Contacto`.
             lead.contacto = obtener_o_crear_contacto(
                 s,
                 resultado.telefono_e164,
@@ -248,9 +248,9 @@ async def auditar_pendientes(limite: int = 50, concurrencia: int = 8) -> Resumen
             if (lead := s.get(Lead, lead_id)) is not None:
                 lead.puntaje_ficha = puntaje_de_lead(lead)
 
-        # Después de auditar, con los nombres nuevos ya en la base, se recalculan
-        # las cadenas: la tercera sucursal de algo puede haber llegado recién
-        # ahora. Es sólo una marca (`es_cadena`): el lead se queda en la base.
+        # After auditing, with the new names already in the database, chains are
+        # recomputed: the third branch of something may have only just arrived.
+        # It is only a flag (`es_cadena`): the lead stays in the database.
         resumen.cadenas = detectar_cadenas(s)
 
     log.info(str(resumen))

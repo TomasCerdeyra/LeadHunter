@@ -1,21 +1,20 @@
-"""Un negocio con web sana no es un lead de hoy, pero tampoco es basura.
+"""A business with a sound website is not a lead today, but it is not junk either.
 
-Hasta ahora la auditoría mandaba los `WEB_OK` a `vistos`, que guarda seis campos
-(fuente, place_id, motivo, rubro, ciudad, fecha) y borra nombre, teléfono,
-dirección, sitio web y el detalle del diagnóstico. Para siempre.
+Until now the audit sent `WEB_OK` leads to `vistos`, which keeps six fields
+(source, place_id, reason, rubro, city, date) and deletes the name, phone,
+address, website and diagnosis detail. Forever.
 
-Eso destruía dos cosas:
+That destroyed two things:
 
-1. El mercado del producto de remodelación de web vieja: son exactamente esos
-   negocios.
-2. El único segmento del embudo con **prueba positiva de que el negocio
-   existe** — el servidor contestó, alguien paga el hosting. Los diagnósticos
-   que el sistema prioriza (`SOLO_REDES`, `SIN_WEB`) no prueban nada de eso.
+1. The market for the old-website remodeling product: it is exactly those
+   businesses.
+2. The only funnel segment with **positive proof that the business
+   exists** — the server answered, someone pays for hosting. The diagnoses the
+   system prioritizes (`SOLO_REDES`, `SIN_WEB`) prove none of that.
 
-Recuperarlos después cuesta volver a barrer la ciudad entera. Guardarlos cuesta
-unos KB. Estos tests fijan que se conserven enteros y que, al mismo tiempo, no
-se cuelen en ninguna etapa aguas abajo ni ocupen un lugar en el dedupe de
-teléfonos.
+Recovering them later costs re-sweeping the whole city. Keeping them costs a
+few KB. These tests pin that they are kept whole and that, at the same time,
+they do not slip into any downstream stage or take a slot in the phone dedupe.
 """
 
 import pytest
@@ -53,7 +52,7 @@ def base(monkeypatch):
 
 
 def _lead_con_web(email: str | None = "dueño@olimpo.com.ar") -> int:
-    """Un negocio recién prospectado, con todos los datos que hay que conservar."""
+    """A freshly prospected business, with all the data that must be kept."""
     with db.sesion() as s:
         lead = Lead(
             fuente=Fuente.OVERTURE,
@@ -73,10 +72,10 @@ def _lead_con_web(email: str | None = "dueño@olimpo.com.ar") -> int:
 
 
 def _mockear_auditoria_web_ok(monkeypatch, telefono: str | None = TELEFONO):
-    """La auditoría real pega al sitio; acá se le fija el veredicto WEB_OK.
+    """The real audit hits the site; here the WEB_OK verdict is fixed.
 
-    Devuelve teléfono a propósito: la prueba interesante es que, aun teniendo
-    número, el lead no se lleva un `Contacto`.
+    It returns a phone on purpose: the interesting proof is that, even with a
+    number, the lead does not get a `Contacto`.
     """
 
     class _Auditor:
@@ -110,13 +109,13 @@ async def test_un_web_ok_conserva_sus_datos_y_no_se_archiva(base, monkeypatch):
         lead = s.get(Lead, lead_id)
         assert lead is not None, "se archivó y se perdió el negocio entero"
         assert lead.estado is EstadoLead.NO_VENDIBLE
-        # Lo que `vistos` borraba y ahora sobrevive.
+        # What `vistos` used to delete and now survives.
         assert lead.nombre == "Gimnasio Olimpo"
         assert lead.telefono_original == "0221 15-4123456"
         assert lead.direccion == "Calle 7 1234, La Plata"
         assert lead.sitio_web == "https://olimpo.com.ar"
-        # Y el diagnóstico completo, que es lo que va a leer el producto de
-        # remodelación para decidir si la web es vieja.
+        # And the full diagnosis, which is what the remodeling product will read
+        # to decide whether the website is old.
         assert lead.diagnostico is Diagnostico.WEB_OK
         assert lead.detalle_diagnostico["segundos_carga"] == 1.2
         assert lead.detalle_diagnostico["redes"] == {"instagram": "olimpo"}
@@ -127,7 +126,7 @@ async def test_un_web_ok_conserva_sus_datos_y_no_se_archiva(base, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_un_web_ok_no_deja_fila_en_vistos(base, monkeypatch):
-    """`vistos` es la tabla que borra los datos: el WEB_OK no tiene que pasar por ahí."""
+    """`vistos` is the table that deletes the data: WEB_OK must not go through it."""
     _lead_con_web()
     _mockear_auditoria_web_ok(monkeypatch)
 
@@ -139,11 +138,11 @@ async def test_un_web_ok_no_deja_fila_en_vistos(base, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_un_web_ok_no_ocupa_un_lugar_en_el_dedupe_de_telefonos(base, monkeypatch):
-    """Tiene número, pero no le corresponde un `Contacto`.
+    """It has a number, but it does not get a `Contacto`.
 
-    `Contacto` es el registro de "a este número ya lo usamos". Un negocio al que
-    nunca le vamos a escribir no puede quemar el teléfono de otro local que
-    comparta la línea, ni aparecer como destinatario posible en ninguna etapa.
+    `Contacto` is the record of "we already used this number". A business we will
+    never write to cannot burn the phone of another shop sharing the line, nor
+    show up as a possible recipient at any stage.
     """
     _lead_con_web()
     _mockear_auditoria_web_ok(monkeypatch)
@@ -155,13 +154,13 @@ async def test_un_web_ok_no_ocupa_un_lugar_en_el_dedupe_de_telefonos(base, monke
         assert lead.contacto is None
         assert lead.contacto_email is None
         assert s.scalar(select(func.count(Contacto.id))) == 0
-        # Tampoco email: queda en `detalle_diagnostico`, no en `contactos_email`.
+        # No email either: it stays in `detalle_diagnostico`, not in `contactos_email`.
         assert s.scalar(select(func.count(ContactoEmail.id))) == 0
 
 
 @pytest.mark.asyncio
 async def test_un_no_vendible_no_queda_en_la_cola_del_bucle(base, monkeypatch):
-    """Si siguiera contando como cola, el bucle giraría sin bajar el contador."""
+    """If it still counted as queue, the loop would spin and never lower the counter."""
     from leadhunter.orquestador import cola_pendiente
 
     _lead_con_web()
@@ -174,5 +173,5 @@ async def test_un_no_vendible_no_queda_en_la_cola_del_bucle(base, monkeypatch):
 
 
 def test_no_vendible_es_terminal():
-    """Sin esto, alguna etapa futura podría volver a moverlo y perderlo de vista."""
+    """Without this, some future stage could move it again and lose track of it."""
     assert EstadoLead.NO_VENDIBLE in ESTADOS_TERMINALES

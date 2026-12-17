@@ -1,7 +1,7 @@
-"""Configuración del proyecto, leída del .env y validada al arrancar.
+"""Project configuration, read from .env and validated at startup.
 
-Todo lo que sea secreto o dependa del entorno pasa por acá. Ningún módulo lee
-os.environ directamente.
+Anything secret or environment-dependent goes through here. No module reads
+os.environ directly.
 """
 
 from enum import StrEnum
@@ -15,7 +15,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 
 
 class Proveedor(StrEnum):
-    """De dónde salen los prospectos."""
+    """Where prospects come from."""
 
     OVERPASS = "overpass"
     OVERTURE = "overture"
@@ -29,12 +29,12 @@ class Config(BaseSettings):
         extra="ignore",
     )
 
-    # --- Base de datos ---
+    # --- Database ---
     # Empty = a local file, `leadhunter.db`, with nothing to set up. A Postgres
     # URL (Supabase, for one) puts the base in the cloud instead.
     database_url: str = ""
 
-    # --- Prospección ---
+    # --- Prospecting ---
     proveedor: Proveedor = Proveedor.GOOGLE
     google_maps_api_key: str = ""
     google_cuota_diaria: int = 200
@@ -52,34 +52,34 @@ class Config(BaseSettings):
     google_mapa_cuota_mensual: int = 9000
 
     # --- Panel web ---
-    # 127.0.0.1 a propósito: escuchando ahí, sólo llega quien ya está adentro de
-    # la computadora. Para verlo desde el celular hay que abrirlo (0.0.0.0), y
-    # entonces deja de haber nada que lo proteja — por eso `panel_password` pasa
-    # a ser obligatoria: el arranque se niega sin ella. Ver `web/seguridad.py`.
+    # 127.0.0.1 on purpose: listening there, only someone already on the
+    # computer can reach it. Seeing it from a phone means opening it up (0.0.0.0),
+    # and then nothing protects it anymore — that is why `panel_password` becomes
+    # mandatory: startup refuses to go on without it. See `web/seguridad.py`.
     panel_host: str = "127.0.0.1"
     panel_puerto: int = 8777
     panel_usuario: str = "admin"
     panel_password: str = ""
 
-    # --- Ritmo del bucle de trabajo ---
-    # El agente audita de corrido mientras haya cola. Estas pausas existen para
-    # no clavar la máquina al 100%, no para racionar el trabajo.
+    # --- Work loop pacing ---
+    # The agent audits nonstop while there is a queue. These pauses exist to keep
+    # the machine from pinning at 100%, not to ration the work.
     pausa_trabajando_seg: int = 5
-    # Cuando no queda nada por auditar no tiene sentido volver a preguntar cada
-    # 5 segundos: la cola sólo crece cuando el dueño larga un barrido.
+    # When nothing is left to audit there is no point asking again every 5
+    # seconds: the queue only grows when the owner starts a sweep.
     pausa_esperando_seg: int = 900
-    # Apagado desde el panel: se chequea seguido para que prender el interruptor
-    # tenga efecto casi inmediato y no haya que esperar 15 minutos.
+    # Switched off from the panel: checked often so that flipping the switch back
+    # on takes effect almost at once instead of after 15 minutes.
     pausa_apagado_seg: int = 30
-    # Tamaños de lote. Chicos a propósito: cada vuelta del bucle vuelve a mirar
-    # si el agente sigue encendido, así apagarlo corta en segundos y no cuando
-    # termina de procesar 250 leads.
+    # Batch sizes. Small on purpose: every turn of the loop checks again whether
+    # the agent is still on, so switching it off stops it within seconds and not
+    # after it finishes processing 250 leads.
     lote_auditoria: int = 40
-    # Freno de mano: con la base a este porcentaje de los 500MB de Supabase, el
-    # panel no larga barridos nuevos (ver `prospeccion/barrido.py`).
+    # Handbrake: with the database at this percentage of Supabase's 500MB, the
+    # panel does not start new sweeps (see `prospeccion/barrido.py`).
     freno_base_por_ciento: int = 90
 
-    # --- Negocio ---
+    # --- Business ---
     # Country to search in, as its two-letter code ("AR"). Empty = any country:
     # each place carries its own, detected when it is looked up.
     pais: str = ""
@@ -92,7 +92,7 @@ class Config(BaseSettings):
     @field_validator("database_url")
     @classmethod
     def _driver_psycopg(cls, v: str) -> str:
-        """SQLAlchemy necesita el driver explícito; Supabase da la URL sin él."""
+        """SQLAlchemy needs the driver spelled out; Supabase gives the URL without it."""
         v = v.strip()
         if not v:
             return f"sqlite:///{RAIZ / 'leadhunter.db'}"

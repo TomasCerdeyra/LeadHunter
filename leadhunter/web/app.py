@@ -1,11 +1,11 @@
-"""API del panel de control.
+"""The control panel's API.
 
-Corre dentro del mismo proceso que el bucle de trabajo, así que "apagar el
-agente" desde el navegador lo frena en la vuelta siguiente, sin reiniciar nada.
+It runs in the same process as the work loop, so "turning the agent off" from
+the browser stops it on the next round, without restarting anything.
 
-Escucha sólo en 127.0.0.1 por defecto: el panel no pide contraseña porque no está
-expuesto a la red. Si algún día querés entrar desde el celular, lo correcto es
-llegar por Tailscale y no abrir el puerto.
+It listens only on 127.0.0.1 by default: the panel asks for no password because
+it is not exposed to the network. If you ever want to get in from your phone,
+the right way is to come in through Tailscale, not to open the port.
 """
 
 import io
@@ -49,8 +49,8 @@ LIMITE_SUPABASE_MB = 500
 # businesses; past this the browser slows down and the dots hide each other.
 TOPE_MAPA = 5000
 
-# La `RachaDeFallos` del bucle, la inyecta el orquestador al arrancar. Si el
-# panel corre solo (`leadhunter panel`) queda en None y no se muestra nada.
+# The loop's `RachaDeFallos`, injected by the orchestrator at startup. If the
+# panel runs on its own (`leadhunter panel`) it stays None and nothing is shown.
 RACHA = None
 
 
@@ -59,8 +59,8 @@ class CambioAgente(BaseModel):
 
 
 class NuevoObjetivo(BaseModel):
-    # Un objetivo es una ciudad: se barre entera y el rubro sale de la
-    # categoría de cada negocio.
+    # An objetivo is a city: it is swept whole and the rubro comes from each
+    # business's category.
     ciudad: str
 
 
@@ -99,9 +99,9 @@ class PaisElegido(BaseModel):
 
 
 class LargarAccion(BaseModel):
-    # Simulacro por defecto: si el navegador manda un cuerpo incompleto o una
-    # versión vieja del panel se olvida el campo, lo que pasa es nada, no un
-    # borrado. El default seguro va acá y no sólo en la pantalla.
+    # Dry run by default: if the browser sends an incomplete body or an old
+    # version of the panel forgets the field, what happens is nothing, not a
+    # deletion. The safe default lives here, not only on the screen.
     simulacro: bool = True
     parametros: dict[str, str | int | None] = {}
 
@@ -167,15 +167,15 @@ def _fila_lead(l: Lead) -> dict:
         "estado": str(l.estado),
         "diagnostico": str(l.diagnostico) if l.diagnostico else None,
         "prioridad": l.prioridad,
-        # El otro eje del orden de la cola: `prioridad` dice qué
-        # tan vendible es, `puntaje_ficha` qué tan confiable es
-        # la ficha. Ver `leadhunter/puntaje.py`.
+        # The other axis of the queue order: `prioridad` says how
+        # sellable it is, `puntaje_ficha` how reliable the card
+        # is. See `leadhunter/puntaje.py`.
         "puntaje": l.puntaje_ficha,
-        # Las señales que la etiqueta del diagnóstico no
-        # muestra: si sabemos que sigue vivo (Google incluido),
-        # si el SOLO_REDES tiene un Instagram de verdad (y no una
-        # URL de Facebook numérica que nadie verificó) y si es
-        # sucursal de una cadena.
+        # The signals the diagnosis label does not show:
+        # whether we know it is still alive (Google included),
+        # whether the SOLO_REDES has a real Instagram (and not a
+        # numeric Facebook URL nobody verified) and whether it is
+        # a branch of a chain.
         "vitalidad": str(l.vitalidad),
         "instagram": l.tiene_instagram,
         "cadena": l.es_cadena,
@@ -227,7 +227,7 @@ def _ficha_lead(l: Lead) -> dict:
     }
 
 
-# Cómo se llama cada etapa del bucle cuando hay que mostrarla.
+# What each loop stage is called when it has to be shown.
 ETAPAS = {
     "auditoria": (mensaje("etapa.auditoria.nombre"), mensaje("etapa.auditoria.que_hace")),
 }
@@ -237,8 +237,8 @@ def crear_app() -> FastAPI:
     from .seguridad import AutenticacionBasica, verificar_configuracion
 
     c_inicial = get_config()
-    # Antes de levantar nada: si el panel quedaría accesible desde afuera sin
-    # contraseña, mejor no arrancar que arrancar abierto.
+    # Before starting anything: if the panel would be reachable from outside
+    # without a password, better not to start than to start open.
     verificar_configuracion(c_inicial)
 
     # Every JSON answer goes out in the panel's language (see `i18n.py`).
@@ -259,22 +259,22 @@ def crear_app() -> FastAPI:
         )
         log.info("Panel protegido con contraseña (usuario %r)", c_inicial.panel_usuario)
 
-    # --------------------------------------------------- la base no responde
+    # ------------------------------------------ the database is not answering
 
     @app.exception_handler(BaseCaida)
     async def base_caida(request, exc: BaseCaida):
-        """503 con cuerpo JSON, y no el 500 que dejaba la pantalla en blanco.
+        """503 with a JSON body, not the 500 that left the screen blank.
 
-        503 y no 500 porque el panel no está roto: está caído lo que el panel
-        consulta, y esa diferencia es justo la que el dueño necesita para saber
-        si tiene que llamar a un programador o entrar a Supabase. Y con cuerpo
-        —mismo formato que `base` en el resumen— porque un código de estado
-        pelado no se puede pintar: el front necesita el detalle y los pasos para
-        armar el cartel.
+        503 and not 500 because the panel is not broken: what the panel queries
+        is down, and that difference is exactly what the owner needs to know
+        whether to call a developer or go into Supabase. And with a body (the
+        same format as `base` in the summary) because a bare status code cannot
+        be drawn: the front end needs the detail and the steps to build the
+        banner.
 
-        Va como manejador global y no como try/except en cada endpoint para que
-        el que se escriba mañana no pueda olvidárselo: alcanza con tocar la base
-        adentro de `base()`.
+        It is a global handler and not a try/except in every endpoint so that
+        whoever writes one tomorrow cannot forget it: touching the database
+        inside `base()` is enough.
         """
         return RespuestaTraducida(status_code=503, content=como_dict(exc))
 
@@ -298,34 +298,34 @@ def crear_app() -> FastAPI:
     # works without reaching a CDN.
     app.mount("/static", StaticFiles(directory=DIRECTORIO / "static"), name="static")
 
-    # ------------------------------------------------------------- estado
+    # -------------------------------------------------------------- status
 
     @app.get("/api/resumen")
     def resumen():
-        """Todo lo que el panel necesita para pintarse de una sola vez.
+        """Everything the panel needs to draw itself in one go.
 
-        Es el único endpoint que NO contesta 503 con la base caída, y a
-        propósito: es el que pinta el encabezado, el proveedor y los
-        objetivos, y nada de eso sale de la base. Si contestara 503 como el resto, la pantalla quedaría igual de
-        vacía que el día que Supabase pausó el proyecto.
+        It is the only endpoint that does NOT answer 503 with the database down,
+        on purpose: it draws the header, the provider and the objetivos, and
+        none of that comes from the database. If it answered 503 like the rest,
+        the screen would be as empty as the day Supabase paused the project.
 
-        Lo que sí sale de la base viaja en `null` cuando no se pudo leer.
-        `null` y 0 son cosas distintas: 0 es "la base contestó y no hay nada".
-        `base.disponible` dice cuál de las dos.
+        What does come from the database travels as `null` when it could not be
+        read. `null` and 0 are different things: 0 is "the database answered
+        and there is nothing". `base.disponible` says which of the two it is.
         """
         from .barrido import BARRIDO
 
         c = get_config()
         objetivos = objetivos_mod.cargar()
 
-        # Todo lo que no necesita base se arma primero y se devuelve pase lo que
-        # pase: es exactamente lo que el dueño necesita para saber si el agente
-        # está bien configurado, y es lo que se perdía con el 500.
+        # Everything that does not need the database is built first and returned
+        # no matter what: it is exactly what the owner needs to know whether the
+        # agent is configured right, and it is what the 500 used to lose.
         salida = {
             "agente": {
-                # None = no se pudo leer. El interruptor vive en la tabla
-                # `ajustes`, así que con la base caída no se sabe si está
-                # prendido ni se puede tocar, y el panel lo tiene que decir.
+                # None = could not be read. The switch lives in the `ajustes`
+                # table, so with the database down nobody knows whether it is
+                # on or can flip it, and the panel has to say so.
                 "encendido": None,
                 "proveedor": str(c.proveedor),
             },
@@ -336,34 +336,34 @@ def crear_app() -> FastAPI:
                 # The sweep launched from the «Barrido» section, if any.
                 "barrido": BARRIDO.como_dict(),
             },
-            # None = no se pudo leer (vive en la tabla `ajustes`). Lista vacía =
-            # ninguna etapa frenada, que es lo normal.
+            # None = could not be read (it lives in the `ajustes` table). Empty
+            # list = no stage paused, which is the normal case.
             "etapas_en_pausa": None,
-            # Las etapas que llevan varios fallos seguidos. Lista vacía = todo
-            # bien; que sea lista y no un booleano es para poder decir cuál.
+            # The stages with several failures in a row. Empty list = all good;
+            # it is a list and not a boolean so it can say which one.
             "estancado": RACHA.estancadas() if RACHA is not None else [],
             "embudo": None,
             "descartados": None,
-            # Cuántos leads tienen email publicado, y cuántos SÓLO email (sin
-            # teléfono). None = no se pudo leer.
+            # How many leads have a published email, and how many ONLY an email
+            # (no phone). None = could not be read.
             "datos": None,
             "base": {"disponible": True},
         }
 
         try:
-            # Ocho consultas sueltas eran ocho viajes de ida y vuelta a Supabase
-            # (~300ms cada uno desde Argentina): el panel tardaba casi 3 segundos
-            # en pintarse. Van agrupadas en dos.
+            # Eight separate queries were eight round trips to Supabase (~300ms
+            # each from Argentina): the panel took almost 3 seconds to draw.
+            # They are grouped into two.
             with base() as s:
-                # `agente_encendido` abre su propia sesión, pero va adentro del
-                # bloque igual: `base()` clasifica todo lo que pase acá adentro,
-                # no sólo lo que use esta sesión.
+                # `agente_encendido` opens its own session, but it goes inside
+                # the block anyway: `base()` classifies everything that happens
+                # in here, not just what uses this session.
                 encendido = agente_encendido()
 
                 agrupados = s.execute(
-                    # cast a texto obligatorio: en un UNION, SQLAlchemy aplica el
-                    # tipo de la primera consulta a todas las filas, e intentaría
-                    # convertir 'CERRADO' a un EstadoLead y explotar.
+                    # The cast to text is required: in a UNION, SQLAlchemy applies
+                    # the first query's type to every row, and would try to
+                    # convert 'CERRADO' into an EstadoLead and blow up.
                     select(
                         literal("estado").label("tipo"),
                         cast(Lead.estado, String).label("clave"),
@@ -390,11 +390,10 @@ def crear_app() -> FastAPI:
                         .label("con_email"),
                         select(func.count(Lead.id)).scalar_subquery().label("n_leads"),
                         select(func.count(Visto.id)).scalar_subquery().label("n_vistos"),
-                        # La cola del bucle va acá adentro y no en su propia
-                        # consulta: este endpoint se refresca cada 3 segundos
-                        # mientras el agente trabaja, y cada viaje suelto a
-                        # Supabase desde Argentina son ~300ms que se notan en la
-                        # pantalla.
+                        # The loop's queue goes in here and not in its own
+                        # query: this endpoint refreshes every 3 seconds while
+                        # the agent works, and each separate trip to Supabase
+                        # from Argentina is ~300ms that shows on the screen.
                         select(func.count(Lead.id))
                         .where(
                             or_(
@@ -412,11 +411,11 @@ def crear_app() -> FastAPI:
                         )
                         .scalar_subquery()
                         .label("solo_email"),
-                        # Las etapas frenadas a mano viajan en la misma consulta:
-                        # es una fila de `ajustes`, y leerla suelta sería otro
-                        # viaje al pooler en cada refresco. Se muestra en todas
-                        # las páginas porque una etapa en pausa explica un
-                        # embudo que no se mueve.
+                        # The stages paused by hand travel in the same query:
+                        # it is a row of `ajustes`, and reading it separately
+                        # would be another trip to the pooler on every refresh.
+                        # It shows on every page because a paused stage explains
+                        # a funnel that does not move.
                         select(Ajuste.valor)
                         .where(Ajuste.clave == ETAPAS_EN_PAUSA)
                         .scalar_subquery()
@@ -452,8 +451,8 @@ def crear_app() -> FastAPI:
 
     @app.post("/api/agente")
     def cambiar_agente(cambio: CambioAgente):
-        # El interruptor es una fila de `ajustes`: sin base no hay dónde
-        # guardarlo, y contestar "ok" sin haber escrito nada sería mentir.
+        # The switch is a row of `ajustes`: without a database there is nowhere
+        # to save it, and answering "ok" without writing anything would be a lie.
         with base():
             encender_agente(cambio.encendido)
             return {"encendido": agente_encendido()}
@@ -475,17 +474,17 @@ def crear_app() -> FastAPI:
                     "rubros_completos": len(o.rubros_completos),
                 }
             )
-        # Los barridos más recientes arriba.
+        # Most recent sweeps first.
         return sorted(salida, key=lambda o: o["ultima_corrida"] or "", reverse=True)
 
     @app.post("/api/objetivos")
     async def agregar_objetivo(nuevo: NuevoObjetivo):
-        """Agrega una ciudad, verificando antes que sea una ciudad.
+        """Adds a city, checking first that it is a city.
 
-        La validación no es paranoia: el panel llegó a guardar "veterinaria"
-        como objetivo (un rubro, por un bug del botón de sugerencias), y el
-        agente lo geocodificó y salió a barrerlo. Un objetivo basura no falla
-        ruidosamente — se queda ocupando lugar en la rotación y devolviendo 0.
+        The check is not paranoia: the panel once saved "veterinaria" as an
+        objetivo (a rubro, through a bug in the suggestions button), and the
+        agent geocoded it and went out to sweep it. A junk objetivo does not
+        fail loudly: it sits taking up a slot in the rotation and returning 0.
         """
         ciudad = nuevo.ciudad.strip()
         if not ciudad:
@@ -522,14 +521,14 @@ def crear_app() -> FastAPI:
         objetivos_mod.guardar(quedan)
         return {"ok": True}
 
-    # ------------------------------------------------------- rendimiento
+    # ------------------------------------------------------- performance
 
     @app.get("/api/rendimiento")
     def rendimiento(minimo: int = 10):
         from ..rendimiento import senales_de_duenio, tablero
 
-        # `tablero` abre su propia sesión; `base()` envuelve el bloque entero,
-        # así que igual sale clasificado como "la base no responde".
+        # `tablero` opens its own session; `base()` wraps the whole block, so it
+        # still comes out classified as "the database is not answering".
         with base():
             filas = [
                 {
@@ -558,12 +557,12 @@ def crear_app() -> FastAPI:
 
     @app.get("/api/rubros")
     def rubros():
-        """El catálogo que el agente sabe reconocer. No mira la base.
+        """The catalog the agent knows how to recognize. Does not touch the database.
 
-        Se había sacado por no tener pantalla: el desplegable del explorador se
-        llena con `/api/facetas`, o sea con los rubros que EXISTEN en la base.
-        Vuelve para Configuración, que es la pantalla que tiene que seguir
-        contestando "¿qué sabe hacer el agente?" con la base caída.
+        It had been removed for having no screen: the explorer's dropdown is
+        filled from `/api/facetas`, that is, with the rubros that EXIST in the
+        database. It came back for Configuración, the screen that has to keep
+        answering "what can the agent do?" with the database down.
         """
         from ..prospeccion.rubros import RUBROS
 
@@ -575,12 +574,12 @@ def crear_app() -> FastAPI:
     # ------------------------------------------------------------- leads
 
     ORDENES = {
-        # "Mejores" son los dos ejes: primero el diagnóstico, después la calidad
-        # de la ficha. Ver `leadhunter/puntaje.py`.
+        # "Mejores" uses both axes: diagnosis first, then the quality of the
+        # card. See `leadhunter/puntaje.py`.
         "mejores": (Lead.prioridad.asc(), Lead.puntaje_ficha.desc(), Lead.creado_en.desc()),
-        # Sólo el puntaje, ignorando el diagnóstico. Es el orden para la otra
-        # pregunta: no "¿a quién le vendo?" sino "¿qué fichas son confiables?",
-        # que es la que hay que contestar antes de exportar una base.
+        # Score only, ignoring the diagnosis. It is the order for the other
+        # question: not "who do I sell to?" but "which cards are reliable?",
+        # the one to answer before exporting a dataset.
         "puntaje": (Lead.puntaje_ficha.desc(), Lead.creado_en.desc()),
         "nuevos": (Lead.creado_en.desc(),),
         "nombre": (Lead.nombre.asc(),),
@@ -600,10 +599,10 @@ def crear_app() -> FastAPI:
         vitalidad: str | None = None,
         ocultar_marcados: bool = False,
     ) -> list:
-        """Las condiciones del explorador, compartidas entre la lista y las facetas.
+        """The explorer's conditions, shared by the list and the facets.
 
-        En un solo lugar para que los números de los desplegables no puedan
-        contradecir a la tabla: si dice "Baradero (665)" tiene que haber 665.
+        In one place so the numbers in the dropdowns cannot contradict the
+        table: if it says "Baradero (665)" there have to be 665.
         """
         # A Google lead whose data was purged after 30 days is an empty row
         # until the city is swept again (see `retencion.py`).
@@ -626,15 +625,15 @@ def crear_app() -> FastAPI:
         elif contacto == "email":
             w.append(Lead.contacto_email_id.is_not(None))
         elif contacto == "solo_email":
-            # Los que tienen email pero no teléfono.
+            # Those with an email but no phone.
             w.append(Lead.contacto_email_id.is_not(None))
             w.append(Lead.contacto_id.is_(None))
         if puntaje_minimo:
             w.append(Lead.puntaje_ficha >= puntaje_minimo)
         if vitalidad and vitalidad.upper() in ESCALA_VITALIDAD:
-            # "De acá para arriba" y no igualdad: la pregunta que se hace uno es
-            # "¿de éste ya sé que está vivo?", y eso lo contestan varios valores
-            # del enum a la vez.
+            # "From here up", not equality: the question you ask is "do I
+            # already know this one is alive?", and several enum values answer
+            # it at once.
             desde = ESCALA_VITALIDAD.index(vitalidad.upper())
             w.append(Lead.vitalidad.in_(ESCALA_VITALIDAD[desde:]))
         if ocultar_marcados:
@@ -656,11 +655,11 @@ def crear_app() -> FastAPI:
         por_pagina: int = 20,
         ocultar_marcados: bool = False,
     ):
-        """El explorador de leads, paginado.
+        """The lead explorer, paginated.
 
-        Con miles de leads por ciudad, devolverlos todos hacía que el navegador
-        dibujara una tabla de varias pantallas y que Supabase mandara megas por
-        una pantalla que muestra veinte filas.
+        With thousands of leads per city, returning them all made the browser
+        draw a table several screens long and Supabase send megabytes for a
+        screen that shows twenty rows.
         """
         por_pagina = max(1, min(por_pagina, 100))
         pagina = max(1, pagina)
@@ -677,16 +676,16 @@ def crear_app() -> FastAPI:
         )
 
         with base() as s:
-            # `count() OVER ()` da el total SIN una segunda consulta. Con el
-            # pooler de Supabase desde Argentina, cada viaje evitado son ~300ms
-            # menos en cada cambio de página.
+            # `count() OVER ()` gives the total WITHOUT a second query. With the
+            # Supabase pooler from Argentina, each trip saved is ~300ms less on
+            # every page change.
             q = (
                 select(Lead, func.count().over().label("total"))
-                # Sin esto, leer `l.contacto` y `l.contacto_email` de cada fila
-                # dispara una consulta por lead: 20 leads son 40 viajes al
-                # pooler de Supabase, ~4,5s por página. Con el JOIN es uno solo.
-                # Son relaciones muchos-a-uno, así que el JOIN no multiplica filas
-                # ni rompe el LIMIT.
+                # Without this, reading `l.contacto` and `l.contacto_email` of
+                # each row fires one query per lead: 20 leads are 40 trips to the
+                # Supabase pooler, ~4.5s per page. With the JOIN it is just one.
+                # They are many-to-one relationships, so the JOIN neither
+                # multiplies rows nor breaks the LIMIT.
                 .options(joinedload(Lead.contacto), joinedload(Lead.contacto_email))
                 .where(*w)
                 .order_by(*ORDENES.get(orden, ORDENES["mejores"]))
@@ -700,7 +699,7 @@ def crear_app() -> FastAPI:
                 "total": total,
                 "pagina": pagina,
                 "por_pagina": por_pagina,
-                "paginas": max(1, -(-total // por_pagina)),  # división para arriba
+                "paginas": max(1, -(-total // por_pagina)),  # ceiling division
                 "items": [_ficha_lead(l) for l, _ in filas],
             }
 
@@ -785,10 +784,10 @@ def crear_app() -> FastAPI:
 
     @app.get("/api/facetas")
     def facetas(ciudad: str | None = None):
-        """Qué ciudades y rubros hay, con cuántos leads cada uno.
+        """Which cities and rubros there are, with how many leads each.
 
-        Los rubros se filtran por la ciudad elegida: son 182 en total y ofrecer
-        los de otra provincia en el desplegable de Baradero no ayuda a nadie.
+        Rubros are filtered by the chosen city: there are 182 in total, and
+        offering another province's in Baradero's dropdown helps nobody.
         """
         with base() as s:
             # Same rule as `_filtros`: a purged lead is not listed, so it is
@@ -825,15 +824,15 @@ def crear_app() -> FastAPI:
             ],
         }
 
-    # ------------------------------------------- informe y export del dataset
+    # -------------------------------------------- dataset report and export
 
     @app.get("/api/informe")
     def informe(ciudad: str, minimo: int = 3):
-        """La brecha digital de una ciudad, por rubro.
+        """A city's digital gap, by rubro.
 
-        Los porcentajes salen de `exportacion.informe_ciudad` y no de una
-        consulta escrita acá: el denominador es la parte delicada —los que no se
-        auditaron no cuentan— y ese criterio tiene que vivir en un solo lugar.
+        The percentages come from `exportacion.informe_ciudad` and not from a
+        query written here: the denominator is the delicate part (leads not yet
+        audited do not count) and that rule has to live in one place.
         """
         from ..exportacion import informe_ciudad
 
@@ -854,7 +853,7 @@ def crear_app() -> FastAPI:
         def fila(f) -> dict:
             d = {c: getattr(f, c) for c in columnas}
             d["etiqueta"] = etiqueta_rubro(f.rubro)
-            # None y no 0 cuando no hay nada auditado: el panel lo pinta "—".
+            # None, not 0, when nothing is audited: the panel draws it as "—".
             d["pct"] = None if f.pct_sin_web_propia is None else round(f.pct_sin_web_propia, 1)
             return d
 
@@ -862,8 +861,8 @@ def crear_app() -> FastAPI:
             "ciudad": inf.ciudad,
             "filas": [fila(f) for f in inf.filas],
             "total": fila(inf.total),
-            # El aviso de fuente es parte del número: el informe se le muestra a
-            # un tercero y de dónde salió importa (ODbL para las filas de OSM).
+            # The source notice is part of the number: the report is shown to a
+            # third party and where it came from matters (ODbL for OSM rows).
             "fuentes": inf.nota_de_fuentes,
         }
 
@@ -875,28 +874,28 @@ def crear_app() -> FastAPI:
         diagnostico: str | None = None,
         puntaje_minimo: int = 0,
     ):
-        """El dataset filtrado, para bajarlo del navegador.
+        """The filtered dataset, to download from the browser.
 
-        **La serialización NO se escribe acá.** Pasa entera por
-        `leadhunter/exportacion.py`, donde viven el filtro duro
-        `FUENTES_EXPORTABLES` (sólo Overture) y la lista explícita de `COLUMNAS`.
-        Armarla en este archivo dejaría la regla de licencia afuera del camino
-        justo en el archivo que el dueño le pasa a un tercero: una fila de OSM
-        adentro obliga a liberar la base entera (ODbL share-alike) y una de
-        Google viola sus ToS.
+        **The serialization is NOT written here.** It all goes through
+        `leadhunter/exportacion.py`, where the hard filter `FUENTES_EXPORTABLES`
+        (Overture only) and the explicit `COLUMNAS` list live. Building it in
+        this file would leave the license rule out of the path, precisely in
+        the file the owner hands to a third party: one OSM row inside forces
+        releasing the whole database (ODbL share-alike) and one Google row
+        violates its ToS.
 
-        El CSV baja en un ZIP con el `ATRIBUCION.txt` al lado: las licencias de
-        Overture exigen que el aviso viaje con los datos y un CSV no admite una
-        cabecera de texto sin romper el parseo. El JSON lo lleva adentro.
+        The CSV downloads in a ZIP with `ATRIBUCION.txt` next to it: Overture's
+        licenses require the notice to travel with the data, and a CSV cannot
+        take a text header without breaking parsing. The JSON carries it inside.
         """
         from ..exportacion import ARCHIVO_ATRIBUCION, exportar
 
         if formato not in ("csv", "json"):
             raise HTTPException(400, mensaje("exportar.formato", formato=repr(formato)))
         if diagnostico and diagnostico.upper() not in set(Diagnostico):
-            # Se valida en vez de dejarlo pasar: un diagnóstico mal escrito no
-            # falla en la consulta, devuelve cero filas — y eso se lee como "no
-            # tengo leads de esos" en vez de "escribiste mal el filtro".
+            # Validated instead of let through: a misspelled diagnosis does not
+            # fail in the query, it returns zero rows, and that reads as "I have
+            # no leads like that" instead of "you mistyped the filter".
             raise HTTPException(400, mensaje("exportar.diagnostico", diagnostico=repr(diagnostico)))
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -923,9 +922,9 @@ def crear_app() -> FastAPI:
                     z.write(resultado.archivo_atribucion, ARCHIVO_ATRIBUCION)
                 cuerpo, tipo, archivo = buffer.getvalue(), "application/zip", f"{nombre}.zip"
 
-        # Se lee entero en memoria y recién ahí se responde: son unos miles de
-        # filas, y devolver un FileResponse apuntando al temporal lo dejaría
-        # borrado antes de que el navegador termine de bajarlo.
+        # Read whole into memory and only then answered: it is a few thousand
+        # rows, and a FileResponse pointing at the temp file would see it
+        # deleted before the browser finishes downloading it.
         return Response(
             content=cuerpo,
             media_type=tipo,
@@ -935,24 +934,24 @@ def crear_app() -> FastAPI:
             },
         )
 
-    # Desde el panel no se corre una vuelta a mano: se pisaría con lo que el
-    # bucle continuo ya está haciendo. Lo que sí se puede es frenar una etapa.
-    # Buscar negocios nuevos tiene su propia sección: ver `web/barrido.py`.
+    # The panel does not run a round by hand: it would clash with what the
+    # continuous loop is already doing. What it can do is pause a stage.
+    # Finding new businesses has its own section: see `web/barrido.py`.
 
-    # ------------------------------------------------------ dirigir el bucle
+    # -------------------------------------------------------- steer the loop
 
     @app.get("/api/bucle")
     def estado_del_bucle():
-        """Qué está haciendo y qué está frenado.
+        """What it is doing and what is paused.
 
-        La parte de objetivos sale de `objetivos.json` y la de etapas de la tabla
-        `ajustes`: con la base caída se contesta 200 igual, con `etapas` en
-        `null`. Es el mismo criterio que `/api/resumen` — la mitad que se puede
-        ver se ve, y la que no, lo dice.
+        The objetivos part comes from `objetivos.json` and the stages part from
+        the `ajustes` table: with the database down it still answers 200, with
+        `etapas` as `null`. Same rule as `/api/resumen`: the half that can be
+        seen is shown, and the half that cannot says so.
         """
-        # Los dos import van acá adentro: `orquestador` arrastra el motor de
-        # prospección, y el panel se levanta desde el orquestador — a nivel de
-        # módulo sería una importación circular.
+        # Both imports go in here: `orquestador` pulls in the prospecting
+        # engine, and the panel is started from the orchestrator, so at module
+        # level it would be a circular import.
         from ..db import etapas_en_pausa
         from ..orquestador import cola_pendiente
 
@@ -975,9 +974,9 @@ def crear_app() -> FastAPI:
         try:
             with base():
                 pausadas = etapas_en_pausa()
-                # La misma cuenta con la que decide el bucle, no una parecida: si
-                # la pantalla dice "12 por revisar" tiene que ser lo que el
-                # agente ve.
+                # The same count the loop decides with, not a similar one: if
+                # the screen says "12 to review" it has to be what the agent
+                # sees.
                 por_auditar = cola_pendiente()
         except BaseCaida as e:
             salida["base"] = como_dict(e)
@@ -998,12 +997,12 @@ def crear_app() -> FastAPI:
 
     @app.post("/api/bucle/etapa")
     def pausar_una_etapa(cambio: CambioEtapa):
-        """Frena o suelta una etapa sola, sin apagar el agente entero."""
+        """Pauses or resumes a single stage, without turning the whole agent off."""
         from ..db import pausar_etapa
 
-        # La pausa vive en la tabla `ajustes`: sin base no hay dónde escribirla,
-        # y contestar "ok" sin haber guardado nada dejaría al dueño creyendo que
-        # la etapa está frenada mientras sigue corriendo.
+        # The pause lives in the `ajustes` table: without a database there is
+        # nowhere to write it, and answering "ok" without saving anything would
+        # leave the owner believing the stage is paused while it keeps running.
         with base():
             try:
                 pausadas = pausar_etapa(cambio.etapa, cambio.pausada)
@@ -1011,7 +1010,7 @@ def crear_app() -> FastAPI:
                 raise HTTPException(400, str(e)) from e
         return {"ok": True, "pausadas": sorted(pausadas)}
 
-    # ------------------------------------------------------- configuración
+    # ------------------------------------------------------------ settings
 
     def _topes(cuales=None) -> dict:
         from ..cuota import PEDIDOS
@@ -1128,14 +1127,14 @@ def crear_app() -> FastAPI:
             borrar_pais()
             return _pais()
 
-    # ------------------------------------------------------------- acciones
+    # -------------------------------------------------------------- actions
 
     def _opciones(fuente: str) -> list[dict]:
-        """El desplegable de un campo. Lo arma el servidor porque es el que sabe.
+        """A field's dropdown. The server builds it because it is the one that knows.
 
-        Las ciudades son las de los objetivos y no las del catálogo entero: son
-        las que tienen datos en la base, que es lo único con lo que estas
-        acciones pueden trabajar.
+        The cities are the objetivos' and not the whole catalog's: they are the
+        ones with data in the database, the only thing these actions can work
+        with.
         """
         if fuente == "ciudades":
             return [{"valor": o.ciudad, "etiqueta": o.ciudad} for o in objetivos_mod.cargar()]
@@ -1149,11 +1148,11 @@ def crear_app() -> FastAPI:
         return []
 
     def _ficha_de_accion(accion, s, hay_base: bool) -> dict:
-        """La acción como la ve la pantalla, con el motivo por el que no se puede.
+        """The action as the screen sees it, with the reason it cannot run.
 
-        Que el motivo viaje junto al botón es lo que evita el peor caso: apretar
-        y que falle. Una acción sin su API key o con la base caída sale
-        deshabilitada y diciendo qué le falta.
+        Sending the reason along with the button is what avoids the worst case:
+        pressing it and having it fail. An action without its API key or with
+        the database down shows up disabled and saying what it is missing.
         """
         if accion.necesita_base and not hay_base:
             motivo = mensaje("acciones.sin_base")
@@ -1186,20 +1185,20 @@ def crear_app() -> FastAPI:
 
     @app.get("/api/acciones")
     def listar_acciones():
-        """El catálogo entero: lo que se puede hacer, y lo que no y por qué.
+        """The whole catalog: what can be done, and what cannot and why.
 
-        Contesta 200 con la base caída a propósito, igual que `/api/resumen`: lo
-        que hay que decir en ese momento es "estas cuatro no se pueden ahora, y
-        éste es el motivo", y un 503 dejaría la pantalla vacía.
+        It answers 200 with the database down on purpose, like `/api/resumen`:
+        what needs saying at that moment is "these four cannot run now, and
+        this is why", and a 503 would leave the screen empty.
         """
         from .acciones import ACCIONES, CORRIDAS, EN_OTRA_PAGINA, LO_HACE_EL_BUCLE, SOLO_TERMINAL
 
         try:
             with base() as s:
-                # Una consulta trivial y explícita: abrir la sesión no conecta
-                # con nadie (SQLAlchemy lo hace en la primera consulta), así que
-                # sin esto una base caída se descubriría recién adentro del aviso
-                # de costo de una acción, y sólo de esa.
+                # A trivial, explicit query: opening the session connects to
+                # nothing (SQLAlchemy does it on the first query), so without
+                # this a dead database would only be discovered inside one
+                # action's cost notice, and only that one.
                 s.execute(select(literal(1))).scalar()
                 acciones = [_ficha_de_accion(a, s, True) for a in ACCIONES.values()]
                 estado_base = {"disponible": True}
@@ -1210,11 +1209,12 @@ def crear_app() -> FastAPI:
         return {
             "acciones": acciones,
             "corrida": CORRIDAS.como_dict(),
-            # Mismo formato que en `/api/resumen`: el front ya sabe pintar el
-            # cartel de base caída con esta llave, venga del endpoint que venga.
+            # Same format as in `/api/resumen`: the front end already knows how
+            # to draw the database-down banner from this key, whatever the endpoint.
             "base": estado_base,
-            # Lo que NO tiene botón, con el comando de terminal al lado. Sin esto
-            # el dueño se queda sin saber si falta el botón o si hay un motivo.
+            # What has NO button, with the terminal command next to it. Without
+            # it the owner cannot tell whether the button is missing or there is
+            # a reason.
             "lo_hace_el_bucle": LO_HACE_EL_BUCLE,
             "solo_terminal": SOLO_TERMINAL,
             "en_otra_pagina": EN_OTRA_PAGINA,
@@ -1222,20 +1222,20 @@ def crear_app() -> FastAPI:
 
     @app.get("/api/acciones/estado")
     def estado_de_la_accion():
-        """Cómo viene la que está corriendo. Es lo que la página pregunta cada
-        par de segundos, así que no toca la base."""
+        """How the running action is going. The page polls it every couple of
+        seconds, so it does not touch the database."""
         from .acciones import CORRIDAS
 
         return CORRIDAS.como_dict()
 
     @app.post("/api/acciones/{clave}", status_code=202)
     def largar_accion(clave: str, pedido: LargarAccion):
-        """Larga la acción y contesta enseguida. El progreso se pregunta aparte.
+        """Launches the action and answers right away. Progress is polled apart.
 
-        202 y no 200: lo que se devuelve es "la agarré", no "la terminé". Un
-        `rediagnosticar` son varios minutos y sostener el request todo ese rato
-        deja al navegador con la rueda girando y se corta solo con cualquier
-        proxy en el medio.
+        202 and not 200: what comes back is "got it", not "done". A
+        `rediagnosticar` takes several minutes, and holding the request open all
+        that time leaves the browser spinning and gets cut off by any proxy in
+        between.
         """
         from .acciones import ACCIONES, CORRIDAS, Contexto
 
@@ -1247,9 +1247,10 @@ def crear_app() -> FastAPI:
         if motivo:
             raise HTTPException(400, motivo)
         if accion.necesita_base:
-            # Se comprueba ANTES de largar el hilo: con la base caída, el error
-            # saldría dentro de la corrida y el panel lo mostraría como "la
-            # acción falló", cuando lo que pasa es que Supabase no responde.
+            # Checked BEFORE starting the thread: with the database down, the
+            # error would surface inside the run and the panel would show it as
+            # "the action failed", when what is happening is that Supabase is
+            # not answering.
             with base() as s:
                 s.execute(select(literal(1))).scalar()
 
@@ -1260,8 +1261,9 @@ def crear_app() -> FastAPI:
         log.info("Acción %s largada desde el panel (simulacro=%s)", clave, simulacro)
         return {"ok": True, "clave": clave, "simulacro": simulacro}
 
-    # Acá vivía GET /api/salud, el tamaño de cada tabla de Postgres. No lo
-    # mostraba ninguna pantalla, y la decisión que habilita —"¿me estoy quedando
-    # sin base?"— ya la contesta la tarjeta con los MB sobre el límite del plan.
+    # GET /api/salud used to live here, the size of each Postgres table. No
+    # screen showed it, and the decision it supports ("am I running out of
+    # database?") is already answered by the card with the MB against the
+    # plan limit.
 
     return app

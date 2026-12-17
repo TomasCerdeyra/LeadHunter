@@ -1,4 +1,4 @@
-"""marcas de leads
+"""lead marks
 
 What the owner did with each lead: a mark (contacted / discarded), a short
 note and when it was marked. Only adds nullable columns, so existing rows

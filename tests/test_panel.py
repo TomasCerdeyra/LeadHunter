@@ -420,7 +420,8 @@ def test_el_panel_marca_los_web_vieja_como_remodelacion(cliente):
     html = cliente.get("/").text
 
     assert 'value="WEB_VIEJA"' in html, "tiene que poder filtrarse"
-    assert "Web vieja (remodelación)" in html
+    assert 'value="WEB_VIEJA" data-i18n="leads.filters.oldWebsite"' in html
+    assert "Web vieja (remodelación)" in cliente.get("/static/locales/es.json").text
 
 
 def test_cada_pagina_de_la_navegacion_tiene_su_seccion(cliente):
@@ -511,7 +512,9 @@ def test_el_campo_de_ciudad_dice_como_ver_las_opciones():
     """The places are searched on Enter or on leaving the field, never while
     typing (Nominatim forbids autocomplete): the field says so."""
     html = (RAIZ / "leadhunter" / "web" / "panel.html").read_text(encoding="utf-8")
-    assert "Apretá Enter para ver las opciones" in html
+    es = (RAIZ / "leadhunter" / "web" / "static" / "locales" / "es.json").read_text(encoding="utf-8")
+    assert "t('sweep.places.pressEnter')" in html
+    assert "Apretá Enter para ver las opciones" in es
     assert "e.key === 'Enter'" in html
 
 

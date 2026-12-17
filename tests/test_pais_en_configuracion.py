@@ -96,4 +96,5 @@ def test_un_pais_que_no_existe_no_se_guarda(cliente, pais):
 def test_el_cartel_tiene_el_pais(cliente):
     html = cliente.get("/").text
     assert 'id="cfgPais"' in html
-    assert "Todos los países" in html
+    assert 'data-i18n="settings.allCountries"' in html
+    assert "Todos los países" in cliente.get("/static/locales/es.json").text

@@ -32,9 +32,9 @@ Give it a city: LeadHunter sweeps it with Google Maps, checks each business's we
 
 <div align="center">
 
-![Filtering leads, opening a lead card and browsing them on the Google map](docs/img/demo.gif)
+![Filtering leads, opening a lead card and browsing them on the Google map](docs/img/en/demo.gif)
 
-<sub>Screenshots show the Spanish panel and made-up businesses.</sub>
+<sub>The businesses in the screenshots are made up.</sub>
 
 </div>
 
@@ -69,7 +69,7 @@ uv sync                                                      # 2. install the de
 cp .env.example .env                                         # 3. create your settings file
 ```
 
-4. Open `.env` and set `GOOGLE_MAPS_API_KEY` to your Google key. → **[How to get one](docs/google.md)** (in Spanish)
+4. Open `.env` and set `GOOGLE_MAPS_API_KEY` to your Google key. → **[How to get one](docs/google.md)**
 
    > [!IMPORTANT]
    > The key must allow **two** APIs: **Places API (New)** to search and **Maps JavaScript API** for the map.
@@ -88,7 +88,7 @@ cp .env.example .env                                         # 3. create your se
 
 The database is a local file created automatically. If you'd rather have it in the cloud, you can use [Supabase](docs/supabase.md) (optional).
 
-**Something not working?** The full guide, with the usual errors, is in **[Installation →](docs/instalacion.md)** (in Spanish)
+**Something not working?** The full guide, with the usual errors, is in **[Installation →](docs/instalacion.md)**
 
 <div align="right"><a href="#top">↑ Back to top</a></div>
 
@@ -113,9 +113,9 @@ You can raise them right there; to go past the free tier, the panel asks you to 
 
 In the same dialog you can pick the **country you search in** (optional): cities show up faster and only from that country.
 
-![Dialog to set the Google requests and map loads](docs/img/configuracion.png)
+![Dialog to set the Google requests and map loads](docs/img/en/configuracion.png)
 
-**[What it costs and how it's counted →](docs/google.md#cuánto-cuesta)** (in Spanish)
+**[What it costs and how it's counted →](docs/google.md#how-much-it-costs)**
 
 ### 2. Sweep a city: any town, in any country
 
@@ -125,9 +125,9 @@ While it sweeps, a map shows the city split into areas: **green** what's done, *
 
 If the requests run out first, the city stays **in progress**: **Continue** picks up where it stopped, without paying again for what was already searched.
 
-![Page to sweep a city](docs/img/barrido.png)
+![Page to sweep a city](docs/img/en/barrido.png)
 
-**[How the sweep works inside →](docs/como-funciona.md)** (in Spanish)
+**[How the sweep works inside →](docs/como-funciona.md)**
 
 ### 3. See the leads: best first
 
@@ -139,9 +139,9 @@ If the requests run out first, the city stays **in progress**: **Continue** pick
 
 Click one to open its card: what Google says (stars, reviews, whether it's open) and the **Contacted** or **Dismiss** buttons, with a note to remember (for example, "call on Monday").
 
-![Lead list in the panel](docs/img/prospectos.png)
+![Lead list in the panel](docs/img/en/prospectos.png)
 
-> Google's terms limit how long its data can be kept, and following them is the responsibility of whoever runs the app. To delete data older than 30 days: `uv run leadhunter purgar-google`. → [Legal notice](docs/aviso-legal.md) (in Spanish)
+> Google's terms limit how long its data can be kept, and following them is the responsibility of whoever runs the app. To delete data older than 30 days: `uv run leadhunter purgar-google`. → [Legal notice](docs/aviso-legal.md)
 
 ### 4. Browse the map: Google's map, with your leads on top
 
@@ -155,23 +155,21 @@ In **Map** you pick a city and see its leads on the Google map, with the city bo
 
 Each time you open the page it uses one map load. When the cap is reached, a notice shows instead of the map: past 10,000 in a month, **Google charges you, not LeadHunter**.
 
-![Google map with a city's leads and the areas still to sweep](docs/img/mapa.png)
+![Google map with a city's leads and the areas still to sweep](docs/img/en/mapa.png)
 
-**[How map loads are counted →](docs/google.md#el-mapa)** (in Spanish)
+**[How map loads are counted →](docs/google.md#the-map)**
 
 ### 5. See which categories pay off: where the opportunity is
 
 **Analysis** shows, per city, which business categories have the most businesses without a website. At the bottom is the app's status: the database, the agent and the website review.
 
-![Analysis of categories without a website](docs/img/analisis.png)
+![Analysis of categories without a website](docs/img/en/analisis.png)
 
 <div align="right"><a href="#top">↑ Back to top</a></div>
 
 ---
 
 ## Documentation
-
-The guides are in Spanish for now.
 
 | Guide | What you'll find |
 |---|---|
@@ -188,7 +186,7 @@ Pull requests go to the **`develop`** branch, not `main`. How to set up the proj
 
 ## Legal notice
 
-LeadHunter is a tool. **Each person who uses it is responsible** for following the Google Maps Platform terms, data protection laws and the rules on commercial messages in their country. The software is provided "as is", without warranty. → [Full legal notice](docs/aviso-legal.md) (in Spanish)
+LeadHunter is a tool. **Each person who uses it is responsible** for following the Google Maps Platform terms, data protection laws and the rules on commercial messages in their country. The software is provided "as is", without warranty. → [Full legal notice](docs/aviso-legal.md)
 
 ## License
 

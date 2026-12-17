@@ -69,7 +69,7 @@ uv sync                                                      # 2. instalar las d
 cp .env.example .env                                         # 3. crear tu configuración
 ```
 
-4. Abrí `.env` y completá `GOOGLE_MAPS_API_KEY` con tu clave de Google. → **[Cómo sacarla](docs/google.md)**
+4. Abrí `.env` y completá `GOOGLE_MAPS_API_KEY` con tu clave de Google. → **[Cómo sacarla](docs/es/google.md)**
 
    > [!IMPORTANT]
    > La clave tiene que tener permitidas **dos** APIs: **Places API (New)** para buscar y **Maps JavaScript API** para el mapa.
@@ -86,9 +86,9 @@ cp .env.example .env                                         # 3. crear tu confi
 > `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`,
 > y para el paso 3 escribí `copy .env.example .env`. También necesitás [Git](https://git-scm.com/download/win).
 
-La base de datos es un archivo local que se crea solo. Si la preferís en la nube, podés usar [Supabase](docs/supabase.md) (opcional).
+La base de datos es un archivo local que se crea solo. Si la preferís en la nube, podés usar [Supabase](docs/es/supabase.md) (opcional).
 
-**¿Algo no anda?** La guía completa, con los errores típicos, está en **[Instalación →](docs/instalacion.md)**
+**¿Algo no anda?** La guía completa, con los errores típicos, está en **[Instalación →](docs/es/instalacion.md)**
 
 <div align="right"><a href="#arriba">↑ Volver arriba</a></div>
 
@@ -115,7 +115,7 @@ En el mismo cartel podés elegir el **país donde buscás** (opcional): las ciud
 
 ![Cartel para configurar los pedidos a Google y las cargas del mapa](docs/img/configuracion.png)
 
-**[Cuánto cuesta y cómo se cuenta →](docs/google.md#cuánto-cuesta)**
+**[Cuánto cuesta y cómo se cuenta →](docs/es/google.md#cuánto-cuesta)**
 
 ### 2. Barrer una ciudad — cualquier pueblo, de cualquier país
 
@@ -127,7 +127,7 @@ Si los pedidos se terminan antes, la ciudad queda **en curso**: **Seguir** conti
 
 ![Página para barrer una ciudad](docs/img/barrido.png)
 
-**[Cómo barre por dentro →](docs/como-funciona.md)**
+**[Cómo barre por dentro →](docs/es/como-funciona.md)**
 
 ### 3. Ver los prospectos — los mejores primero
 
@@ -141,7 +141,7 @@ Si lo tocás, se abre su ficha: lo que dice Google (estrellas, reseñas, si est�
 
 ![Lista de prospectos en el panel](docs/img/prospectos.png)
 
-> Los términos de Google limitan cuánto tiempo se pueden guardar sus datos, y cumplirlos es responsabilidad de quien usa el programa. Para borrar los de más de 30 días: `uv run leadhunter purgar-google`. → [Aviso legal](docs/aviso-legal.md)
+> Los términos de Google limitan cuánto tiempo se pueden guardar sus datos, y cumplirlos es responsabilidad de quien usa el programa. Para borrar los de más de 30 días: `uv run leadhunter purgar-google`. → [Aviso legal](docs/es/aviso-legal.md)
 
 ### 4. Recorrer el mapa — de Google, con tus prospectos encima
 
@@ -157,7 +157,7 @@ Cada vez que abrís la página se gasta una carga del mapa. Si se llega al tope,
 
 ![Mapa de Google con los prospectos de una ciudad y las zonas que faltan barrer](docs/img/mapa.png)
 
-**[Cómo se cuentan las cargas del mapa →](docs/google.md#el-mapa)**
+**[Cómo se cuentan las cargas del mapa →](docs/es/google.md#el-mapa)**
 
 ### 5. Ver qué rubros conviene — dónde está la oportunidad
 
@@ -173,12 +173,12 @@ Cada vez que abrís la página se gasta una carga del mapa. Si se llega al tope,
 
 | Guía | Qué vas a encontrar |
 |---|---|
-| **[Clave de Google](docs/google.md)** | Cómo sacarla, cuánto cuesta y cómo no gastar de más |
-| **[Instalación](docs/instalacion.md)** | Paso a paso y solución de problemas |
-| **[Base en la nube](docs/supabase.md)** | Opcional: usar Supabase en vez del archivo local |
-| **[Cómo funciona](docs/como-funciona.md)** | Qué hace por dentro, con diagramas |
-| **[Comandos](docs/comandos.md)** | Lo que se puede hacer desde la terminal |
-| **[Aviso legal](docs/aviso-legal.md)** | **Leelo antes de usarlo** |
+| **[Clave de Google](docs/es/google.md)** | Cómo sacarla, cuánto cuesta y cómo no gastar de más |
+| **[Instalación](docs/es/instalacion.md)** | Paso a paso y solución de problemas |
+| **[Base en la nube](docs/es/supabase.md)** | Opcional: usar Supabase en vez del archivo local |
+| **[Cómo funciona](docs/es/como-funciona.md)** | Qué hace por dentro, con diagramas |
+| **[Comandos](docs/es/comandos.md)** | Lo que se puede hacer desde la terminal |
+| **[Aviso legal](docs/es/aviso-legal.md)** | **Leelo antes de usarlo** |
 
 ## Para desarrollar
 
@@ -186,7 +186,7 @@ Los pull requests van a la rama **`develop`**, no a `main`. Cómo preparar el pr
 
 ## Aviso legal
 
-LeadHunter es una herramienta. **Cada persona que la usa es responsable** de cumplir los términos de Google Maps Platform, las leyes de protección de datos y las normas sobre comunicaciones comerciales de su país. El software se entrega "tal cual", sin garantías. → [Aviso legal completo](docs/aviso-legal.md)
+LeadHunter es una herramienta. **Cada persona que la usa es responsable** de cumplir los términos de Google Maps Platform, las leyes de protección de datos y las normas sobre comunicaciones comerciales de su país. El software se entrega "tal cual", sin garantías. → [Aviso legal completo](docs/es/aviso-legal.md)
 
 ## Licencia
 

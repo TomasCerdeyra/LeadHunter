@@ -1,130 +1,134 @@
-← [Volver al README](../README.es.md)
+**English** • [Español](es/google.md)
 
-# La clave de Google
+← [Back to README](../README.md)
 
-LeadHunter usa dos servicios de Google con **una sola clave**:
+# The Google key
 
-| Servicio | Para qué | Gratis por mes |
+LeadHunter uses two Google services with **a single key**:
+
+| Service | What for | Free per month |
 |---|---|---|
-| **Places API (New)** | Buscar los negocios de una ciudad | 1.000 pedidos |
-| **Maps JavaScript API** | Mostrarlos en la página **Mapa** | 10.000 cargas del mapa |
+| **Places API (New)** | Finding a city's businesses | 1,000 requests |
+| **Maps JavaScript API** | Showing them on the **Map** page | 10,000 map loads |
 
-Sacarla lleva unos 10 minutos. Al final vas a tener una clave que empieza con `AIza` y que sirve para las dos cosas.
+Getting it takes about 10 minutes. At the end you'll have a key that starts with `AIza` and works for both.
 
 > [!IMPORTANT]
-> Al restringir la clave (paso 4) tildá **las dos** APIs. Si dejás solo Places API, LeadHunter busca negocios, pero en **Mapa** vas a ver un aviso en lugar del mapa.
+> When you restrict the key (step 4), check **both** APIs. If you leave only Places API, LeadHunter finds businesses, but on **Map** you'll see a notice instead of the map.
 
-## Paso a paso
+## Step by step
 
-### 1. Crear un proyecto
+Google Cloud menu names below are in English; if your console is in another language, the order is the same.
 
-1. Entrá a [console.cloud.google.com](https://console.cloud.google.com) con tu cuenta de Google.
-2. Arriba, al lado del logo, abrí el selector de proyectos y tocá **Proyecto nuevo**.
-3. Ponele un nombre (por ejemplo `leadhunter`) y tocá **Crear**.
+### 1. Create a project
 
-### 2. Activar la facturación
+1. Go to [console.cloud.google.com](https://console.cloud.google.com) with your Google account.
+2. At the top, next to the logo, open the project picker and click **New project**.
+3. Give it a name (for example `leadhunter`) and click **Create**.
 
-Google pide una tarjeta aunque no gastes nada. Sin facturación las APIs no responden.
+### 2. Turn on billing
 
-1. Menú ☰ → **Facturación**.
-2. Vinculá una cuenta de facturación al proyecto (o creá una).
+Google asks for a card even if you spend nothing. Without billing, the APIs don't answer.
 
-### 3. Habilitar las dos APIs
+1. Menu ☰ → **Billing**.
+2. Link a billing account to the project (or create one).
 
-1. Menú ☰ → **APIs y servicios** → **Biblioteca**.
-2. Buscá **Places API (New)** y tocá **Habilitar**. Tiene que decir **(New)**: la vieja no sirve.
-3. Volvé a la biblioteca, buscá **Maps JavaScript API** y tocá **Habilitar**.
+### 3. Enable both APIs
 
-### 4. Crear la clave y permitirle las dos APIs
+1. Menu ☰ → **APIs & Services** → **Library**.
+2. Search for **Places API (New)** and click **Enable**. It has to say **(New)**: the old one won't work.
+3. Go back to the library, search for **Maps JavaScript API** and click **Enable**.
 
-1. Menú ☰ → **APIs y servicios** → **Credenciales**.
-2. **Crear credenciales** → **Clave de API**. Copiá la clave (empieza con `AIza`).
-3. Tocá **Editar clave**. En **Restricciones de API** elegí **Restringir clave**.
-4. En la lista, tildá **Places API (New)** y **Maps JavaScript API**.
-5. Tocá **Guardar**. Google puede tardar unos minutos en aplicar el cambio.
+### 4. Create the key and allow both APIs
 
-Restringirla es opcional, pero conviene: si la clave se filtra, solo sirve para esas dos APIs.
+1. Menu ☰ → **APIs & Services** → **Credentials**.
+2. **Create credentials** → **API key**. Copy the key (it starts with `AIza`).
+3. Click **Edit API key**. Under **API restrictions** choose **Restrict key**.
+4. In the list, check **Places API (New)** and **Maps JavaScript API**.
+5. Click **Save**. Google can take a few minutes to apply the change.
 
-### 5. Ponerla en LeadHunter
+Restricting it is optional, but worth it: if the key leaks, it only works for those two APIs.
 
-En tu archivo `.env`:
+### 5. Put it in LeadHunter
+
+In your `.env` file:
 
 ```ini
 GOOGLE_MAPS_API_KEY=AIza...
 ```
 
-Reiniciá el servicio. **Barrer** ya te deja barrer y **Mapa** muestra el mapa de Google.
+Restart the service. **Sweep** now lets you sweep, and **Map** shows the Google map.
 
-## Cuánto cuesta
+## How much it costs
 
-Google cobra cada servicio por separado, y los dos tienen una parte gratis que se renueva cada mes. LeadHunter frena **antes** de pasarla, así que con los valores por defecto no pagás nada.
+Google bills each service separately, and both have a free tier that renews every month. LeadHunter stops **before** going past it, so with the default settings you pay nothing.
 
-### Buscar negocios
+### Finding businesses
 
-Se cobra **por pedido**, no por negocio encontrado. Cada pedido trae hasta 20 negocios.
+It's billed **per request**, not per business found. Each request brings up to 20 businesses.
 
-- Los primeros **1.000 pedidos de cada mes son gratis**.
-- Después, cada 1.000 pedidos cuestan alrededor de **US$ 40**. Los precios cambian: revisá la [lista de precios de Google](https://developers.google.com/maps/billing-and-pricing/pricing).
+- The first **1,000 requests each month are free**.
+- After that, every 1,000 requests cost around **US$40**. Prices change: check [Google's price list](https://developers.google.com/maps/billing-and-pricing/pricing).
 
-> **Como referencia:** barrer casi entera San Pedro (Buenos Aires, unos 50.000 habitantes) llevó 420 pedidos y trajo cerca de 1.500 negocios.
+> **For reference:** sweeping almost all of San Pedro (Buenos Aires, about 50,000 people) took 420 requests and found around 1,500 businesses.
 
-### El mapa
+### The map
 
-Los términos de Google piden que sus negocios se muestren sobre un mapa de Google, así que la página **Mapa** usa la Maps JavaScript API. Se cobra **por carga del mapa**, no por negocio ni por zoom:
+Google's terms require its businesses to be shown on a Google map, so the **Map** page uses the Maps JavaScript API. It's billed **per map load**, not per business or per zoom:
 
-- Las primeras **10.000 cargas de cada mes son gratis**.
-- Abrir la página **Mapa** gasta una carga. Cambiar de pestaña y volver no gasta; recargar la página sí.
-- Arriba del mapa, una barrita muestra las cargas usadas este mes sobre tu tope.
+- The first **10,000 loads each month are free**.
+- Opening the **Map** page uses one load. Switching tabs and coming back doesn't; reloading the page does.
+- Above the map, a small bar shows the loads used this month against your cap.
 
-### Los topes de LeadHunter
+### LeadHunter's caps
 
-| Tope | Por día | Por mes | En el `.env` |
+| Cap | Per day | Per month | In `.env` |
 |---|---|---|---|
-| Pedidos para buscar negocios | 200 | 900 | `GOOGLE_CUOTA_DIARIA`, `GOOGLE_CUOTA_MENSUAL` |
-| Cargas del mapa | 300 | 9.000 | `GOOGLE_MAPA_CUOTA_DIARIA`, `GOOGLE_MAPA_CUOTA_MENSUAL` |
+| Requests to find businesses | 200 | 900 | `GOOGLE_CUOTA_DIARIA`, `GOOGLE_CUOTA_MENSUAL` |
+| Map loads | 300 | 9,000 | `GOOGLE_MAPA_CUOTA_DIARIA`, `GOOGLE_MAPA_CUOTA_MENSUAL` |
 
-Se cambian desde el panel, en **Configuración** (el engranaje ⚙): **Pedidos a Google** y **Cargas del mapa de Google**. Ahí también ves cuántos llevás usados. Lo que guardes en el panel tiene prioridad sobre el `.env`.
+You change them in the panel, in **Settings** (the gear ⚙): **Google requests** and **Google map loads**. That's also where you see how many you've used. What you save in the panel takes priority over `.env`.
 
-- **Gastar los 1.000 pedidos gratis en un día:** poné 1.000 por día y 1.000 por mes.
-- **Pasar de lo gratis:** el panel te pide confirmar que sabés que Google lo va a cobrar. Ese gasto es tu responsabilidad.
-- **Volver a lo recomendado** deja los valores por defecto.
+- **Spend the 1,000 free requests in one day:** set 1,000 per day and 1,000 per month.
+- **Go past the free tier:** the panel asks you to confirm you know Google will charge for it. That spending is your responsibility.
+- **Back to recommended** restores the defaults.
 
-### Cuando se llega al tope del mapa
+### When the map cap is reached
 
-La página **Mapa** no muestra ningún mapa: muestra un aviso. Si se terminaron las cargas del mes, te dice que para seguir viendo el mapa podés subir el tope, y que pasadas las 10.000 **el que cobra es Google, no LeadHunter**. Mientras tanto, los negocios siguen en la lista de esa página y en **Prospectos**.
+The **Map** page shows no map: it shows a notice. If the month's loads are used up, it tells you that to keep seeing the map you can raise the cap, and that past 10,000 **Google charges you, not LeadHunter**. Meanwhile, the businesses are still in that page's list and in **Leads**.
 
-## Si el mapa no aparece
+## If the map doesn't show up
 
-| Lo que ves en Mapa | Qué pasa | Qué hacer |
+| What you see on Map | What's going on | What to do |
 |---|---|---|
-| «No se puede mostrar el mapa de Google» | Google rechazó la clave: no tiene permitida la Maps JavaScript API | Pasos 3 y 4: habilitala y tildala en las restricciones |
-| «Se terminaron las cargas…» | Se gastaron las cargas del día o del mes | Esperá al día siguiente o subí el tope en **Configuración** |
-| La página Barrer dice que no puede barrer | Falta `GOOGLE_MAPS_API_KEY` en el `.env` | Paso 5 |
+| "The Google map can't be shown" | Google rejected the key: it isn't allowed to use the Maps JavaScript API | Steps 3 and 4: enable it and check it in the restrictions |
+| "The free map loads are used up" or "Today's map loads are used up" | The day's or month's loads have been used | Wait until tomorrow or raise the cap in **Settings** |
+| The Sweep page says it can't sweep | `GOOGLE_MAPS_API_KEY` is missing from `.env` | Step 5 |
 
-## Opcional: una clave aparte para el mapa
+## Optional: a separate key for the map
 
-LeadHunter corre en tu computadora, así que con una sola clave alcanza. La clave del mapa sí viaja a tu navegador: si abrís el panel desde otros dispositivos ([ver desde el celular](instalacion.md#ver-el-panel-desde-el-celular)) y querés aislarla, podés crear una segunda clave que solo sirva para el mapa:
+LeadHunter runs on your computer, so one key is enough. The map key does travel to your browser, though: if you open the panel from other devices ([see it from your phone](instalacion.md#see-the-panel-from-your-phone)) and want to isolate it, you can create a second key that only works for the map:
 
-1. **Credenciales** → **Crear credenciales** → **Clave de API**.
-2. **Editar clave** → **Restricciones de aplicaciones** → **Sitios web**, y agregá la dirección del panel, por ejemplo `http://127.0.0.1:8777/*` y `http://localhost:8777/*`.
-3. **Restricciones de API** → **Restringir clave** → solo **Maps JavaScript API**.
-4. En el `.env`:
+1. **Credentials** → **Create credentials** → **API key**.
+2. **Edit API key** → **Application restrictions** → **Websites**, and add the panel's address, for example `http://127.0.0.1:8777/*` and `http://localhost:8777/*`.
+3. **API restrictions** → **Restrict key** → only **Maps JavaScript API**.
+4. In `.env`:
 
    ```ini
    GOOGLE_MAPS_JS_KEY=AIza...
    ```
 
-Si `GOOGLE_MAPS_JS_KEY` queda vacía, el mapa usa `GOOGLE_MAPS_API_KEY`.
+If `GOOGLE_MAPS_JS_KEY` is empty, the map uses `GOOGLE_MAPS_API_KEY`.
 
-## Opcional: un tope extra del lado de Google
+## Optional: an extra cap on Google's side
 
-Los topes de LeadHunter alcanzan, pero si querés una segunda red de seguridad:
+LeadHunter's caps are enough, but if you want a second safety net:
 
-1. **APIs y servicios** → **Places API (New)** → **Cuotas y límites del sistema**.
-2. Bajá el límite de pedidos por día (por ejemplo, a 300).
+1. **APIs & Services** → **Places API (New)** → **Quotas & System Limits**.
+2. Lower the requests-per-day limit (for example, to 300).
 
-También podés crear una **alerta de presupuesto** en **Facturación** → **Presupuestos y alertas**, para que te avise por email si el gasto pasa de cero.
+You can also create a **budget alert** in **Billing** → **Budgets & alerts**, so it emails you if spending goes above zero.
 
 ---
 
-← [Volver al README](../README.es.md) · Siguiente: [Instalación](instalacion.md)
+← [Back to README](../README.md) · Next: [Installation](instalacion.md)

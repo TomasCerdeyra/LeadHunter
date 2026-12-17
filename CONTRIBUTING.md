@@ -32,7 +32,7 @@ Al abrir un issue vas a elegir entre **reportar un error** y **proponer una mejo
 
 ## Preparar el proyecto
 
-Necesitás **Python 3.13** y **[uv](https://docs.astral.sh/uv/)**. Si no los tenés, la [guía de instalación](docs/instalacion.md) explica cómo instalarlos en cada sistema.
+Necesitás **Python 3.13** y **[uv](https://docs.astral.sh/uv/)**. Si no los tenés, la [guía de instalación](docs/es/instalacion.md) explica cómo instalarlos en cada sistema.
 
 ```bash
 git clone https://github.com/TomasCerdeyra/LeadHunter.git
@@ -74,13 +74,13 @@ En cada pull request las pruebas corren solas en **Linux, Windows y Mac**. Las t
 | `leadhunter/cli.py` | Los comandos de la terminal |
 | `migrations/` | Los cambios de la base, con Alembic |
 | `tests/` | Las pruebas |
-| `docs/` | La documentación para quien usa el programa |
+| `docs/` | La documentación para quien usa el programa: en inglés en `docs/` y en español en `docs/es/` |
 
-Cómo funciona por dentro, con diagramas: [docs/como-funciona.md](docs/como-funciona.md).
+Cómo funciona por dentro, con diagramas: [docs/es/como-funciona.md](docs/es/como-funciona.md).
 
 **Si cambiás la base** (agregás una tabla o una columna), sumá una migración de Alembic en `migrations/`: quienes ya tienen datos los tienen que conservar al actualizar.
 
-**Si cambiás algo que se ve o se usa**, como un comando, un botón o un mensaje, actualizá también el README ([inglés](README.md) y [español](README.es.md)) o la guía de `docs/` que lo explica.
+**Si cambiás algo que se ve o se usa**, como un comando, un botón o un mensaje, actualizá también el README ([inglés](README.md) y [español](README.es.md)) o la guía de `docs/` que lo explica. Las guías van en los dos idiomas: si cambiás una de `docs/`, cambiá también su par de `docs/es/`.
 
 **Si agregás o cambiás un texto del panel**, va en los dos idiomas:
 

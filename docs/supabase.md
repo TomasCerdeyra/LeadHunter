@@ -1,54 +1,56 @@
-← [Volver al README](../README.es.md)
+**English** • [Español](es/supabase.md)
 
-# La base en la nube (Supabase, opcional)
+← [Back to README](../README.md)
 
-**No hace falta para usar LeadHunter.** Por defecto todo se guarda en un archivo local, `leadhunter.db`, sin crear ninguna cuenta.
+# The cloud database (Supabase, optional)
 
-Usá una base en la nube si querés que tus datos no dependan de una sola computadora. LeadHunter funciona con cualquier base **PostgreSQL**, y la forma más simple de tener una gratis es [Supabase](https://supabase.com).
+**You don't need it to use LeadHunter.** By default everything is saved in a local file, `leadhunter.db`, without creating any account.
 
-## Paso a paso
+Use a cloud database if you want your data not to depend on a single computer. LeadHunter works with any **PostgreSQL** database, and the simplest way to get one for free is [Supabase](https://supabase.com).
 
-### 1. Crear el proyecto
+## Step by step
 
-1. Entrá a [supabase.com](https://supabase.com) y creá una cuenta (podés usar la de GitHub).
-2. Tocá **New project**.
-3. Elegí un nombre, una **contraseña para la base** (guardala, la vas a necesitar) y la región más cercana (para Argentina, **South America (São Paulo)**).
-4. Tocá **Create new project** y esperá un par de minutos a que termine.
+### 1. Create the project
 
-### 2. Copiar la dirección de conexión
+1. Go to [supabase.com](https://supabase.com) and create an account (you can use your GitHub one).
+2. Click **New project**.
+3. Pick a name, a **database password** (save it, you'll need it) and the closest region (for Argentina, **South America (São Paulo)**).
+4. Click **Create new project** and wait a couple of minutes for it to finish.
 
-1. Arriba, tocá **Connect**.
-2. Elegí la pestaña de **Connection string** y la opción **Session pooler**.
-3. Copiá la dirección. Se parece a esta:
+### 2. Copy the connection string
+
+1. At the top, click **Connect**.
+2. Choose the **Connection string** tab and the **Session pooler** option.
+3. Copy the address. It looks like this:
 
 ```
 postgresql://postgres.abcd1234:[YOUR-PASSWORD]@aws-0-sa-east-1.pooler.supabase.com:5432/postgres
 ```
 
-4. Reemplazá `[YOUR-PASSWORD]` (con los corchetes) por la contraseña que elegiste en el paso 1.
+4. Replace `[YOUR-PASSWORD]` (brackets included) with the password you chose in step 1.
 
-> Usá la del **Session pooler**, no la "Direct connection": la directa no funciona en muchas redes hogareñas.
+> Use the **Session pooler** one, not the "Direct connection": the direct one doesn't work on many home networks.
 
-### 3. Ponerla en LeadHunter
+### 3. Put it in LeadHunter
 
-En tu archivo `.env`:
+In your `.env` file:
 
 ```ini
 DATABASE_URL=postgresql://postgres.abcd1234:tu-contraseña@aws-0-sa-east-1.pooler.supabase.com:5432/postgres
 ```
 
-No hace falta crear tablas a mano: LeadHunter las crea solo la primera vez que arranca.
+No need to create tables by hand: LeadHunter creates them by itself the first time it starts.
 
-## Lo que conviene saber del plan gratis
+## Good to know about the free plan
 
-- **500 MB de espacio.** Alcanza para decenas de miles de negocios. LeadHunter frena los barridos nuevos al 90 % para no llenarla. El comando `uv run leadhunter salud` te dice cuánto ocupa.
-- **Se pausa tras una semana sin uso.** Si la base deja de responder, entrá a Supabase, abrí el proyecto y tocá **Restore**. Los datos no se pierden.
-- **Liberar espacio:** la base es tuya y la manejás vos, desde el panel de Supabase. Tené en cuenta lo que dice el [aviso legal](aviso-legal.md) sobre cuánto tiempo se pueden guardar los datos de Google.
+- **500 MB of space.** Enough for tens of thousands of businesses. LeadHunter stops new sweeps at 90% so it doesn't fill up. The `uv run leadhunter salud` command tells you how much it takes up.
+- **It pauses after a week without use.** If the database stops answering, go to Supabase, open the project and click **Restore**. No data is lost.
+- **Freeing up space:** the database is yours and you manage it, from the Supabase dashboard. Keep in mind what the [legal notice](aviso-legal.md) says about how long Google data can be kept.
 
-## ¿Otra base PostgreSQL?
+## Another PostgreSQL database?
 
-Funciona con cualquier PostgreSQL. Poné su dirección en `DATABASE_URL` con el formato `postgresql://usuario:contraseña@servidor:puerto/base`.
+It works with any PostgreSQL. Put its address in `DATABASE_URL` in the format `postgresql://user:password@host:port/database`.
 
 ---
 
-← [Volver al README](../README.es.md)
+← [Back to README](../README.md)

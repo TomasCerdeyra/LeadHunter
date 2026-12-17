@@ -17,10 +17,12 @@ from typing import Literal
 from urllib.parse import parse_qs, urlsplit
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, Response
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StrictBool, StrictInt
 from sqlalchemy import String, cast, func, literal, or_, select
 from sqlalchemy.orm import defer, joinedload
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .. import objetivos as objetivos_mod
 from ..actividad import ACTIVIDAD
@@ -32,9 +34,10 @@ from ..db import (
     pausas_desde_texto,
     tamanio_base_mb,
 )
+from ..i18n import IdiomaDelPedido, RespuestaTraducida, mensaje
 from ..logging_setup import get_logger
 from ..models import ESCALA_VITALIDAD, Ajuste, Contacto, Diagnostico, EstadoLead, Lead, Visto
-from ..prospeccion.etiquetas import etiqueta_rubro
+from ..prospeccion.etiquetas import dolor_rubro, etiqueta_rubro
 from ..retencion import condicion_purgado
 from .estado_base import BaseCaida, base, como_dict
 
@@ -226,7 +229,7 @@ def _ficha_lead(l: Lead) -> dict:
 
 # Cómo se llama cada etapa del bucle cuando hay que mostrarla.
 ETAPAS = {
-    "auditoria": ("Revisar sus webs", "Entra al sitio de cada negocio y le busca el contacto."),
+    "auditoria": (mensaje("etapa.auditoria.nombre"), mensaje("etapa.auditoria.que_hace")),
 }
 
 
@@ -238,7 +241,11 @@ def crear_app() -> FastAPI:
     # contraseña, mejor no arrancar que arrancar abierto.
     verificar_configuracion(c_inicial)
 
-    app = FastAPI(title="LeadHunter", docs_url="/api/docs")
+    # Every JSON answer goes out in the panel's language (see `i18n.py`).
+    app = FastAPI(
+        title="LeadHunter", docs_url="/api/docs", default_response_class=RespuestaTraducida
+    )
+    app.add_middleware(IdiomaDelPedido)
 
     from .barrido import router as rutas_de_barrido
 
@@ -269,13 +276,27 @@ def crear_app() -> FastAPI:
         el que se escriba mañana no pueda olvidárselo: alcanza con tocar la base
         adentro de `base()`.
         """
-        return JSONResponse(status_code=503, content=como_dict(exc))
+        return RespuestaTraducida(status_code=503, content=como_dict(exc))
+
+    @app.exception_handler(StarletteHTTPException)
+    async def error_http(request, exc: StarletteHTTPException):
+        """FastAPI's own answer, with `detail` in the panel's language."""
+        if exc.status_code in (204, 304):
+            return Response(status_code=exc.status_code, headers=exc.headers)
+        return RespuestaTraducida(
+            {"detail": exc.detail}, status_code=exc.status_code, headers=exc.headers
+        )
 
     # ------------------------------------------------------------- panel
 
     @app.get("/", include_in_schema=False)
     def panel():
         return FileResponse(DIRECTORIO / "panel.html")
+
+    # Files the panel loads next to itself: the translations (static/locales)
+    # and third-party scripts kept in the repo (static/vendor), so the panel
+    # works without reaching a CDN.
+    app.mount("/static", StaticFiles(directory=DIRECTORIO / "static"), name="static")
 
     # ------------------------------------------------------------- estado
 
@@ -468,11 +489,11 @@ def crear_app() -> FastAPI:
         """
         ciudad = nuevo.ciudad.strip()
         if not ciudad:
-            raise HTTPException(400, "Falta la ciudad")
+            raise HTTPException(400, mensaje("error.falta_ciudad"))
 
         objetivos = objetivos_mod.cargar()
         if any(o.ciudad.lower() == ciudad.lower() for o in objetivos):
-            raise HTTPException(409, "Esa ciudad ya está cargada")
+            raise HTTPException(409, mensaje("objetivos.ya_cargada"))
 
         motivo = await objetivos_mod.motivo_por_el_que_no_sirve(ciudad)
         if motivo:
@@ -490,14 +511,14 @@ def crear_app() -> FastAPI:
                 o.activo = cambio.activo
                 objetivos_mod.guardar(objetivos)
                 return {"ok": True}
-        raise HTTPException(404, "No existe esa ciudad en los objetivos")
+        raise HTTPException(404, mensaje("objetivos.no_existe"))
 
     @app.delete("/api/objetivos")
     def borrar_objetivo(ciudad: str):
         objetivos = objetivos_mod.cargar()
         quedan = [o for o in objetivos if o.ciudad != ciudad]
         if len(quedan) == len(objetivos):
-            raise HTTPException(404, "No existe esa ciudad en los objetivos")
+            raise HTTPException(404, mensaje("objetivos.no_existe"))
         objetivos_mod.guardar(quedan)
         return {"ok": True}
 
@@ -547,7 +568,7 @@ def crear_app() -> FastAPI:
         from ..prospeccion.rubros import RUBROS
 
         return [
-            {"clave": r.clave, "etiqueta": r.etiqueta, "dolor": r.dolor}
+            {"clave": r.clave, "etiqueta": etiqueta_rubro(r.clave), "dolor": dolor_rubro(r.clave)}
             for r in sorted(RUBROS.values(), key=lambda r: r.etiqueta)
         ]
 
@@ -689,7 +710,7 @@ def crear_app() -> FastAPI:
         with base() as s:
             lead = s.get(Lead, lead_id)
             if lead is None:
-                raise HTTPException(404, "No existe ese lead")
+                raise HTTPException(404, mensaje("leads.no_existe"))
             if "marca" in cambio.model_fields_set:
                 lead.marca = cambio.marca
                 lead.marcado_en = datetime.now(UTC) if cambio.marca else None
@@ -871,12 +892,12 @@ def crear_app() -> FastAPI:
         from ..exportacion import ARCHIVO_ATRIBUCION, exportar
 
         if formato not in ("csv", "json"):
-            raise HTTPException(400, f"Formato {formato!r} desconocido. Son csv o json.")
+            raise HTTPException(400, mensaje("exportar.formato", formato=repr(formato)))
         if diagnostico and diagnostico.upper() not in set(Diagnostico):
             # Se valida en vez de dejarlo pasar: un diagnóstico mal escrito no
             # falla en la consulta, devuelve cero filas — y eso se lee como "no
             # tengo leads de esos" en vez de "escribiste mal el filtro".
-            raise HTTPException(400, f"Diagnóstico {diagnostico!r} desconocido")
+            raise HTTPException(400, mensaje("exportar.diagnostico", diagnostico=repr(diagnostico)))
 
         with tempfile.TemporaryDirectory() as tmp:
             nombre = f"leads-{date.today():%Y-%m-%d}"
@@ -890,7 +911,7 @@ def crear_app() -> FastAPI:
                     puntaje_minimo=puntaje_minimo,
                 )
             if resultado.cantidad == 0:
-                raise HTTPException(404, "Ningún lead de Overture pasa esos filtros")
+                raise HTTPException(404, mensaje("exportar.vacio"))
 
             if resultado.archivo_atribucion is None:
                 cuerpo = resultado.archivo.read_bytes()
@@ -1122,7 +1143,7 @@ def crear_app() -> FastAPI:
             from ..prospeccion.rubros import RUBROS
 
             return [
-                {"valor": r.clave, "etiqueta": r.etiqueta}
+                {"valor": r.clave, "etiqueta": etiqueta_rubro(r.clave)}
                 for r in sorted(RUBROS.values(), key=lambda r: r.etiqueta)
             ]
         return []
@@ -1135,7 +1156,7 @@ def crear_app() -> FastAPI:
         deshabilitada y diciendo qué le falta.
         """
         if accion.necesita_base and not hay_base:
-            motivo = "La base no responde y esta acción la necesita."
+            motivo = mensaje("acciones.sin_base")
         else:
             motivo = accion.requisito() if accion.requisito else None
 
@@ -1220,7 +1241,7 @@ def crear_app() -> FastAPI:
 
         accion = ACCIONES.get(clave)
         if accion is None:
-            raise HTTPException(404, f"No existe la acción {clave!r}")
+            raise HTTPException(404, mensaje("acciones.no_existe", clave=repr(clave)))
 
         motivo = accion.requisito() if accion.requisito else None
         if motivo:
@@ -1235,11 +1256,7 @@ def crear_app() -> FastAPI:
         simulacro = pedido.simulacro and accion.simulacro
         ctx = Contexto(dict(pedido.parametros), simulacro, CORRIDAS.progreso)
         if not CORRIDAS.largar(accion, ctx):
-            raise HTTPException(
-                409,
-                "Ya hay una acción corriendo. Esperá a que termine: dos a la vez "
-                "se pisan entre ellas.",
-            )
+            raise HTTPException(409, mensaje("acciones.ocupado"))
         log.info("Acción %s largada desde el panel (simulacro=%s)", clave, simulacro)
         return {"ok": True, "clave": clave, "simulacro": simulacro}
 

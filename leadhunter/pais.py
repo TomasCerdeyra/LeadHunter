@@ -13,6 +13,7 @@ import phonenumbers
 
 from .config import get_config
 from .db import get_ajuste, sesion
+from .i18n import ErrorConClave
 from .logging_setup import get_logger
 from .models import Ajuste
 
@@ -51,7 +52,7 @@ def guardar_pais(pais: str) -> str:
     """Saves the panel's choice: a country code, or "" for every country."""
     codigo = pais.strip().upper()
     if codigo and codigo not in phonenumbers.SUPPORTED_REGIONS:
-        raise ValueError(f"No existe el país «{pais}». Va el código de dos letras, como AR o UY.")
+        raise ErrorConClave("pais.no_existe", pais=pais)
     with sesion() as s:
         fila = s.get(Ajuste, AJUSTE_PAIS)
         valor = codigo or TODOS

@@ -8,6 +8,7 @@ from sqlalchemy import or_, select
 from .. import objetivos as objetivos_mod
 from ..cadenas import detectar_cadenas
 from ..db import archivar_lead, obtener_o_crear_contacto, obtener_o_crear_email, sesion
+from ..i18n import mensaje
 from ..logging_setup import get_logger
 from ..models import (
     DIAGNOSTICOS_VENDIBLES,
@@ -49,14 +50,18 @@ class ResumenAuditoria:
 
     def __str__(self) -> str:
         desglose = ", ".join(f"{k}={v}" for k, v in sorted(self.por_diagnostico.items()))
-        return (
-            f"Auditados {self.procesados}: {self.vendibles} vendibles "
-            f"({self.solo_email} sólo por mail, {self.solo_perfil} sólo por perfil), "
-            f"{self.sin_contacto} sin contacto, "
-            f"{self.web_ok_conservados} con web OK (conservados), "
-            f"{self.web_viejas} con web vieja (remodelación), "
-            f"{self.cadenas} cadenas, {self.errores} errores"
-            + (f" | {desglose}" if desglose else "")
+        return mensaje(
+            "auditoria.resumen",
+            procesados=self.procesados,
+            vendibles=self.vendibles,
+            solo_email=self.solo_email,
+            solo_perfil=self.solo_perfil,
+            sin_contacto=self.sin_contacto,
+            web_ok=self.web_ok_conservados,
+            web_viejas=self.web_viejas,
+            cadenas=self.cadenas,
+            errores=self.errores,
+            desglose=f" | {desglose}" if desglose else "",
         )
 
 

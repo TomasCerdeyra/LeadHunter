@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import TYPE_CHECKING
 
+from ..i18n import mensaje
 from ..models import Vitalidad
 
 if TYPE_CHECKING:
@@ -90,10 +91,10 @@ class NegocioCrudo:
 # Google's `priceLevels` values the owner can filter by, with their label.
 # PRICE_LEVEL_FREE / UNSPECIFIED are not accepted by Text Search as a filter.
 NIVELES_PRECIO: dict[str, str] = {
-    "PRICE_LEVEL_INEXPENSIVE": "Económico",
-    "PRICE_LEVEL_MODERATE": "Moderado",
-    "PRICE_LEVEL_EXPENSIVE": "Caro",
-    "PRICE_LEVEL_VERY_EXPENSIVE": "Muy caro",
+    "PRICE_LEVEL_INEXPENSIVE": mensaje("precio.inexpensive"),
+    "PRICE_LEVEL_MODERATE": mensaje("precio.moderate"),
+    "PRICE_LEVEL_EXPENSIVE": mensaje("precio.expensive"),
+    "PRICE_LEVEL_VERY_EXPENSIVE": mensaje("precio.very_expensive"),
 }
 
 

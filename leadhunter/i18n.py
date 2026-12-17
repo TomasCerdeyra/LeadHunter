@@ -478,6 +478,46 @@ MENSAJES: dict[str, dict[str, str]] = {
         "es": "La base no responde y esta acción la necesita.",
         "en": "The database isn't responding and this action needs it.",
     },
+    "acciones.resultado_solo_redes": {
+        "es": "Revisados {revisados} leads SOLO_REDES: {pasaron} pasaron a SIN_WEB, "
+        "{siguen} tenían un perfil real.",
+        "en": "Checked {revisados} “social media only” leads: {pasaron} moved to no website, "
+        "{siguen} had a real profile.",
+    },
+    "acciones.resultado_web_vieja": {
+        "es": "Revisados {revisados} leads con web sana: {vieja} pasaron a WEB_VIEJA, "
+        "{ok} siguen WEB_OK, {otra} hoy dan otro diagnóstico (se dejaron como estaban), "
+        "{errores} no se pudieron revisar",
+        "en": "Checked {revisados} leads with a working website: {vieja} moved to outdated "
+        "website, {ok} still have a working website, {otra} now get another diagnosis "
+        "(left as they were), {errores} could not be checked",
+    },
+    "acciones.resultado_web_vieja_interrumpido": {
+        "es": "{resultado} (interrumpido: lo que falta se retoma en la próxima corrida)",
+        "en": "{resultado} (interrupted: the rest is picked up on the next run)",
+    },
+    "acciones.nota_simulacro": {
+        "es": "Esto fue un simulacro: no se tocó ningún diagnóstico.",
+        "en": "This was a dry run: no diagnosis was changed.",
+    },
+    "acciones.nota_web_vieja": {
+        "es": "Los WEB_VIEJA siguen en NO_VENDIBLE: son el mercado de remodelación, "
+        "no el de hacer una web de cero.",
+        "en": "Outdated websites stay out of the main list: they are a redesign market, "
+        "not one for building a website from scratch.",
+    },
+    "acciones.progreso_solo_redes": {
+        "es": "revisando los SOLO_REDES uno por uno",
+        "en": "checking the “social media only” leads one by one",
+    },
+    "acciones.progreso_web_vieja": {
+        "es": "bajando el HTML de hasta {limite} sitios",
+        "en": "downloading the HTML of up to {limite} sites",
+    },
+    "acciones.progreso_web_vieja_todos": {
+        "es": "bajando el HTML de hasta todos los sitios",
+        "en": "downloading the HTML of every site",
+    },
     "acciones.no_existe": {"es": "No existe la acción {clave}", "en": "There is no {clave} action"},
     "acciones.ocupado": {
         "es": "Ya hay una acción corriendo. Esperá a que termine: dos a la vez "

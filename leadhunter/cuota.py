@@ -16,7 +16,7 @@ from sqlalchemy import func, select
 
 from .config import get_config
 from .db import consumo_hoy, get_ajuste, registrar_uso, sesion
-from .i18n import ErrorConClave, mensaje, miles
+from .i18n import ErrorConClave, Texto, mensaje, miles
 from .logging_setup import get_logger
 from .models import Ajuste, UsoApi
 
@@ -97,7 +97,9 @@ class Topes:
                 gratis=miles(self.gratis_por_mes),
                 unidades=self.unidades,
                 cada_una=self.cada_una,
-                mensual=mensual,
+                # Spanish keeps the plain number it always showed; English
+                # writes 90,000 like the free tier next to it.
+                mensual=Texto(str(mensual), f"{mensual:,}"),
             )
         with sesion() as s:
             for clave, valor in ((self.ajuste_diario, diario), (self.ajuste_mensual, mensual)):

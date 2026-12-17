@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import select
 
 from .db import sesion
+from .i18n import mensaje
 from .logging_setup import get_logger
 from .models import Lead
 
@@ -30,10 +31,11 @@ class ResumenRediagnostico:
     siguen_solo_redes: int = 0
 
     def __str__(self) -> str:
-        return (
-            f"Revisados {self.revisados} leads SOLO_REDES: "
-            f"{self.pasaron_a_sin_web} pasaron a SIN_WEB, "
-            f"{self.siguen_solo_redes} tenían un perfil real."
+        return mensaje(
+            "acciones.resultado_solo_redes",
+            revisados=self.revisados,
+            pasaron=self.pasaron_a_sin_web,
+            siguen=self.siguen_solo_redes,
         )
 
 
@@ -100,14 +102,17 @@ class ResumenWebVieja:
     interrumpido: bool = False
 
     def __str__(self) -> str:
-        final = " (interrumpido: lo que falta se retoma en la próxima corrida)"
-        return (
-            f"Revisados {self.revisados} leads con web sana: "
-            f"{self.marcados_web_vieja} pasaron a WEB_VIEJA, "
-            f"{self.siguen_web_ok} siguen WEB_OK, "
-            f"{self.cambiaron_a_otra_cosa} hoy dan otro diagnóstico (se dejaron como estaban), "
-            f"{self.errores} no se pudieron revisar" + (final if self.interrumpido else "")
+        resultado = mensaje(
+            "acciones.resultado_web_vieja",
+            revisados=self.revisados,
+            vieja=self.marcados_web_vieja,
+            ok=self.siguen_web_ok,
+            otra=self.cambiaron_a_otra_cosa,
+            errores=self.errores,
         )
+        if self.interrumpido:
+            return mensaje("acciones.resultado_web_vieja_interrumpido", resultado=resultado)
+        return resultado
 
 
 async def rediagnosticar_web_vieja(

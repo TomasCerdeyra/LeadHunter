@@ -240,11 +240,11 @@ CORRIDAS = Corridas()
 async def _rediagnosticar(ctx: Contexto) -> Resultado:
     from ..reparar import rediagnosticar_solo_redes
 
-    ctx.progreso("revisando los SOLO_REDES uno por uno")
+    ctx.progreso(mensaje("acciones.progreso_solo_redes"))
     resumen = rediagnosticar_solo_redes(dry_run=ctx.simulacro)
     return Resultado(
         str(resumen),
-        nota="Esto fue un simulacro: no se tocó ningún diagnóstico." if ctx.simulacro else "",
+        nota=mensaje("acciones.nota_simulacro") if ctx.simulacro else "",
     )
 
 
@@ -252,16 +252,19 @@ async def _rediagnosticar_web_vieja(ctx: Contexto) -> Resultado:
     from ..reparar import rediagnosticar_web_vieja
 
     limite = ctx.numero("limite", 200)
-    ctx.progreso(f"bajando el HTML de hasta {limite or 'todos los'} sitios")
+    ctx.progreso(
+        mensaje("acciones.progreso_web_vieja", limite=limite)
+        if limite
+        else mensaje("acciones.progreso_web_vieja_todos")
+    )
     resumen = await rediagnosticar_web_vieja(
         dry_run=ctx.simulacro, limite=limite or None, concurrencia=6
     )
     return Resultado(
         str(resumen),
-        nota="Esto fue un simulacro: no se tocó ningún diagnóstico."
+        nota=mensaje("acciones.nota_simulacro")
         if ctx.simulacro
-        else "Los WEB_VIEJA siguen en NO_VENDIBLE: son el mercado de remodelación, "
-        "no el de hacer una web de cero.",
+        else mensaje("acciones.nota_web_vieja"),
     )
 
 

@@ -21,7 +21,7 @@ from leadhunter import objetivos as objetivos_mod
 from leadhunter.actividad import ACTIVIDAD
 from leadhunter.auditoria.proceso import ResumenAuditoria
 from leadhunter.config import get_config
-from leadhunter.models import Base, Fuente, Lead
+from leadhunter.models import Base, Diagnostico, EstadoLead, Fuente, Lead
 from leadhunter.objetivos import Objetivo
 from leadhunter.prospeccion import barrido
 from leadhunter.prospeccion.etiquetas import TIPOS_GOOGLE_ES, etiqueta_rubro
@@ -400,3 +400,58 @@ def test_un_texto_sigue_siendo_el_texto_en_espaniol():
     e = i18n.ErrorConClave("cuota.topes_positivos")
     assert isinstance(e, ValueError)
     assert str(e) == "Los topes tienen que ser números mayores que cero."
+
+
+# --- results of the panel's actions ------------------------------------------
+
+
+def _esperar_accion(cliente, segundos: float = 10) -> None:
+    limite = time.monotonic() + segundos
+    while time.monotonic() < limite:
+        if not cliente.get("/api/acciones/estado").json()["corriendo"]:
+            return
+        time.sleep(0.05)
+    raise AssertionError("the action never finished")
+
+
+def test_el_resultado_de_rediagnosticar_sigue_el_idioma(cliente):
+    with db.sesion() as s:
+        s.add(
+            Lead(
+                fuente=Fuente.OVERTURE,
+                place_id="pid-solo-redes",
+                nombre="Kiosco Don José",
+                rubro="kiosco",
+                ciudad="La Plata",
+                estado=EstadoLead.AUDITADO,
+                diagnostico=Diagnostico.SOLO_REDES,
+                prioridad=10,
+                detalle_diagnostico={"redes": {"facebook": "https://facebook.com/100012345678"}},
+            )
+        )
+    cliente.post("/api/acciones/rediagnosticar", json={"simulacro": True})
+    _esperar_accion(cliente)
+
+    sin, es, en = _en_tres_idiomas(cliente, "GET", "/api/acciones/estado")
+
+    assert sin.json()["resultado"] == es.json()["resultado"]
+    assert sin.json()["resultado"]["titulo"] == (
+        "Revisados 1 leads SOLO_REDES: 1 pasaron a SIN_WEB, 0 tenían un perfil real."
+    )
+    assert sin.json()["resultado"]["nota"] == (
+        "Esto fue un simulacro: no se tocó ningún diagnóstico."
+    )
+    assert en.json()["resultado"]["titulo"] == (
+        "Checked 1 “social media only” leads: 1 moved to no website, 0 had a real profile."
+    )
+    assert en.json()["resultado"]["nota"] == "This was a dry run: no diagnosis was changed."
+
+
+def test_el_tope_pedido_en_el_error_de_cobro_lleva_separador_en_ingles(cliente):
+    sin, es, en = _en_tres_idiomas(
+        cliente, "POST", "/api/config/google", json={"diario": 500, "mensual": 90000}
+    )
+
+    assert sin.json()["detail"] == es.json()["detail"]
+    assert "un tope de 90000 por mes" in sin.json()["detail"]
+    assert "a limit of 90,000 a month" in en.json()["detail"]

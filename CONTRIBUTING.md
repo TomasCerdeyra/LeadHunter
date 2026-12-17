@@ -1,131 +1,133 @@
-# Cómo contribuir a LeadHunter
+**English** • [Español](CONTRIBUTING.es.md)
 
-Gracias por querer sumar. Esta guía explica cómo preparar el proyecto en tu compu, cómo probar los cambios y cómo mandar un pull request.
+# Contributing to LeadHunter
 
-## Índice
+Thanks for wanting to help. This guide explains how to set up the project on your computer, how to test your changes and how to send a pull request.
 
-- [Antes de empezar: abrí un issue](#antes-de-empezar-abrí-un-issue)
-- [Preparar el proyecto](#preparar-el-proyecto)
-- [Probar los cambios](#probar-los-cambios)
-- [Dónde está cada cosa](#dónde-está-cada-cosa)
-- [Ramas](#ramas)
+## Contents
+
+- [Before you start: open an issue](#before-you-start-open-an-issue)
+- [Setting up the project](#setting-up-the-project)
+- [Testing your changes](#testing-your-changes)
+- [Where things live](#where-things-live)
+- [Branches](#branches)
 - [Commits](#commits)
 - [Pull requests](#pull-requests)
-- [Si usás IA](#si-usás-ia)
-- [Cómo sale una versión nueva](#cómo-sale-una-versión-nueva)
-- [Convivencia](#convivencia)
+- [If you use AI](#if-you-use-ai)
+- [How a new version ships](#how-a-new-version-ships)
+- [Code of conduct](#code-of-conduct)
 
-## Antes de empezar: abrí un issue
+## Before you start: open an issue
 
-Para algo nuevo o un cambio grande, **abrí primero un [issue](https://github.com/TomasCerdeyra/LeadHunter/issues)** contando qué querés hacer y por qué. Así lo charlamos antes de que escribas código que después no entre.
+For something new or a big change, **open an [issue](https://github.com/TomasCerdeyra/LeadHunter/issues) first** saying what you want to do and why. That way we talk it over before you write code that might not get in.
 
-Un arreglo chico, como un error de tipeo, un texto confuso o un bug con su prueba, puede ir directo a un pull request.
+A small fix, like a typo, a confusing text or a bug with its test, can go straight to a pull request.
 
-Al abrir un issue vas a elegir entre **reportar un error** y **proponer una mejora**: cada uno es un formulario corto. Para dudas de uso, usá [Discussions](https://github.com/TomasCerdeyra/LeadHunter/discussions). Si encontraste un bug, el formulario te pide:
+When you open an issue you choose between **report a bug** and **suggest an improvement**: each one is a short form. For usage questions, use [Discussions](https://github.com/TomasCerdeyra/LeadHunter/discussions). For a bug, the form asks for:
 
-- qué hiciste,
-- qué esperabas que pasara,
-- qué pasó en cambio, con el mensaje de error si hubo uno,
-- tu sistema (Windows, Mac o Linux).
+- what you did,
+- what you expected to happen,
+- what happened instead, with the error message if there was one,
+- your system (Windows, Mac or Linux).
 
-**No pegues tu clave de Google ni datos de negocios reales** en issues ni en pull requests.
+You can write in English or Spanish. **Don't paste your Google key or real business data** in issues or pull requests.
 
-## Preparar el proyecto
+## Setting up the project
 
-Necesitás **Python 3.13** y **[uv](https://docs.astral.sh/uv/)**. Si no los tenés, la [guía de instalación](docs/es/instalacion.md) explica cómo instalarlos en cada sistema.
+You need **Python 3.13** and **[uv](https://docs.astral.sh/uv/)**. If you don't have them, the [installation guide](docs/instalacion.md) explains how to install them on each system.
 
 ```bash
 git clone https://github.com/TomasCerdeyra/LeadHunter.git
 cd LeadHunter
-uv sync                    # instala todo, también lo que se usa para desarrollar
-cp .env.example .env       # tu configuración; en Windows: copy .env.example .env
-uv run leadhunter servicio # arranca el panel
+uv sync                    # installs everything, including the development tools
+cp .env.example .env       # your settings; on Windows: copy .env.example .env
+uv run leadhunter servicio # starts the panel
 ```
 
-Para trabajar en el panel o en las pruebas **no hace falta una clave de Google**: las pruebas no salen a internet. La clave solo se usa para barrer ciudades de verdad, y cada barrido gasta pedidos de tu cuenta.
+To work on the panel or the tests **you don't need a Google key**: the tests never go online. The key is only used to sweep real cities, and every sweep spends requests from your account.
 
-Dos archivos **nunca se suben**: `.env` (tiene tu clave) y `leadhunter.db` (tus negocios). Los dos ya están en `.gitignore`.
+Two files **are never committed**: `.env` (it holds your key) and `leadhunter.db` (your businesses). Both are already in `.gitignore`.
 
-## Probar los cambios
+## Testing your changes
 
-Antes de mandar un pull request, estos tres comandos tienen que pasar:
+Before sending a pull request, these three commands must pass:
 
 ```bash
-uv run pytest -q           # las pruebas
-uvx ruff check .           # errores comunes
-uvx ruff format --check .  # el formato del código
+uv run pytest -q           # the tests
+uvx ruff check .           # common mistakes
+uvx ruff format --check .  # code formatting
 ```
 
-Si `ruff format --check` se queja, `uvx ruff format .` lo arregla solo.
+If `ruff format --check` complains, `uvx ruff format .` fixes it for you.
 
-Las pruebas usan pytest y **ninguna sale a internet**: las llamadas a Google y a las webs de los negocios están simuladas. Si tu cambio necesita internet, simulá esa llamada en la prueba.
+The tests use pytest and **none of them go online**: calls to Google and to the businesses' websites are mocked. If your change needs the internet, mock that call in the test.
 
-**Cada cambio de comportamiento viene con su prueba.** Si arreglás un bug, primero escribí una prueba que falle por ese bug y después arreglalo. Si tocás el panel, probalo también a mano en el navegador, en la compu y en el celular.
+**Every change in behavior comes with its test.** If you fix a bug, first write a test that fails because of that bug, then fix it. If you touch the panel, also try it by hand in the browser, on a computer and on a phone.
 
-En cada pull request las pruebas corren solas en **Linux, Windows y Mac**. Las tres tienen que pasar.
+On every pull request the tests run automatically on **Linux, Windows and Mac**. All three must pass.
 
-## Dónde está cada cosa
+## Where things live
 
-| Carpeta | Qué tiene |
+| Folder | What it holds |
 |---|---|
-| `leadhunter/prospeccion/` | La búsqueda en Google Maps: el barrido por cuadrícula y los rubros |
-| `leadhunter/auditoria/` | La revisión de cada web y la lectura de teléfonos |
-| `leadhunter/web/` | El panel: FastAPI y una sola página HTML (`panel.html`), con sus traducciones en `static/locales/` |
-| `leadhunter/cli.py` | Los comandos de la terminal |
-| `migrations/` | Los cambios de la base, con Alembic |
-| `tests/` | Las pruebas |
-| `docs/` | La documentación para quien usa el programa: en inglés en `docs/` y en español en `docs/es/` |
+| `leadhunter/prospeccion/` | The Google Maps search: the grid sweep and the business categories |
+| `leadhunter/auditoria/` | Checking each website and reading phone numbers |
+| `leadhunter/web/` | The panel: FastAPI and a single HTML page (`panel.html`), with its translations in `static/locales/` |
+| `leadhunter/cli.py` | The terminal commands |
+| `migrations/` | Database changes, with Alembic |
+| `tests/` | The tests |
+| `docs/` | The docs for people who use the app: English in `docs/`, Spanish in `docs/es/` |
 
-Cómo funciona por dentro, con diagramas: [docs/es/como-funciona.md](docs/es/como-funciona.md).
+How it works inside, with diagrams: [docs/como-funciona.md](docs/como-funciona.md).
 
-**Si cambiás la base** (agregás una tabla o una columna), sumá una migración de Alembic en `migrations/`: quienes ya tienen datos los tienen que conservar al actualizar.
+**If you change the database** (add a table or a column), add an Alembic migration in `migrations/`: people who already have data must keep it when they update.
 
-**Si cambiás algo que se ve o se usa**, como un comando, un botón o un mensaje, actualizá también el README ([inglés](README.md) y [español](README.es.md)) o la guía de `docs/` que lo explica. Las guías van en los dos idiomas: si cambiás una de `docs/`, cambiá también su par de `docs/es/`.
+**If you change something people see or use**, like a command, a button or a message, also update the README or the `docs/` guide that explains it. Docs go in both languages: when you change a file, change its twin too (`docs/` and `docs/es/`, `README.md` and `README.es.md`, `CONTRIBUTING.md` and `CONTRIBUTING.es.md`, `SECURITY.md` and `SECURITY.es.md`).
 
-**Si agregás o cambiás un texto del panel**, va en los dos idiomas:
+**If you add or change a panel text**, it goes in both languages:
 
-- Los textos de la página van en `leadhunter/web/static/locales/es.json` y `en.json`, con la misma clave en los dos. En `panel.html` se usan con `t('clave')` o con el atributo `data-i18n`.
-- Los textos que arma el servidor (errores, avisos, resultados del barrido) van en `leadhunter/i18n.py`, con su versión `es` y `en`. Sin el encabezado `Accept-Language` el servidor contesta en español, así que la terminal no cambia.
-- Escribí la frase entera con variables (`"{{n}} negocios en {{ciudad}}"`), nunca pedazos pegados, y el inglés como se diría en inglés, no palabra por palabra.
+- Page texts go in `leadhunter/web/static/locales/en.json` and `es.json`, with the same key in both. In `panel.html` they're used with `t('key')` or the `data-i18n` attribute.
+- Texts built by the server (errors, notices, sweep results) go in `leadhunter/i18n.py`, with an `es` and an `en` version. Without the `Accept-Language` header the server answers in Spanish, so the terminal doesn't change.
+- Write the whole sentence with variables (`"{{n}} businesses in {{city}}"`), never pieces glued together, and write the English the way you'd say it in English, not word for word.
 
-Las pruebas `tests/test_i18n_panel.py` y `tests/test_i18n_servidor.py` avisan si falta una clave en alguno de los dos idiomas.
+The tests `tests/test_i18n_panel.py` and `tests/test_i18n_servidor.py` fail if a key is missing in either language.
 
-## Ramas
+## Branches
 
-Hay dos ramas fijas:
+There are two fixed branches:
 
-- **`main`**: la versión estable, la que baja quien instala el programa.
-- **`develop`**: donde se juntan y se prueban los cambios antes de pasar a `main`.
+- **`main`**: the stable version, the one people download to install the app.
+- **`develop`**: where changes come together and get tested before moving to `main`.
 
-Creá tu rama desde `develop`, con un nombre en minúsculas que diga qué hace:
+Create your branch from `develop`, with a lowercase name that says what it does:
 
 ```
-feat/filtro-por-barrio
-fix/telefono-sin-codigo-de-area
-docs/guia-windows
+feat/filter-by-neighbourhood
+fix/phone-without-area-code
+docs/windows-guide
 ```
 
-El prefijo es el mismo tipo que usás en los commits (ver abajo).
+The prefix is the same type you use in commits (see below).
 
 ## Commits
 
-Usamos [Conventional Commits](https://www.conventionalcommits.org/): un tipo, opcionalmente la parte del programa entre paréntesis, y una descripción corta.
+We use [Conventional Commits](https://www.conventionalcommits.org/): a type, optionally the part of the app in parentheses, and a short description.
 
 ```
-<tipo>(<parte>): <descripción>
+<type>(<part>): <description>
 ```
 
-| Tipo | Para qué |
+| Type | What for |
 |---|---|
-| `feat` | Algo nuevo |
-| `fix` | Un arreglo |
-| `docs` | Solo documentación |
-| `refactor` | Cambio de código que no cambia lo que hace |
-| `test` | Solo pruebas |
-| `chore` | Mantenimiento: dependencias, versión, herramientas |
-| `ci` | Las pruebas automáticas de GitHub |
+| `feat` | Something new |
+| `fix` | A fix |
+| `docs` | Docs only |
+| `refactor` | A code change that doesn't change what it does |
+| `test` | Tests only |
+| `chore` | Maintenance: dependencies, version, tooling |
+| `ci` | GitHub's automated tests |
 
-Ejemplos reales del proyecto:
+Real examples from the project:
 
 ```
 feat(panel): follow a zone sweep live on a map
@@ -134,54 +136,54 @@ docs: show the map in the README and announce v1.1.0
 chore: release 1.1.0
 ```
 
-Los mensajes de commit van **en inglés**. La documentación y los textos del panel van en castellano.
+Commit messages are **in English**. Docs and panel texts go in both languages, English and Spanish.
 
-Cada commit tiene que tener sentido solo: el código, su prueba y su documentación juntos. Mejor `feat(panel): filter leads by neighbourhood` con todo adentro que tres commits separados de código, pruebas y docs.
+Each commit must make sense on its own: the code, its test and its docs together. Better one `feat(panel): filter leads by neighbourhood` with everything inside than three separate commits for code, tests and docs.
 
 ## Pull requests
 
-1. Subí tu rama y abrí el pull request **contra `develop`**, no contra `main`.
-2. Usá un título con el mismo formato que los commits.
-3. En la descripción contá **qué cambia y por qué**, y **cómo lo probaste**.
-4. Si resuelve un issue, escribí `Closes #N` para que se cierre solo al unirlo.
+1. Push your branch and open the pull request **against `develop`**, not `main`.
+2. Use a title in the same format as commits.
+3. In the description, say **what changes and why**, and **how you tested it**.
+4. If it solves an issue, write `Closes #N` so it closes automatically when merged.
 
-**Que sea chico.** Apuntá a menos de **400 líneas cambiadas** (sumando las que agregás y las que borrás): así se puede revisar con calma en una sentada. Si tu cambio es más grande, partilo en varios pull requests que se puedan revisar de a uno.
+**Keep it small.** Aim for fewer than **400 changed lines** (added plus removed): that way it can be reviewed calmly in one sitting. If your change is bigger, split it into several pull requests that can be reviewed one at a time.
 
-Al abrirlo, la descripción ya trae una plantilla con estos puntos. Antes de pedir revisión, revisá:
+When you open it, the description already has a template with these points. Before asking for a review, check:
 
-- [ ] Hay un issue para esto, o es un arreglo chico.
-- [ ] `uv run pytest -q` pasa.
-- [ ] `uvx ruff check .` y `uvx ruff format --check .` pasan.
-- [ ] El cambio tiene su prueba.
-- [ ] Si cambia algo que se ve o se usa, el README o `docs/` están al día.
-- [ ] Los commits siguen el formato de arriba.
-- [ ] No hay claves, `.env`, `leadhunter.db` ni datos de negocios reales.
-- [ ] Leí todo el cambio, línea por línea.
+- [ ] There's an issue for this, or it's a small fix.
+- [ ] `uv run pytest -q` passes.
+- [ ] `uvx ruff check .` and `uvx ruff format --check .` pass.
+- [ ] The change has its test.
+- [ ] If it changes something people see or use, the README or `docs/` are up to date, in both languages.
+- [ ] Commits follow the format above.
+- [ ] No keys, `.env`, `leadhunter.db` or real business data.
+- [ ] I read the whole change, line by line.
 
-Para que se pueda unir, las pruebas automáticas tienen que pasar en los tres sistemas.
+To be merged, the automated tests must pass on all three systems.
 
-## Si usás IA
+## If you use AI
 
-Podés usar herramientas de IA para escribir código, pero **el cambio es tuyo**: tenés que entender cada línea y poder explicar por qué está.
+You can use AI tools to write code, but **the change is yours**: you need to understand every line and be able to explain why it's there.
 
-- Sacá lo que no sea necesario para el cambio.
-- Corré las pruebas de verdad y contá qué dieron, sin suponer resultados.
-- Si una parte importante la escribió una IA, decilo en el pull request.
+- Remove anything the change doesn't need.
+- Actually run the tests and report what they gave, without assuming results.
+- If an AI wrote an important part, say so in the pull request.
 
-## Cómo sale una versión nueva
+## How a new version ships
 
-Esta parte la hace quien mantiene el proyecto:
+The maintainer does this part:
 
-1. Con lo de `develop` probado, se sube el número de versión en `pyproject.toml` y en `leadhunter/__init__.py` (por ejemplo, `chore: release 1.2.0`).
-2. Se abre un pull request de `develop` a `main` y se une con las pruebas en verde.
-3. Se publica un [Release](https://github.com/TomasCerdeyra/LeadHunter/releases) con la etiqueta `vX.Y.Z`, un título que diga lo principal y las notas: qué hay de nuevo, qué se arregló y cómo actualizar.
+1. With `develop` tested, the version number goes up in `pyproject.toml` and `leadhunter/__init__.py` (for example, `chore: release 1.2.0`).
+2. A pull request from `develop` to `main` is opened and merged with the tests green.
+3. A [Release](https://github.com/TomasCerdeyra/LeadHunter/releases) is published with the tag `vX.Y.Z`, a title that says the main thing, and the notes: what's new, what was fixed and how to update. The notes go in English first, with the Spanish version in a collapsible block.
 
-Los números siguen [versionado semántico](https://semver.org/lang/es/): el último sube con arreglos (1.1.**1**), el del medio con cosas nuevas (1.**2**.0) y el primero cuando algo deja de funcionar como antes (**2**.0.0).
+Version numbers follow [semantic versioning](https://semver.org/): the last one goes up with fixes (1.1.**1**), the middle one with new features (1.**2**.0) and the first one when something stops working as before (**2**.0.0).
 
-## Convivencia
+## Code of conduct
 
-Tratá bien a la gente. Estamos construyendo algo juntos. Las fallas de seguridad se reportan en privado, como dice [SECURITY.md](SECURITY.md).
+Be kind to people. We're building something together. Security issues are reported privately, as [SECURITY.md](SECURITY.md) explains.
 
-- Criticá el código, no a las personas.
-- En las revisiones, decí qué cambiarías y por qué.
-- Si alguien recién empieza, dale una mano.
+- Criticize the code, not the people.
+- In reviews, say what you'd change and why.
+- If someone is just starting out, give them a hand.

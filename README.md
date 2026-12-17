@@ -182,7 +182,7 @@ Each time you open the page it uses one map load. When the cap is reached, a not
 
 ## Development
 
-Pull requests go to the **`develop`** branch, not `main`. How to set up the project, run the tests and write commits: **[Contributing →](CONTRIBUTING.md)** (in Spanish)
+Pull requests go to the **`develop`** branch, not `main`. How to set up the project, run the tests and write commits: **[Contributing →](CONTRIBUTING.md)**
 
 ## Legal notice
 
